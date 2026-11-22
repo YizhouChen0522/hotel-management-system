@@ -16,6 +16,7 @@ import { ReservationDetailPage } from '../pages/ReservationDetailPage'
 import { StaysPage } from '../pages/StaysPage'
 import { StayDetailPage } from '../pages/StayDetailPage'
 import { HousekeepingPage } from '../pages/HousekeepingPage'
+import { RoomBoardPage } from '../pages/RoomBoardPage'
 
 export const router = createBrowserRouter([
   {
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
             { path: '/stays', element: <StaysPage /> },
             { path: '/stays/:id', element: <StayDetailPage /> },
             { path: '/housekeeping', element: <HousekeepingPage /> },
+            { path: '/rooms', element: <RoomBoardPage /> },
           ],
         },
         {

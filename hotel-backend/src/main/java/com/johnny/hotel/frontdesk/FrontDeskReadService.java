@@ -1,0 +1,76 @@
+package com.johnny.hotel.frontdesk;
+
+import com.johnny.hotel.businessdate.HotelTimeContextService;
+import com.johnny.hotel.guest.GuestAccess;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class FrontDeskReadService {
+    private final FrontDeskReadMapper reads;
+    private final HotelTimeContextService timeContext;
+    private final GuestAccess access;
+
+    @Transactional(readOnly = true)
+    public FrontDeskViews.Dashboard dashboard(Long actor) {
+        access.employee(actor);
+        var time = timeContext.current();
+        LocalDate date = time.businessDate();
+        var departures = reads.departures(date);
+        var inHouse = reads.inHouse();
+        var financialAttention = reads.financialAttention();
+        departures.forEach(stay -> addCheckoutAttention(stay, date));
+        inHouse.forEach(stay -> addCheckoutAttention(stay, date));
+        financialAttention.forEach(stay -> addCheckoutAttention(stay, date));
+
+        var rooms = reads.rooms(date);
+        long housekeeping = rooms.stream().filter(this::needsHousekeeping).count();
+        long blocked = rooms.stream().filter(room -> room.getRoomStatus() == 3
+                || room.getBlockingWorkOrderCount() > 0).count();
+        var summary = new FrontDeskViews.Summary(
+                reads.pendingCount(), reads.arrivalCount(date), reads.departureCount(date),
+                reads.inHouseGuestCount(), housekeeping, blocked, reads.outstandingFolioCount());
+        List<FrontDeskViews.Room> attention = rooms.stream()
+                .filter(room -> room.getRoomStatus() == 3 || room.getBlockingWorkOrderCount() > 0
+                        || needsHousekeeping(room))
+                .limit(12)
+                .toList();
+        return new FrontDeskViews.Dashboard(time, summary, reads.pendingReservations(),
+                reads.arrivals(date), departures, inHouse, attention, financialAttention);
+    }
+
+    @Transactional(readOnly = true)
+    public FrontDeskViews.RoomBoard roomBoard(Long actor) {
+        access.employee(actor);
+        var time = timeContext.current();
+        return new FrontDeskViews.RoomBoard(time, reads.rooms(time.businessDate()));
+    }
+
+    private boolean needsHousekeeping(FrontDeskViews.Room room) {
+        return room.getRoomStatus() == 3 && room.getTurnoverId() != null
+                && (room.getTurnoverStatus() == null || room.getTurnoverStatus() < 2
+                    || room.getInspectionStatus() == null || room.getInspectionStatus() != 1);
+    }
+
+    private void addCheckoutAttention(FrontDeskViews.Stay stay, LocalDate businessDate) {
+        String attention;
+        if (stay.getFolioBalance() == null) {
+            attention = "Folio missing; open Stay detail";
+        } else if (stay.getPendingRefundCount() != null && stay.getPendingRefundCount() > 0) {
+            attention = "Pending refund must be resolved";
+        } else if (stay.getFolioBalance().compareTo(BigDecimal.ZERO) != 0) {
+            attention = "Folio balance requires settlement";
+        } else if (!businessDate.equals(stay.getPlannedCheckout())) {
+            attention = "Effective departure differs from Business Date";
+        } else {
+            attention = "Open Stay detail for final checkout validation";
+        }
+        stay.setCheckoutAttention(attention);
+    }
+}

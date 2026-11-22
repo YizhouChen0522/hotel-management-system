@@ -35,6 +35,7 @@ export function StaffLayout() {
     return () => { active = false; window.clearInterval(timer) }
   }, [])
   const canUseCms = session?.roles.some((role) => ['MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
+  const canUseFrontDesk = session?.roles.some((role) => ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
 
   return (
     <div className="shell">
@@ -42,9 +43,10 @@ export function StaffLayout() {
         <div className="brand"><span>HOTEL</span><strong>Operations</strong></div>
         <nav className="primary-nav">
           <NavLink to="/" end>概览</NavLink>
-          <NavLink to="/reservations">预订管理</NavLink>
-          <NavLink to="/stays">住宿与退房</NavLink>
-          <NavLink to="/housekeeping">客房清洁</NavLink>
+          {canUseFrontDesk && <NavLink to="/reservations">预订管理</NavLink>}
+          {canUseFrontDesk && <NavLink to="/stays">住宿与退房</NavLink>}
+          {canUseFrontDesk && <NavLink to="/rooms">Room Board</NavLink>}
+          {canUseFrontDesk && <NavLink to="/housekeeping">客房清洁</NavLink>}
           {canUseCms && <NavLink to="/cms">官网内容 CMS</NavLink>}
         </nav>
         {canUseCms && (

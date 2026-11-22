@@ -93,6 +93,33 @@ td small { margin-top: 5px; }
 .summary-card { display: grid; gap: 10px; }
 .summary-card > span { color: var(--muted); font-size: 12px; }
 .summary-card > strong { font-family: Georgia, serif; font-size: 25px; font-weight: 500; }
+.today-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 18px 0 26px; }
+.today-summary .summary-card { color: inherit; text-decoration: none; }
+.today-summary .summary-card:hover { border-color: #89b09b; }
+.today-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.today-columns .panel { min-width: 0; }
+.work-section { scroll-margin-top: 16px; }
+.work-list { display: grid; gap: 9px; }
+.work-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 8px; color: inherit; background: #fafcfb; text-decoration: none; }
+.work-row:hover { border-color: #89b09b; background: #f3f8f5; }
+.work-row-main, .work-row-meta { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+.work-row-main { flex: 1 1 42%; }
+.work-row-main span, .work-row-meta { color: var(--muted); font-size: 13px; }
+.work-row-meta { flex: 1 1 34%; }
+.attention-text { color: #953b30 !important; font-weight: 700; }
+.room-board-filters { margin-top: 20px; }
+.room-board-filters .filter-bar { margin: 12px 0; }
+.room-status-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.room-status-filters button { border: 1px solid var(--line); border-radius: 999px; background: white; }
+.room-status-filters button.selected { color: white; border-color: var(--forest); background: var(--forest); }
+.room-board-count { color: var(--muted); font-size: 13px; }
+.room-board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.room-board-card { display: grid; align-content: start; gap: 15px; min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: white; overflow-wrap: anywhere; }
+.room-board-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.room-board-heading h3 { margin: 5px 0 0; font-family: Georgia, serif; font-size: 28px; }
+.room-board-facts { display: grid; gap: 7px; color: #485d52; font-size: 13px; }
+.room-board-links { display: flex; flex-wrap: wrap; gap: 7px 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; }
+.room-board-links a { color: #176848; }
 .detail-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .detail-columns > * { min-width: 0; overflow-wrap: anywhere; }
 .detail-list { margin: 0; }
@@ -212,6 +239,7 @@ td small { margin-top: 5px; }
   .role-chip { display: none; }
   .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .detail-columns { grid-template-columns: minmax(0, 1fr); }
+  .today-columns { grid-template-columns: minmax(0, 1fr); }
   .folio-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .housekeeping-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .housekeeping-progress > div:nth-child(2) { border-right: 0; }
@@ -244,4 +272,6 @@ td small { margin-top: 5px; }
   .housekeeping-card-heading { display: grid; }
   .inspection-actions .actions { grid-column: auto; }
   .room-status { width: fit-content; }
+  .work-row { flex-wrap: wrap; }
+  .work-row-main, .work-row-meta { flex-basis: 100%; }
 }
