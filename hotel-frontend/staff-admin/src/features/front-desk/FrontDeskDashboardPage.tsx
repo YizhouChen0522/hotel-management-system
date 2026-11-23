@@ -67,13 +67,18 @@ function AttentionRow({ room }: { room: RoomBoardItem }) {
     room.blockingWorkOrderCount > 0 ? `${room.blockingWorkOrderCount} 个放房阻断 WorkOrder` : null,
   ].filter(Boolean)
   return (
-    <Link className="work-row" to={`/housekeeping?roomId=${room.roomId}`}>
+    <div className="work-row">
       <div className="work-row-main">
         <strong>房间 {room.roomNumber} · {room.roomTypeName}</strong>
         <span>{details.join(' · ') || '查看客房任务'}</span>
         {room.blockingWorkOrder && <span className="attention-text">{room.blockingWorkOrder}</span>}
+        <span className="room-board-links">
+          {room.blockingWorkOrderCount > 0 && <Link to={`/work-orders?roomId=${room.roomId}`}>查看维修工单</Link>}
+          {room.blockingWorkOrderId != null && <Link to={`/work-orders/${room.blockingWorkOrderId}`}>最新阻断工单</Link>}
+          <Link to={`/housekeeping?roomId=${room.roomId}`}>查看客房清洁</Link>
+        </span>
       </div>
-    </Link>
+    </div>
   )
 }
 
@@ -169,6 +174,9 @@ export function FrontDeskDashboardPage() {
         <WorkSection id="attention" title="运营关注" count={dashboard.operationalAttention.length} empty="当前没有需要关注的客房阻断。">
           {dashboard.operationalAttention.map((item) => <AttentionRow key={item.roomId} room={item} />)}
           <Link to="/rooms">打开 Room Board →</Link>
+          <Link to="/tasks?scope=team&status=0">团队待处理任务 →</Link>
+          <Link to="/tasks?scope=team&status=4">受阻任务 →</Link>
+          <Link to="/tasks">分配给我的任务 →</Link>
         </WorkSection>
         <WorkSection id="financial-attention" title="账务关注" count={summary?.outstandingFolios ?? 0} empty="当前没有未结余额或待处理退款。">
           {dashboard.financialAttention.map((item) => <StayRow key={item.stayId} stay={item} />)}

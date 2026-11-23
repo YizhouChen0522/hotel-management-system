@@ -61,6 +61,7 @@ export interface RoomBoardItem {
   turnoverStatus: number | null
   inspectionStatus: number | null
   blockingWorkOrderCount: number
+  blockingWorkOrderId: number | null
   blockingWorkOrder: string | null
 }
 

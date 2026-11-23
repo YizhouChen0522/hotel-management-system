@@ -140,6 +140,7 @@ public interface FrontDeskReadMapper {
                    turnover.id AS turnover_id, task.status AS turnover_status,
                    inspection.status AS inspection_status,
                    COALESCE(orders.blocking_count, 0) AS blocking_work_order_count,
+                   orders.blocking_id AS blocking_work_order_id,
                    orders.blocking_description AS blocking_work_order
             FROM room room
             JOIN room_type room_type ON room_type.id = room.room_type_id
@@ -166,7 +167,7 @@ public interface FrontDeskReadMapper {
                 WHERE recent.turnover_task_id = turnover.id
             )
             LEFT JOIN (
-                SELECT room_id, COUNT(*) AS blocking_count,
+                SELECT room_id, COUNT(*) AS blocking_count, MAX(id) AS blocking_id,
                        LEFT(GROUP_CONCAT(description ORDER BY id DESC SEPARATOR '; '), 180) AS blocking_description
                 FROM room_work_order
                 WHERE status = 0 AND blocks_room_release = 1

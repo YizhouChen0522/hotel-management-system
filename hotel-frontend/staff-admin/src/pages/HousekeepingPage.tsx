@@ -19,6 +19,8 @@ import {
   releaseRoom,
 } from '../features/housekeeping/housekeeping-api'
 import type { HousekeepingRow } from '../types/housekeeping'
+import type { Room } from '../types/reservation'
+import type { RoomWorkOrder } from '../types/housekeeping'
 import { readSession } from '../lib/auth/session'
 
 const PAGE_SIZE = 10
@@ -37,6 +39,8 @@ export function HousekeepingPage() {
   const [busyId, setBusyId] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [standaloneRoom, setStandaloneRoom] = useState<Room | null>(null)
+  const [standaloneBlockers, setStandaloneBlockers] = useState<RoomWorkOrder[]>([])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -77,6 +81,17 @@ export function HousekeepingPage() {
       setRows(detailed)
       setTotal(result.total)
       setHasNext(result.hasNext)
+      if (roomFilter != null && status === '' && result.total === 0) {
+        const [room, workOrders] = await Promise.all([
+          getRoom(roomFilter),
+          listBlockingWorkOrders(roomFilter),
+        ])
+        setStandaloneRoom(room)
+        setStandaloneBlockers(workOrders.items.filter((order) => order.blocksRoomRelease))
+      } else {
+        setStandaloneRoom(null)
+        setStandaloneBlockers([])
+      }
     } catch (cause) {
       setError(message(cause))
     } finally {
@@ -133,6 +148,24 @@ export function HousekeepingPage() {
       {notice && <p className="success-banner">{notice}</p>}
       {loading && rows.length === 0 && <p className="state-card">正在读取房务任务…</p>}
       {!loading && rows.length === 0 && <p className="empty-state">当前没有符合条件的周转任务。</p>}
+
+      {standaloneRoom && !loading && <section className="panel">
+        <div className="panel-heading">
+          <div><h3>房间 {standaloneRoom.roomNumber} · 维修后放房</h3><p>此房间没有退房周转任务。放房时后端仍会重新核对入住、维修、工单及检查条件。</p></div>
+          <span className={`room-status room-${standaloneRoom.status}`}>{roomStatus(standaloneRoom.status)}</span>
+        </div>
+        {standaloneBlockers.length > 0 && <div className="blocker-box">
+          <strong>仍有阻断放房的工单</strong>
+          {standaloneBlockers.map((order) => <p key={order.id}><Link to={`/work-orders/${order.id}`}>WorkOrder #{order.id} · {order.damageType}</Link></p>)}
+        </div>}
+        {standaloneRoom.status === 3 && standaloneBlockers.length === 0 && <ActionConfirm
+          label="人工确认放房"
+          message="确认请求后端重新检查全部放房条件并人工放房？"
+          disabled={busyId === -standaloneRoom.id}
+          onConfirm={() => void run(-standaloneRoom.id, () => releaseRoom(standaloneRoom.id), `房间 ${standaloneRoom.roomNumber} 已通过后端校验并释放为 AVAILABLE。`)}
+        />}
+        <div className="room-board-links"><Link to={`/rooms?roomId=${standaloneRoom.id}`}>返回 Room Board</Link><Link to={`/work-orders?roomId=${standaloneRoom.id}`}>查看该房间工单</Link></div>
+      </section>}
 
       <div className="housekeeping-grid">
         {rows.map((row) => (

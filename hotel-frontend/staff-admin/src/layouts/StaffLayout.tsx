@@ -46,6 +46,8 @@ export function StaffLayout() {
           {canUseFrontDesk && <NavLink to="/reservations">预订管理</NavLink>}
           {canUseFrontDesk && <NavLink to="/stays">住宿与退房</NavLink>}
           {canUseFrontDesk && <NavLink to="/rooms">Room Board</NavLink>}
+          {canUseFrontDesk && <NavLink to="/work-orders">维修工单</NavLink>}
+          {canUseFrontDesk && <NavLink to="/tasks">员工任务</NavLink>}
           {canUseFrontDesk && <NavLink to="/housekeeping">客房清洁</NavLink>}
           {canUseCms && <NavLink to="/cms">官网内容 CMS</NavLink>}
         </nav>

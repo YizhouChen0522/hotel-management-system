@@ -9,7 +9,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="hotel.wallet.dev.tests",matches="true")
 class RoomWorkOrderDevelopmentTest extends FinancialDevelopmentFixture {
- @Autowired RoomWorkOrderService workOrders;@Autowired HotelTaskService tasks;@Autowired TodoService todoService;@Autowired org.flywaydb.core.Flyway flyway;int keys;
+ @Autowired RoomWorkOrderService workOrders;@Autowired WorkOrderBoardService board;@Autowired HotelTaskService tasks;@Autowired TodoService todoService;@Autowired org.flywaydb.core.Flyway flyway;int keys;
+ @Test void boardReadUsesRoomAndTaskAuthorityAndFilters(){
+  var w=create("STAFF",room1,true);
+  var pending=board.page(0,room1,2,null,"AIR_CONDITIONING",1,20);
+  assertEquals(1,pending.getTotal());
+  var row=pending.getItems().get(0);
+  assertEquals(w.getId(),row.getId());
+  assertEquals(w.getId(),board.get(w.getId()).getId());
+  assertEquals(3,row.getRoomStatus());
+  assertEquals(0,row.getTaskStatus());
+  assertTrue(row.getBlocksRoomRelease());
+  tasks.claim(w.getTaskId());
+  var assigned=board.page(0,room1,2,uid("STAFF"),null,1,20);
+  assertEquals(1,assigned.getTotal());
+  assertEquals(1,assigned.getItems().get(0).getTaskStatus());
+  assertNotNull(assigned.getItems().get(0).getAssignees());
+  assertEquals(0,board.page(0,room1,0,null,null,1,20).getTotal());
+  as("HR_ADMIN");
+  assertThrows(AccessDeniedException.class,()->board.page(null,null,null,null,null,1,20));
+ }
  WorkOrderRequests.Report report(long room,boolean blocking){return WorkOrderRequests.Report.builder().roomId(room).requestKey("work_"+keys++).damageType("AIR_CONDITIONING").description("Air conditioning compressor requires repair").severity(WorkOrderSeverity.HIGH).blocksRoomRelease(blocking).estimatedCost(new BigDecimal("120.50")).build();}
  RoomWorkOrder create(String role,long room,boolean blocking){as(role);return workOrders.report(report(room,blocking));}
  long todo(long task){return todoService.mine(1,100).stream().filter(t->t.getTaskId().equals(task)).findFirst().orElseThrow().getId();}
@@ -31,9 +50,14 @@ class RoomWorkOrderDevelopmentTest extends FinancialDevelopmentFixture {
  void customerAndHrCannotAccessServiceOrHttp(String role)throws Exception{
   as(role);assertThrows(AccessDeniedException.class,()->workOrders.report(report(room1,true)));assertThrows(AccessDeniedException.class,()->workOrders.list(null,null,1,50));
   String body="{\"roomId\":"+room1+",\"requestKey\":\"denied_work\",\"damageType\":\"LOCK\",\"description\":\"Door lock damaged\",\"severity\":\"HIGH\",\"blocksRoomRelease\":true}";
-  mvc.perform(get("/api/work-orders").with(authentication(auth(role)))).andExpect(status().isForbidden());mvc.perform(post("/api/work-orders").with(authentication(auth(role))).contentType("application/json").content(body)).andExpect(status().isForbidden());
+  mvc.perform(get("/api/work-orders").with(authentication(auth(role)))).andExpect(status().isForbidden());
+  mvc.perform(get("/api/work-orders/board").with(authentication(auth(role)))).andExpect(status().isForbidden());
+  mvc.perform(post("/api/work-orders").with(authentication(auth(role))).contentType("application/json").content(body)).andExpect(status().isForbidden());
  }
- @Test void anonymousIs401()throws Exception{mvc.perform(get("/api/work-orders").with(anonymous())).andExpect(status().isUnauthorized());}
+ @Test void anonymousIs401()throws Exception{
+  mvc.perform(get("/api/work-orders").with(anonymous())).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/work-orders/board").with(anonymous())).andExpect(status().isUnauthorized());
+ }
  @Test void claimTodoLifecycleAndWorkOrderCompletionAreAtomic(){
   var w=create("STAFF",room1,true);tasks.claim(w.getTaskId());long todo=todo(w.getTaskId());assertEquals(0,todoService.get(todo).getStatus());
   todoService.acknowledge(todo,null);todoService.block(todo,"Waiting for part");assertEquals(4,taskStatus(w.getTaskId()));todoService.resume(todo,null);assertEquals(1,taskStatus(w.getTaskId()));

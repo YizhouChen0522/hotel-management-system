@@ -4,6 +4,20 @@ import com.johnny.hotel.common.Result;import com.johnny.hotel.task.TaskView;impo
 @PreAuthorize("hasAnyRole('STAFF','MANAGER','OWNER','SUPER_ADMIN')")
 public class RoomWorkOrderController {
  private final RoomWorkOrderService service;
+ private final WorkOrderBoardService board;
+ @GetMapping("/board/{id}") public Result<WorkOrderBoardItem> boardItem(@PathVariable Long id) {
+  return Result.success(board.get(id));
+ }
+ @GetMapping("/board") public Result<com.johnny.hotel.pagination.PageResult<WorkOrderBoardItem>> board(
+         @RequestParam(required=false) Integer status,
+         @RequestParam(required=false) Long roomId,
+         @RequestParam(required=false) Integer severity,
+         @RequestParam(required=false) Long assigneeId,
+         @RequestParam(required=false) String query,
+         @RequestParam(required=false) Integer page,
+         @RequestParam(required=false) Integer pageSize) {
+  return Result.success(board.page(status, roomId, severity, assigneeId, query, page, pageSize));
+ }
  @PostMapping public Result<RoomWorkOrder> report(@Valid @RequestBody WorkOrderRequests.Report r){return Result.success(service.report(r));}
  @GetMapping public Result<com.johnny.hotel.pagination.PageResult<RoomWorkOrder>> list(@RequestParam(required=false)Integer status,@RequestParam(required=false)Long roomId,@RequestParam(required=false)Integer page,@RequestParam(required=false)Integer pageSize){return Result.success(service.page(status,roomId,page,pageSize));}
  @GetMapping("/{id}") public Result<RoomWorkOrder> get(@PathVariable Long id){return Result.success(service.get(id));}

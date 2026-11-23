@@ -49,6 +49,8 @@ function RoomCard({ room }: { room: RoomBoardItem }) {
         {room.stayId != null && <Link to={`/stays/${room.stayId}`}>查看 Stay</Link>}
         {room.currentBookingId != null && <Link to={`/reservations/${room.currentBookingId}`}>查看 Booking</Link>}
         {room.upcomingBookingId != null && <Link to={`/reservations/${room.upcomingBookingId}`}>查看预订</Link>}
+        {room.blockingWorkOrderCount > 0 && <Link to={`/work-orders?roomId=${room.roomId}`}>查看阻断工单</Link>}
+        {room.blockingWorkOrderId != null && <Link to={`/work-orders/${room.blockingWorkOrderId}`}>打开最新阻断工单</Link>}
         {(room.roomStatus === 3 || room.turnoverId != null || room.blockingWorkOrderCount > 0) && (
           <Link to={`/housekeeping?roomId=${room.roomId}`}>查看客房清洁</Link>
         )}
@@ -67,6 +69,7 @@ export function RoomBoardPage() {
   const [type, setType] = useState('')
   const [floor, setFloor] = useState('')
   const status = params.get('status') || ''
+  const focusedRoomId = params.get('roomId') || ''
 
   useEffect(() => {
     const controller = new AbortController()
@@ -88,9 +91,10 @@ export function RoomBoardPage() {
   const floors = useMemo(() => Array.from(new Set(rooms.map((room) => room.floor))).sort((a, b) => a - b), [rooms])
   const filtered = useMemo(() => rooms.filter((room) =>
     (status === '' || room.roomStatus === Number(status))
+    && (focusedRoomId === '' || room.roomId === Number(focusedRoomId))
     && (search.trim() === '' || room.roomNumber.toLowerCase().includes(search.trim().toLowerCase()))
     && (type === '' || room.roomTypeId === Number(type))
-    && (floor === '' || room.floor === Number(floor))), [rooms, status, search, type, floor])
+    && (floor === '' || room.floor === Number(floor))), [rooms, status, focusedRoomId, search, type, floor])
 
   return (
     <section>
@@ -128,6 +132,7 @@ export function RoomBoardPage() {
           </div>
         </div>
         <p className="room-board-count">显示 {filtered.length} / {rooms.length} 间</p>
+        {focusedRoomId && <button type="button" onClick={() => setParams({})}>显示全部房间</button>}
         {filtered.length === 0 ? <p className="notice">没有符合筛选条件的房间。</p> : (
           <div className="room-board-grid">{filtered.map((room) => <RoomCard key={room.roomId} room={room} />)}</div>
         )}

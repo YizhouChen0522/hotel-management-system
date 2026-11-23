@@ -120,6 +120,28 @@ td small { margin-top: 5px; }
 .room-board-facts { display: grid; gap: 7px; color: #485d52; font-size: 13px; }
 .room-board-links { display: flex; flex-wrap: wrap; gap: 7px 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; }
 .room-board-links a { color: #176848; }
+.work-order-list { display: grid; gap: 10px; }
+.work-order-row { display: flex; gap: 18px; justify-content: space-between; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: white; text-decoration: none; }
+.work-order-row:hover { border-color: #89b09b; }
+.work-order-row-main, .work-order-row-meta { display: grid; min-width: 0; gap: 5px; overflow-wrap: anywhere; }
+.work-order-row-main { flex: 1 1 50%; }
+.work-order-row-meta { flex: 1 1 40%; color: var(--muted); font-size: 13px; }
+.work-order-row-main span { color: var(--muted); font-size: 13px; }
+.work-order-check { display: flex; align-items: center; gap: 10px; }
+.work-order-check input { width: auto; min-height: 0; }
+.work-order-actions { display: grid; gap: 14px; margin-top: 18px; }
+.work-order-actions button { width: fit-content; max-width: 100%; }
+.work-order-assignment { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.work-order-assignment label { flex: 1 1 170px; }
+.work-order-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.work-order-records { display: grid; }
+.task-inbox-card { min-width: 0; overflow-wrap: anywhere; }
+.task-inbox-card .panel-heading { margin-bottom: 8px; }
+.task-inbox-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 16px; }
+.task-inbox-actions > label { flex: 1 1 180px; }
+.task-inbox-assignment { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; width: 100%; padding-top: 12px; border-top: 1px solid var(--line); }
+.assignee-selector { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; flex: 1 1 320px; min-width: 0; }
+.assignee-selector label { flex: 1 1 150px; min-width: 0; }
 .detail-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .detail-columns > * { min-width: 0; overflow-wrap: anywhere; }
 .detail-list { margin: 0; }
@@ -247,6 +269,8 @@ td small { margin-top: 5px; }
 }
 
 @media (max-width: 620px) {
+  .work-order-row { display: grid; }
+  .work-order-row-main, .work-order-row-meta { min-width: 0; }
   .mobile-record-table { min-width: 0; }
   .mobile-record-table thead { display: none; }
   .mobile-record-table tbody { display: grid; gap: 14px; }

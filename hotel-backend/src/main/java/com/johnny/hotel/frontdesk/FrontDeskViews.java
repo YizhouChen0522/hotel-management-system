@@ -70,6 +70,7 @@ public final class FrontDeskViews {
         private Integer turnoverStatus;
         private Integer inspectionStatus;
         private Integer blockingWorkOrderCount;
+        private Long blockingWorkOrderId;
         private String blockingWorkOrder;
     }
 }
