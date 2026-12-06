@@ -9,6 +9,8 @@ import java.time.LocalDate;
 public class DepositRefund {
     private Long id;
     private Long accountId;
+    private Long settlementId;
+    private Long receiptId;
     private Long userId;
     private Long walletId;
     private String currency;

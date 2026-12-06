@@ -17,6 +17,11 @@ public interface TaskInboxMapper {
             WHERE task.task_type IN (0, 1, 3, 4, 5, 6)
               <if test='status != null'>AND task.status = #{status}</if>
               <if test='type != null'>AND task.task_type = #{type}</if>
+              <if test='targetRole != null'>AND (
+                  task.target_role = #{targetRole}
+                  OR EXISTS (SELECT 1 FROM task_eligible_role selected_role
+                             WHERE selected_role.task_id=task.id
+                               AND selected_role.role_code=#{targetRole}))</if>
               <if test='assigneeId != null'>AND EXISTS (
                   SELECT 1 FROM task_assignment selected
                   WHERE selected.task_id = task.id AND selected.is_current = 1
@@ -77,15 +82,33 @@ public interface TaskInboxMapper {
             FROM + " ORDER BY task.id DESC LIMIT #{offset}, #{size}</script>")
     List<TaskInboxItem> page(@Param("scope") String scope, @Param("actorId") Long actorId,
                              @Param("roles") List<String> roles, @Param("status") Integer status,
-                             @Param("type") Integer type, @Param("assigneeId") Long assigneeId,
+                             @Param("type") Integer type, @Param("targetRole") String targetRole,
+                             @Param("assigneeId") Long assigneeId,
                              @Param("query") String query, @Param("offset") int offset,
                              @Param("size") int size);
 
     @Select("<script>SELECT COUNT(*) " + FROM + "</script>")
     long count(@Param("scope") String scope, @Param("actorId") Long actorId,
                @Param("roles") List<String> roles, @Param("status") Integer status,
-               @Param("type") Integer type, @Param("assigneeId") Long assigneeId,
+               @Param("type") Integer type, @Param("targetRole") String targetRole,
+               @Param("assigneeId") Long assigneeId,
                @Param("query") String query);
+
+    @Select("""
+            SELECT task.id task_id,
+                   COALESCE(work_order.room_id,turnover.room_id,repair.room_id) room_id,
+                   room.room_number,work_order.id work_order_id,turnover.id turnover_id
+            FROM hotel_task task
+            LEFT JOIN room_work_order work_order ON work_order.task_id=task.id
+            LEFT JOIN room_turnover_task turnover ON turnover.task_id=task.id
+            LEFT JOIN room_repair_task repair ON repair.task_id=task.id
+            LEFT JOIN room room ON room.id=COALESCE(work_order.room_id,turnover.room_id,repair.room_id)
+            WHERE task.id=#{id}
+            """)
+    TaskContext context(Long id);
+
+    @Select("SELECT * FROM todo WHERE task_id=#{taskId} AND user_id=#{actorId} AND is_active=1 ORDER BY id DESC LIMIT 1")
+    Todo myTodo(@Param("taskId") Long taskId, @Param("actorId") Long actorId);
 
     @Select("""
             SELECT user.id AS user_id,

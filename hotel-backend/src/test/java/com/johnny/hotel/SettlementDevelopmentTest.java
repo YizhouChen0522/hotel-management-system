@@ -4,6 +4,9 @@ import com.johnny.hotel.payment.*;import com.johnny.hotel.finance.FinanceOperati
 import com.johnny.hotel.settlement.*;
 import com.johnny.hotel.settlement.SettlementRequests.*;
 import com.johnny.hotel.support.WalletDevelopmentGuard;
+import com.johnny.hotel.support.IsolatedWalletDatabase;
+import com.johnny.hotel.dto.RegisterEmployeeRequest;
+import com.johnny.hotel.service.SysUserService;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,13 +22,48 @@ import java.util.*;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(classes=HotelBackendApplication.class,properties={"hotel.wallet.dev.fixture=true","debug=false","logging.level.org.springframework=WARN","logging.level.com.johnny=WARN"})
+@SpringBootTest(classes=HotelBackendApplication.class,properties={"hotel.wallet.isolated.fixture=true","hotel.time.reconciliation.enabled=false","debug=false","logging.level.org.springframework=WARN","logging.level.com.johnny=WARN"})
 @EnabledIfSystemProperty(named="hotel.wallet.dev.tests",matches="true")
 class SettlementDevelopmentTest {
- @DynamicPropertySource static void database(DynamicPropertyRegistry r){var e=WalletDevelopmentGuard.settings();r.add("spring.datasource.url",WalletDevelopmentGuard::url);r.add("spring.datasource.username",()->e.get("DB_USERNAME"));r.add("spring.datasource.password",()->e.get("DB_PASSWORD"));r.add("spring.data.redis.password",()->e.get("REDIS_PASSWORD"));}
+ @DynamicPropertySource static void database(DynamicPropertyRegistry r){var e=WalletDevelopmentGuard.settings();r.add("spring.datasource.url",IsolatedWalletDatabase::url);r.add("spring.datasource.username",()->e.get("DB_USERNAME"));r.add("spring.datasource.password",()->e.get("DB_PASSWORD"));r.add("spring.data.redis.password",()->e.get("REDIS_PASSWORD"));}
  @Autowired SettlementService service; @Autowired PaymentCoreMapper transactions; @Autowired FinanceOperationsService finance; @Autowired JdbcTemplate jdbc;
+ @Autowired SysUserService users;
  long actor; String run;
- @BeforeEach void setup(){actor=jdbc.queryForObject("SELECT u.id FROM sys_user u JOIN sys_user_role ur ON ur.user_id=u.id JOIN sys_role r ON r.id=ur.role_id WHERE u.status=1 AND r.role_code IN ('OWNER','SUPER_ADMIN','FINANCE') ORDER BY FIELD(r.role_code,'OWNER','SUPER_ADMIN','FINANCE'),u.id LIMIT 1",Long.class);run="SET"+UUID.randomUUID().toString().replace("-","").substring(0,12).toUpperCase(Locale.ROOT);authenticate();assertEquals("OPEN",jdbc.queryForObject("SELECT state FROM hotel_business_date_control WHERE id=1",String.class));}
+ @BeforeEach
+ void setup() {
+  int existingOwner = jdbc.queryForObject("""
+          SELECT COUNT(*) FROM sys_user u
+          JOIN sys_user_role ur ON ur.user_id = u.id
+          JOIN sys_role r ON r.id = ur.role_id
+          WHERE u.status = 1 AND r.role_code = 'OWNER'
+          """, Integer.class);
+  if (existingOwner == 0) {
+   var request = new RegisterEmployeeRequest();
+   request.setUsername("settlement_isolated_owner");
+   request.setEmail("settlement_isolated_owner@example.test");
+   request.setPassword("test-only-password");
+   request.setRealName("Settlement test");
+   request.setApplyRoleCode("OWNER");
+   long id = users.registerEmployee(request).getId();
+   jdbc.update("UPDATE sys_user SET status=1 WHERE id=?", id);
+   jdbc.update("""
+           INSERT INTO sys_user_role(user_id, role_id)
+           SELECT ?, id FROM sys_role WHERE role_code = 'OWNER'
+           """, id);
+  }
+  actor = jdbc.queryForObject("""
+          SELECT u.id FROM sys_user u
+          JOIN sys_user_role ur ON ur.user_id = u.id
+          JOIN sys_role r ON r.id = ur.role_id
+          WHERE u.status = 1 AND r.role_code = 'OWNER'
+          ORDER BY u.id LIMIT 1
+          """, Long.class);
+  run = "SET" + UUID.randomUUID().toString().replace("-", "")
+          .substring(0, 12).toUpperCase(Locale.ROOT);
+  authenticate();
+  assertEquals("OPEN", jdbc.queryForObject(
+          "SELECT state FROM hotel_business_date_control WHERE id=1", String.class));
+ }
  @AfterEach void clear(){SecurityContextHolder.clearContext();}
  void authenticate(){var a=new UsernamePasswordAuthenticationToken("settlement-test",null,List.of());a.setDetails(actor);SecurityContextHolder.getContext().setAuthentication(a);}
  Import request(long source,String batch,BigDecimal gross){return Import.builder().provider("MOCK").providerBatchId(batch).currency("CNY").grossAmount(gross).feeAmount(new BigDecimal("2.00")).netAmount(gross.subtract(new BigDecimal("2.00"))).items(List.of(Item.builder().sourceType("SETTLEMENT_TEST").sourceId(source).providerPaymentId(run+"PAY").direction("IN").grossAmount(gross).feeAmount(new BigDecimal("2.00")).netAmount(gross.subtract(new BigDecimal("2.00"))).currency("CNY").build())).build();}

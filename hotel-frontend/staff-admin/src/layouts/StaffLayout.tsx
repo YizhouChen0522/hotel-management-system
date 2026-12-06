@@ -36,6 +36,9 @@ export function StaffLayout() {
   }, [])
   const canUseCms = session?.roles.some((role) => ['MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
   const canUseFrontDesk = session?.roles.some((role) => ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
+  const canUseFinance = session?.roles.some((role) => ['FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
+  const canReviewRefunds = session?.roles.some((role) => ['FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
+  const canUseCashier = session?.roles.some((role) => ['STAFF', 'MANAGER', 'FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
 
   return (
     <div className="shell">
@@ -49,6 +52,11 @@ export function StaffLayout() {
           {canUseFrontDesk && <NavLink to="/work-orders">维修工单</NavLink>}
           {canUseFrontDesk && <NavLink to="/tasks">员工任务</NavLink>}
           {canUseFrontDesk && <NavLink to="/housekeeping">客房清洁</NavLink>}
+          {canUseFinance && <NavLink to="/finance">财务工作台</NavLink>}
+          {canUseFinance && <NavLink to="/finance/deposit-settlements">Deposit Settlement</NavLink>}
+          {canUseFinance && <NavLink to="/finance/gateway-settlements">网关结算</NavLink>}
+          {canReviewRefunds && <NavLink to="/finance/refunds">退款审核</NavLink>}
+          {canUseCashier && <NavLink to="/cashier">收银班次</NavLink>}
           {canUseCms && <NavLink to="/cms">官网内容 CMS</NavLink>}
         </nav>
         {canUseCms && (

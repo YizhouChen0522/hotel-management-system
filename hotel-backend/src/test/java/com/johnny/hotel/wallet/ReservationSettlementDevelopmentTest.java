@@ -7,32 +7,50 @@ import com.johnny.hotel.exception.BusinessException;
 import com.johnny.hotel.guest.GuestRequests;
 import com.johnny.hotel.guest.GuestService;
 import com.johnny.hotel.reservation.*;
+import com.johnny.hotel.payment.*;
 import com.johnny.hotel.service.*;
 import com.johnny.hotel.support.MutableHotelClock;
 import com.johnny.hotel.support.WalletDevelopmentGuard;
+import com.johnny.hotel.support.IsolatedWalletDatabase;
 import com.johnny.hotel.wallet.RefundRequests;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.*;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.*;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(classes=HotelBackendApplication.class,properties={"hotel.wallet.dev.fixture=true","logging.level.org.springframework=WARN"})
+@SpringBootTest(classes=HotelBackendApplication.class,properties={
+        "hotel.wallet.isolated.fixture=true", "hotel.time.reconciliation.enabled=false",
+        "hotel.payment.recovery.enabled=false",
+        "hotel.payments.mock.webhook-secret=isolated-refund-test-secret-123456789",
+        "logging.level.org.springframework=WARN"})
 @Import(ReservationSettlementDevelopmentTest.TimeConfig.class)
+@AutoConfigureMockMvc
 @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="hotel.wallet.dev.tests",matches="true")
 class ReservationSettlementDevelopmentTest {
     @TestConfiguration static class TimeConfig {@Bean @Primary MutableHotelClock reservationClock(){return new MutableHotelClock();}}
     @DynamicPropertySource static void development(DynamicPropertyRegistry r){var e=WalletDevelopmentGuard.settings();
-        r.add("spring.datasource.url",WalletDevelopmentGuard::url);r.add("spring.datasource.username",()->e.get("DB_USERNAME"));
+        r.add("spring.datasource.url",IsolatedWalletDatabase::url);r.add("spring.datasource.username",()->e.get("DB_USERNAME"));
         r.add("spring.datasource.password",()->e.get("DB_PASSWORD"));r.add("spring.data.redis.host",()->"localhost");
         r.add("spring.data.redis.port",()->6379);r.add("spring.data.redis.password",()->e.get("REDIS_PASSWORD"));
         r.add("hotel.redis.prefix",()->"hotel:v38-test:");}
@@ -46,7 +64,14 @@ class ReservationSettlementDevelopmentTest {
     @Autowired ReservationLifecycleService lifecycle;
     @Autowired WalletService walletService;
     @Autowired WalletMapper walletMapper;
+    @Autowired com.johnny.hotel.cashier.CashierService cashier;
+    @Autowired ReservationCheckoutService checkouts;
+    @Autowired PaymentAttemptService attempts;
+    @Autowired PaymentWebhookService paymentWebhooks;
+    @Autowired DepositProviderRefundService providerRefunds;
+    @Autowired com.johnny.hotel.finance.FinanceWorkbenchService finance;
     @Autowired MutableHotelClock clock;
+    @Autowired MockMvc mvc;
     final String run="v38_"+UUID.randomUUID().toString().replace("-","").substring(0,16);
     final Map<String,Long> actors=new HashMap<>();
     long room,type;
@@ -69,11 +94,22 @@ class ReservationSettlementDevelopmentTest {
             ReservationPolicyRequests.Band.builder().minLeadDays(5).refundPercent(new BigDecimal(far)).build())).build();
         policies.activate(policies.create(save).policy().getId());}
     void fundPortal(){as("CUSTOMER");long wallet=walletMapper.byUser(id("CUSTOMER")).getId();var top=walletService.createTopUp(wallet,WalletRequests.TopUp.builder().amount(new BigDecimal("1000.00")).requestKey(run+"fund"+UUID.randomUUID().toString().replace("-","").substring(0,8)).build());as("STAFF");walletService.confirm(wallet,top.id(),WalletRequests.Decision.builder().requestKey(run+"fundok"+UUID.randomUUID().toString().replace("-","").substring(0,8)).reason("Portal test funding").build());}
-    long portal(int arrivalDay){fundPortal();var r=new CreateBookingRequest();r.setRequestKey(run+"portal"+UUID.randomUUID().toString().replace("-","").substring(0,8));r.setRoomTypeId(type);r.setGuestCount(1);r.setCheckInDate(LocalDate.of(2026,10,1).plusDays(arrivalDay));r.setCheckOutDate(r.getCheckInDate().plusDays(3));return bookings.createBooking(r,id("CUSTOMER")).getId();}
+    long portal(int arrivalDay) {
+        fundPortal();
+        var request = new CreateBookingRequest();
+        request.setRequestKey(run + "portal" + UUID.randomUUID().toString().replace("-", "").substring(0, 8));
+        request.setRoomTypeId(type);
+        request.setGuestCount(1);
+        request.setCheckInDate(LocalDate.now(clock).plusDays(arrivalDay));
+        request.setCheckOutDate(request.getCheckInDate().plusDays(3));
+        return bookings.createBooking(request, id("CUSTOMER")).getId();
+    }
     StaffDirectRequests.Create request(String suffix,int arrivalDay){return StaffDirectRequests.Create.builder().requestKey(run+suffix)
             .bookerProfile(GuestRequests.Profile.builder().firstName("Detached").lastName("Booker").documentNumber(run+suffix).build())
-            .roomTypeId(type).reservedRoomId(room).guestCount(1).checkInDate(LocalDate.of(2026,10,1).plusDays(arrivalDay))
-            .checkOutDate(LocalDate.of(2026,10,4).plusDays(arrivalDay)).paymentMethod("CASH").receiptReference(run+suffix+"-paid").build();}
+            .roomTypeId(type).reservedRoomId(room).guestCount(1)
+            .checkInDate(LocalDate.now(clock).plusDays(arrivalDay))
+            .checkOutDate(LocalDate.now(clock).plusDays(arrivalDay+3))
+            .paymentMethod("CASH").receiptReference(run+suffix+"-paid").build();}
     void receive(long booking,String amount){as("STAFF");deposits.receive(booking,DepositRequests.Receive.builder().amount(new BigDecimal(amount))
             .paymentMethod("CASH").referenceNo(run+"receipt").requestKey(run+"receipt").build());}
 
@@ -100,13 +136,314 @@ class ReservationSettlementDevelopmentTest {
         assertEquals(0,deposits.summary(b).available().signum());
     }
 
+    @Test
+    @Transactional
+    void walletSettlementCreditsOriginalWalletOnce() {
+        policy("100", "100");
+        long bookingId = portal(10);
+        long walletId = walletMapper.byUser(id("CUSTOMER")).getId();
+        var before = walletMapper.find(walletId).getBalance();
+        as("CUSTOMER");
+        lifecycle.cancel(bookingId, id("CUSTOMER"), "CUSTOMER", "UAT cancellation");
+        long settlementId = jdbc.queryForObject(
+                "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Long.class, bookingId);
+        assertEquals("WALLET", finance.refundEligibility(settlementId).action());
+        as("MANAGER");
+        var completed = lifecycle.refundWalletSettlement(bookingId, settlementId, id("MANAGER"));
+        assertEquals(1, completed.getStatus());
+        assertEquals(before.add(completed.getAmount()), walletMapper.find(walletId).getBalance());
+        assertFalse(finance.refundEligibility(settlementId).eligible());
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM deposit_refund WHERE settlement_id=? AND status=1",
+                Integer.class, settlementId));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM wallet_transaction WHERE source_type='DEPOSIT_REFUND' "
+                        + "AND source_id=(SELECT id FROM deposit_refund WHERE settlement_id=?)",
+                Integer.class, settlementId));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM hotel_transaction_record "
+                        + "WHERE source_type='DEPOSIT_SETTLEMENT_WALLET' AND source_id=?",
+                Integer.class, settlementId));
+        lifecycle.refundWalletSettlement(bookingId, settlementId, id("MANAGER"));
+        assertEquals(before.add(completed.getAmount()), walletMapper.find(walletId).getBalance());
+        assertEquals(0, deposits.summary(bookingId).balance().signum());
+    }
+
+    @Test
+    @Transactional
+    void cancelledBookingRefundSurvivesCustomerDeactivation() {
+        policy("100", "100");
+        long bookingId = portal(10);
+        long walletId = walletMapper.byUser(id("CUSTOMER")).getId();
+        as("CUSTOMER");
+        lifecycle.cancel(bookingId, id("CUSTOMER"), "CUSTOMER", "UAT cancellation");
+        long settlementId = jdbc.queryForObject(
+                "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Long.class, bookingId);
+        var before = walletMapper.find(walletId).getBalance();
+        jdbc.update("UPDATE sys_user SET status=0 WHERE id=?", id("CUSTOMER"));
+        as("MANAGER");
+        var settled = lifecycle.refundWalletSettlement(bookingId, settlementId, id("MANAGER"));
+        assertEquals(1, settled.getStatus());
+        assertEquals(before.add(settled.getAmount()), walletMapper.find(walletId).getBalance());
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM wallet_transaction WHERE source_type='DEPOSIT_REFUND' "
+                        + "AND source_id=(SELECT id FROM deposit_refund WHERE settlement_id=?)",
+                Integer.class, settlementId));
+    }
+
+    @Test
+    void concurrentWalletSettlementCreditsOnlyOnce() throws Exception {
+        policy("100", "100");
+        long bookingId = portal(10);
+        as("CUSTOMER");
+        lifecycle.cancel(bookingId, id("CUSTOMER"), "CUSTOMER", "Concurrent UAT refund");
+        long settlementId = jdbc.queryForObject(
+                "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Long.class, bookingId);
+        long walletId = walletMapper.byUser(id("CUSTOMER")).getId();
+        var before = walletMapper.find(walletId).getBalance();
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var first = pool.submit(() -> lifecycle.refundWalletSettlement(
+                    bookingId, settlementId, id("MANAGER")).getStatus());
+            var second = pool.submit(() -> lifecycle.refundWalletSettlement(
+                    bookingId, settlementId, id("MANAGER")).getStatus());
+            assertEquals(1, first.get(20, TimeUnit.SECONDS));
+            assertEquals(1, second.get(20, TimeUnit.SECONDS));
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT status FROM deposit_settlement WHERE id=?", Integer.class, settlementId));
+        var amount = jdbc.queryForObject(
+                "SELECT amount FROM deposit_settlement WHERE id=?", BigDecimal.class, settlementId);
+        assertEquals(before.add(amount), walletMapper.find(walletId).getBalance());
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM wallet_transaction WHERE source_type='DEPOSIT_REFUND' "
+                        + "AND source_id=(SELECT id FROM deposit_refund WHERE settlement_id=?)",
+                Integer.class, settlementId));
+    }
+
     @Test @Transactional void hotelCancellationCreatesFullOfflineRefundObligation(){policy("0","0");as("STAFF");var created=direct.create(request("hotel01",6));
         var fact=lifecycle.cancel(created.bookingId(),id("STAFF"),"HOTEL","Hotel cannot provide the room");
         assertEquals(0,created.acceptedQuote().compareTo(fact.getRefundObligation()));assertEquals(0,fact.getForfeitedAmount().signum());
         long settlement=jdbc.queryForObject("SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",Long.class,created.bookingId());
-        as("MANAGER");var paid=lifecycle.confirmExternalRefund(created.bookingId(),settlement,id("MANAGER"),run+"actual-refund");
-        assertEquals(1,paid.getStatus());assertEquals(0,deposits.summary(created.bookingId()).balance().signum());
+        as("MANAGER");
+        assertThrows(BusinessException.class,
+                () -> lifecycle.confirmExternalRefund(created.bookingId(),settlement,id("MANAGER"),run+"unverified-refund"));
+        assertThrows(BusinessException.class,
+                () -> lifecycle.refundCashSettlement(created.bookingId(), settlement, id("MANAGER")));
+        assertEquals(0,jdbc.queryForObject("SELECT status FROM deposit_settlement WHERE id=?",Integer.class,settlement));
+        assertEquals(created.acceptedQuote(),deposits.summary(created.bookingId()).balance());
         assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM stay WHERE booking_id=?",Integer.class,created.bookingId()));
+    }
+
+    @Test
+    @Transactional
+    void cashSettlementRequiresShiftAndPostsCashOutOnce() {
+        policy("0", "0");
+        as("STAFF");
+        var booking = direct.create(request("cashrefund", 6));
+        lifecycle.cancel(booking.bookingId(), id("STAFF"), "HOTEL", "UAT hotel cancellation");
+        long settlementId = jdbc.queryForObject(
+                "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Long.class, booking.bookingId());
+        assertEquals("CASH", finance.refundEligibility(settlementId).action());
+        as("MANAGER");
+        assertThrows(BusinessException.class,
+                () -> lifecycle.refundCashSettlement(booking.bookingId(), settlementId, id("MANAGER")));
+        as("OWNER");
+        var drawer = cashier.createDrawer(new com.johnny.hotel.cashier.CashierModels.CreateDrawer(
+                run + "cash", "UAT cash drawer", "CNY"));
+        as("MANAGER");
+        cashier.open(drawer.getId(), new com.johnny.hotel.cashier.CashierModels.Count(
+                booking.acceptedQuote(), null));
+        var paid = lifecycle.refundCashSettlement(booking.bookingId(), settlementId, id("MANAGER"));
+        assertEquals(1, paid.getStatus());
+        lifecycle.refundCashSettlement(booking.bookingId(), settlementId, id("MANAGER"));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM cash_drawer_movement "
+                        + "WHERE source_type='DEPOSIT_SETTLEMENT_CASH' AND source_id=?",
+                Integer.class, settlementId));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM hotel_transaction_record "
+                        + "WHERE source_type='DEPOSIT_SETTLEMENT_CASH' AND source_id=?",
+                Integer.class, settlementId));
+        assertEquals(0, deposits.summary(booking.bookingId()).balance().signum());
+    }
+
+    @Test
+    @Transactional
+    void unverifiedManualCardReceiptCannotCompleteRefund() {
+        policy("0", "0");
+        as("STAFF");
+        var request = request("manualCard", 6);
+        request.setPaymentMethod("CARD");
+        var booking = direct.create(request);
+        lifecycle.cancel(booking.bookingId(), id("STAFF"),
+                "HOTEL", "Card refund proof test");
+        long settlementId = jdbc.queryForObject(
+                "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Long.class, booking.bookingId());
+        as("MANAGER");
+        assertThrows(BusinessException.class, () -> lifecycle.refundWalletSettlement(
+                booking.bookingId(), settlementId, id("MANAGER")));
+        assertThrows(BusinessException.class, () -> lifecycle.refundCashSettlement(
+                booking.bookingId(), settlementId, id("MANAGER")));
+        assertThrows(BusinessException.class, () -> providerRefunds.startMock(
+                booking.bookingId(), settlementId, id("MANAGER")));
+        assertFalse(finance.refundEligibility(settlementId).eligible());
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT status FROM deposit_settlement WHERE id=?",
+                Integer.class, settlementId));
+    }
+
+    @Test
+    void signedMockRefundCompletesOnlyAfterVerifiedProviderEvent() throws Exception {
+        policy("100", "100");
+        as("CUSTOMER");
+        var checkoutRequest = new PaymentRequests.Checkout();
+        checkoutRequest.setRoomTypeId(type);
+        checkoutRequest.setGuestCount(1);
+        checkoutRequest.setCheckInDate(LocalDate.now(clock).plusDays(10));
+        checkoutRequest.setCheckOutDate(LocalDate.now(clock).plusDays(12));
+        checkoutRequest.setRequestKey(run + "mockCheckout");
+        var checkout = checkouts.create(checkoutRequest, id("CUSTOMER"));
+        var attemptRequest = new PaymentRequests.Attempt();
+        attemptRequest.setProvider("MOCK");
+        attemptRequest.setRequestKey(run + "mockAttempt");
+        var attempt = attempts.create(checkout.getId(), attemptRequest, id("CUSTOMER"));
+        String originalProviderId = run + "originalProvider";
+        String paymentEventId = run + "paymentEvent";
+        String paymentCanonical = String.join("|", paymentEventId, "payment.updated",
+                attempt.getMerchantPaymentNo(), originalProviderId, "SUCCEEDED",
+                attempt.getAmount().toPlainString(), attempt.getCurrency());
+        String paymentBody = "{\"providerEventId\":\"" + paymentEventId
+                + "\",\"eventType\":\"payment.updated\",\"merchantPaymentNo\":\""
+                + attempt.getMerchantPaymentNo() + "\",\"providerPaymentId\":\""
+                + originalProviderId + "\",\"status\":\"SUCCEEDED\",\"amount\":"
+                + attempt.getAmount().toPlainString() + ",\"currency\":\""
+                + attempt.getCurrency() + "\"}";
+        paymentWebhooks.receive("MOCK", new RawPaymentWebhook(
+                Map.of("X-Payment-Signature", List.of(sign(paymentCanonical))),
+                paymentBody.getBytes(StandardCharsets.UTF_8)));
+        long bookingId = attempts.get(attempt.getId(), id("CUSTOMER")).getBookingId();
+        lifecycle.cancel(bookingId, id("CUSTOMER"), "CUSTOMER", "Provider refund UAT");
+        long settlementId = jdbc.queryForObject(
+                "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Long.class, bookingId);
+        as("MANAGER");
+        var operation = providerRefunds.startMock(bookingId, settlementId, id("MANAGER"));
+        assertEquals("MOCK", finance.refundEligibility(settlementId).action());
+        assertEquals("PENDING", operation.getStatus());
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT status FROM deposit_settlement WHERE id=?", Integer.class, settlementId));
+        String refundEventId = run + "refundEvent";
+        String providerRefundId = run + "providerRefund";
+        String refundCanonical = String.join("|", refundEventId,
+                operation.getMerchantRefundNo(), providerRefundId,
+                originalProviderId, "SUCCEEDED", operation.getAmount().toPlainString(),
+                operation.getCurrency());
+        String refundBody = "{\"providerEventId\":\"" + refundEventId
+                + "\",\"merchantRefundNo\":\"" + operation.getMerchantRefundNo()
+                + "\",\"providerRefundId\":\"" + providerRefundId
+                + "\",\"originalProviderPaymentId\":\"" + originalProviderId
+                + "\",\"status\":\"SUCCEEDED\",\"amount\":"
+                + operation.getAmount().toPlainString() + ",\"currency\":\""
+                + operation.getCurrency() + "\"}";
+        var raw = new RawPaymentWebhook(
+                Map.of("X-Refund-Signature", List.of(sign(refundCanonical))),
+                refundBody.getBytes(StandardCharsets.UTF_8));
+        assertThrows(BusinessException.class, () -> providerRefunds.receiveMock(
+                new RawPaymentWebhook(Map.of("X-Refund-Signature", List.of("invalid")), raw.body())));
+        var wrongAmount = operation.getAmount().add(BigDecimal.ONE);
+        String wrongCanonical = String.join("|", refundEventId,
+                operation.getMerchantRefundNo(), providerRefundId,
+                originalProviderId, "SUCCEEDED", wrongAmount.toPlainString(),
+                operation.getCurrency());
+        String wrongBody = refundBody.replace(
+                "\"amount\":" + operation.getAmount().toPlainString(),
+                "\"amount\":" + wrongAmount.toPlainString());
+        assertThrows(BusinessException.class, () -> providerRefunds.receiveMock(
+                new RawPaymentWebhook(
+                        Map.of("X-Refund-Signature", List.of(sign(wrongCanonical))),
+                        wrongBody.getBytes(StandardCharsets.UTF_8))));
+        String wrongCurrencyCanonical = String.join("|", refundEventId,
+                operation.getMerchantRefundNo(), providerRefundId,
+                originalProviderId, "SUCCEEDED", operation.getAmount().toPlainString(), "USD");
+        String wrongCurrencyBody = refundBody.replace(
+                "\"currency\":\"" + operation.getCurrency() + "\"",
+                "\"currency\":\"USD\"");
+        assertThrows(BusinessException.class, () -> providerRefunds.receiveMock(
+                new RawPaymentWebhook(
+                        Map.of("X-Refund-Signature", List.of(sign(wrongCurrencyCanonical))),
+                        wrongCurrencyBody.getBytes(StandardCharsets.UTF_8))));
+        String wrongPaymentId = originalProviderId + "-other";
+        String wrongSourceCanonical = String.join("|", refundEventId,
+                operation.getMerchantRefundNo(), providerRefundId,
+                wrongPaymentId, "SUCCEEDED", operation.getAmount().toPlainString(),
+                operation.getCurrency());
+        String wrongSourceBody = refundBody.replace(originalProviderId, wrongPaymentId);
+        assertThrows(BusinessException.class, () -> providerRefunds.receiveMock(
+                new RawPaymentWebhook(
+                        Map.of("X-Refund-Signature", List.of(sign(wrongSourceCanonical))),
+                        wrongSourceBody.getBytes(StandardCharsets.UTF_8))));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT status FROM deposit_settlement WHERE id=?", Integer.class, settlementId));
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var first = pool.submit(() -> providerRefunds.receiveMock(raw).getStatus());
+            var second = pool.submit(() -> providerRefunds.receiveMock(raw).getStatus());
+            assertEquals("SUCCEEDED", first.get(20, TimeUnit.SECONDS));
+            assertEquals("SUCCEEDED", second.get(20, TimeUnit.SECONDS));
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals("SUCCEEDED", providerRefunds.receiveMock(raw).getStatus());
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT status FROM deposit_settlement WHERE id=?", Integer.class, settlementId));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM hotel_transaction_record "
+                        + "WHERE source_type='DEPOSIT_SETTLEMENT_PROVIDER' AND source_id=?",
+                Integer.class, settlementId));
+        assertEquals(0, deposits.summary(bookingId).balance().signum());
+    }
+
+    private String sign(String canonical) throws Exception {
+        var mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(
+                "isolated-refund-test-secret-123456789".getBytes(StandardCharsets.UTF_8),
+                "HmacSHA256"));
+        return HexFormat.of().formatHex(mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void internalRefundActionsRejectCustomerAndHrAdmin() throws Exception {
+        String[] paths = {
+                "/api/reservations/1/deposit-settlements/1/refund-wallet",
+                "/api/reservations/1/deposit-settlements/1/refund-cash",
+                "/api/reservations/1/deposit-settlements/1/refund-provider",
+                "/api/reservations/1/deposit-settlements/1/confirm-external-refund"
+        };
+        for (String path : paths) {
+            var request = post(path).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"externalReference\":\"unverified\"}");
+            var hr = new UsernamePasswordAuthenticationToken("hr", null, List.of(
+                    new SimpleGrantedAuthority("ROLE_HR_ADMIN"),
+                    new SimpleGrantedAuthority("SURFACE_PMS_INTERNAL")));
+            hr.setDetails(id("STAFF"));
+            mvc.perform(request.with(authentication(hr))).andExpect(status().isForbidden());
+            var customer = new UsernamePasswordAuthenticationToken("customer", null, List.of(
+                    new SimpleGrantedAuthority("ROLE_CUSTOMER"),
+                    new SimpleGrantedAuthority("SURFACE_CUSTOMER_PUBLIC")));
+            customer.setDetails(id("CUSTOMER"));
+            mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"externalReference\":\"unverified\"}")
+                            .with(authentication(customer)))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     @Test @Transactional void noShowForfeitsOnlyRealDepositAfterArrival(){policy("0","100");as("STAFF");var created=direct.create(request("noshow01",0));

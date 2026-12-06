@@ -4,6 +4,10 @@ import com.johnny.hotel.cashier.CashierModels.*;
 import com.johnny.hotel.cashier.CashierService;
 import com.johnny.hotel.finance.FinanceOperationsService;
 import com.johnny.hotel.support.WalletDevelopmentGuard;
+import com.johnny.hotel.support.IsolatedWalletDatabase;
+import com.johnny.hotel.dto.RegisterEmployeeRequest;
+import com.johnny.hotel.service.SysUserService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,11 +26,40 @@ import java.util.concurrent.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(classes=HotelBackendApplication.class,properties={"hotel.wallet.dev.fixture=true","spring.cache.type=none","logging.level.org.springframework=WARN"})
+@SpringBootTest(classes=HotelBackendApplication.class,properties={"hotel.wallet.isolated.fixture=true","hotel.time.reconciliation.enabled=false","spring.cache.type=none","logging.level.org.springframework=WARN"})
 @EnabledIfSystemProperty(named="hotel.wallet.dev.tests",matches="true")
 class CashHandoverDevelopmentTest {
- @DynamicPropertySource static void props(DynamicPropertyRegistry r){var e=WalletDevelopmentGuard.settings();r.add("spring.datasource.url",WalletDevelopmentGuard::url);r.add("spring.datasource.username",()->e.get("DB_USERNAME"));r.add("spring.datasource.password",()->e.get("DB_PASSWORD"));r.add("spring.data.redis.password",()->e.get("REDIS_PASSWORD"));}
+ @DynamicPropertySource static void props(DynamicPropertyRegistry r){var e=WalletDevelopmentGuard.settings();r.add("spring.datasource.url",IsolatedWalletDatabase::url);r.add("spring.datasource.username",()->e.get("DB_USERNAME"));r.add("spring.datasource.password",()->e.get("DB_PASSWORD"));r.add("spring.data.redis.password",()->e.get("REDIS_PASSWORD"));}
  @Autowired CashierService service;@Autowired FinanceOperationsService finance;@Autowired JdbcTemplate jdbc;
+ @Autowired SysUserService users;
+
+ @BeforeEach
+ void seedCashierActors() {
+  for (String role : List.of("OWNER", "STAFF", "MANAGER")) {
+   int count = jdbc.queryForObject("""
+           SELECT COUNT(*) FROM sys_user u
+           JOIN sys_user_role ur ON ur.user_id = u.id
+           JOIN sys_role r ON r.id = ur.role_id
+           WHERE u.status = 1 AND r.role_code = ?
+           """, Integer.class, role);
+   if (count > 0) {
+    continue;
+   }
+   var request = new RegisterEmployeeRequest();
+   String name = "cashier_isolated_" + role.toLowerCase(java.util.Locale.ROOT);
+   request.setUsername(name);
+   request.setEmail(name + "@example.test");
+   request.setPassword("test-only-password");
+   request.setRealName("Cashier test");
+   request.setApplyRoleCode(role);
+   long id = users.registerEmployee(request).getId();
+   jdbc.update("UPDATE sys_user SET status=1 WHERE id=?", id);
+   jdbc.update("""
+           INSERT INTO sys_user_role(user_id, role_id)
+           SELECT ?, id FROM sys_role WHERE role_code = ?
+           """, id, role);
+  }
+ }
 
  @Test void realMysqlHandoverIsConcurrentImmutableAndVisibleOnlyWhileUnresolved()throws Exception{
   long owner=user("OWNER","SUPER_ADMIN"),first=user("STAFF","MANAGER","OWNER","SUPER_ADMIN"),next=anotherOperational(first),manager=user("MANAGER","OWNER","SUPER_ADMIN");

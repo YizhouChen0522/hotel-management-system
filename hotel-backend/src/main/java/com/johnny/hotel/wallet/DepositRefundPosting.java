@@ -19,4 +19,16 @@ public class DepositRefundPosting {
         require(wallet!=null,"Deposit refund beneficiary wallet is missing");
         posting.creditDepositRefund(wallet,source,actor);
     }
+
+    /** A recorded cancellation obligation survives customer account deactivation. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void creditSettlement(DepositRefund source, Long actor) {
+        access.operational(actor, true);
+        require(source.getSettlementId() != null && source.getReceiptId() != null,
+                "Settlement refund lacks an original receipt");
+        var wallet = wallets.lock(source.getWalletId());
+        require(wallet != null && wallet.getStatus() == 1,
+                "Original customer wallet is unavailable");
+        posting.creditDepositRefund(wallet, source, actor);
+    }
 }

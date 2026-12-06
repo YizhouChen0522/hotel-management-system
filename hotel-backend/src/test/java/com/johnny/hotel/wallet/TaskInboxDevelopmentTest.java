@@ -30,7 +30,7 @@ class TaskInboxDevelopmentTest extends FinancialDevelopmentFixture {
                 .damageType("LIGHTING").description("Inbox fixture repair")
                 .severity(WorkOrderSeverity.HIGH).blocksRoomRelease(false).build());
         as("STAFF");
-        var claimable = inbox.page("claimable", 0, 3, null, "Inbox fixture", 1, 20);
+        var claimable = inbox.page("claimable", 0, 3, null, null, "Inbox fixture", 1, 20);
         assertEquals(1, claimable.getTotal());
         assertTrue(claimable.getItems().get(0).getClaimable());
         as("MANAGER");
@@ -45,11 +45,20 @@ class TaskInboxDevelopmentTest extends FinancialDevelopmentFixture {
                 .assigneeUserIds(java.util.List.of(uid("STAFF"))).build());
 
         as("STAFF");
-        var mine = inbox.page("mine", null, 3, null, "Inbox fixture", 1, 20);
+        var mine = inbox.page("mine", null, 3, null, null, "Inbox fixture", 1, 20);
         assertEquals(1, mine.getTotal());
         assertEquals(order.getId(), mine.getItems().get(0).getWorkOrderId());
         assertEquals(room1, mine.getItems().get(0).getRoomId());
         assertNotNull(mine.getItems().get(0).getMyTodoId());
+        tasks.updateTodo(mine.getItems().get(0).getMyTodoId(), "ACKNOWLEDGE", null);
+        tasks.updateTodo(mine.getItems().get(0).getMyTodoId(), "BLOCK", "Awaiting verified replacement part");
+        var blocked = inbox.detail(order.getTaskId());
+        assertEquals("Awaiting verified replacement part", blocked.blockReason());
+        assertEquals(uid("STAFF"), blocked.blockedBy());
+        assertNotNull(blocked.blockedAt());
+        assertEquals(order.getId(), blocked.context().workOrderId());
+        tasks.updateTodo(mine.getItems().get(0).getMyTodoId(), "RESUME", "Part available");
+        assertNull(inbox.detail(order.getTaskId()).blockReason());
         assertThrows(AccessDeniedException.class, () -> inbox.assignees(order.getTaskId(), null));
 
         for (int index = 0; index < 25; index++) {
@@ -57,9 +66,15 @@ class TaskInboxDevelopmentTest extends FinancialDevelopmentFixture {
                     .title("InboxPageProbe " + index)
                     .requestKey("inbox-probe-" + index).build());
         }
-        var second = inbox.page("team", null, 1, null, "InboxPageProbe", 2, 20);
+        var second = inbox.page("team", null, 1, null, null, "InboxPageProbe", 2, 20);
         assertEquals(25, second.getTotal());
         assertEquals(5, second.getItems().size());
+        jdbc.update("UPDATE hotel_task SET target_role='STAFF' WHERE id=?", order.getTaskId());
+        as("MANAGER");
+        assertEquals(1, inbox.page("team", null, 3, "STAFF", null,
+                "Inbox fixture", 1, 20).getTotal());
+        assertEquals(0, inbox.page("team", null, 3, "FINANCE", null,
+                "Inbox fixture", 1, 20).getTotal());
     }
 
     @Test
@@ -68,7 +83,7 @@ class TaskInboxDevelopmentTest extends FinancialDevelopmentFixture {
         clock.day(3);
         checkout(booking);
         as("STAFF");
-        var turnover = inbox.page("team", null, 0, null, null, 1, 20).getItems().stream()
+        var turnover = inbox.page("team", null, 0, null, null, null, 1, 20).getItems().stream()
                 .filter(item -> item.getTurnoverId() != null)
                 .findFirst().orElseThrow();
         assertEquals(room1, turnover.getRoomId());
@@ -77,10 +92,12 @@ class TaskInboxDevelopmentTest extends FinancialDevelopmentFixture {
         for (String role : java.util.List.of("CUSTOMER", "HR_ADMIN")) {
             as(role);
             assertThrows(AccessDeniedException.class,
-                    () -> inbox.page("team", null, null, null, null, 1, 20));
+                    () -> inbox.page("team", null, null, null, null, null, 1, 20));
             mvc.perform(get("/api/staff/tasks/inbox")
                     .with(authentication(auth(role)))).andExpect(status().isForbidden());
             mvc.perform(get("/api/staff/tasks/inbox/1/assignees")
+                    .with(authentication(auth(role)))).andExpect(status().isForbidden());
+            mvc.perform(get("/api/staff/tasks/inbox/1")
                     .with(authentication(auth(role)))).andExpect(status().isForbidden());
         }
     }

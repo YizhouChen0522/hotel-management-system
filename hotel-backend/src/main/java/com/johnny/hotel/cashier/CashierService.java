@@ -14,6 +14,34 @@ package com.johnny.hotel.cashier;import com.johnny.hotel.cashier.CashierModels.*
  @Transactional(readOnly=true)public Handover getHandover(Long id){var a=access.actor();var h=db.handoverById(id);req(h!=null,"Cash handover not found");var next=db.shift(h.getNextShiftId());if(next==null||!a.id().equals(next.getOperatorUserId()))access.oversight(a);return h;}
  @Transactional(readOnly=true)public Handover pendingHandover(){var a=access.actor();access.staff(a);return db.pendingHandover(a.id());}
  @Transactional(readOnly=true)public PageResult<Handover> handoverHistory(String status,Integer page,Integer size){var a=access.actor();access.oversight(a);String normalized=status==null||status.isBlank()?null:status.trim().toUpperCase(Locale.ROOT);if(normalized!=null)req(Set.of("OPEN","REVIEW_REQUIRED","CONFIRMED","RESOLVED").contains(normalized),"Invalid cash handover status");var w=pages.window(page,size,true);return pages.result(w,db.handovers(normalized,w.offset(),pages.limit(w)),db.handoverCount(normalized));}
+ @Transactional(readOnly=true)
+ public PageResult<Drawer> drawers(Integer page,Integer size){
+  access.actor();
+  var window=pages.window(page,size,true);
+  return pages.result(window,db.drawers(window.offset(),pages.limit(window)),db.drawerCount());
+ }
+ @Transactional(readOnly=true)
+ public Drawer drawer(Long id){
+  access.actor();
+  var drawer=db.drawer(id);
+  req(drawer!=null,"Cash drawer not found");
+  return drawer;
+ }
+ @Transactional(readOnly=true)
+ public PageResult<Shift> myShifts(Integer page,Integer size){
+  var actor=access.actor();
+  var window=pages.window(page,size,true);
+  return pages.result(window,db.myShifts(actor.id(),window.offset(),pages.limit(window)),db.myShiftCount(actor.id()));
+ }
+ @Transactional(readOnly=true)
+ public PageResult<Movement> movements(Long shiftId,Integer page,Integer size){
+  var actor=access.actor();
+  var shift=db.shift(shiftId);
+  req(shift!=null,"Cashier shift not found");
+  if(!actor.id().equals(shift.getOperatorUserId()))access.oversight(actor);
+  var window=pages.window(page,size,true);
+  return pages.result(window,db.movements(shiftId,window.offset(),pages.limit(window)),db.movementCount(shiftId));
+ }
  @Transactional(readOnly=true)public ShiftView get(Long id){var a=access.actor();var s=db.shift(id);req(s!=null,"Cashier shift not found");if(!a.id().equals(s.getOperatorUserId()))access.oversight(a);return view(id);}@Transactional(readOnly=true)public PageResult<Shift> history(Integer page,Integer size){var a=access.actor();access.oversight(a);var w=pages.window(page,size,true);return pages.result(w,db.shifts(w.offset(),pages.limit(w)),db.shiftCount());}
  private ShiftView view(Long id){var s=db.shift(id);return new ShiftView(s,db.expected(id),db.variance(id),db.handover(id));}private void audit(Long actor,String action,Long id){one(audits.insert(SysAuditLog.builder().operatorId(actor).action(action).detail("Cashier "+id).build()));}
 }

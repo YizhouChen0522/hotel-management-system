@@ -49,4 +49,17 @@ public class PreArrivalController {
                                                       @Valid @RequestBody ExternalRefundRequest request){
         return Result.success(lifecycle.confirmExternalRefund(bookingId,id,access.actor().id(),request.getExternalReference()));
     }
+
+    @PostMapping("/{bookingId}/deposit-settlements/{id}/refund-wallet")
+    @PreAuthorize("hasAnyRole('FINANCE','MANAGER','OWNER','SUPER_ADMIN')")
+    public Result<DepositSettlement> refundWallet(@PathVariable Long bookingId, @PathVariable Long id) {
+        return Result.success(lifecycle.refundWalletSettlement(bookingId, id, access.actor().id()));
+    }
+
+    @PostMapping("/{bookingId}/deposit-settlements/{id}/refund-cash")
+    @PreAuthorize("hasAnyRole('FINANCE','MANAGER','OWNER','SUPER_ADMIN')")
+    public Result<DepositSettlement> refundCash(@PathVariable Long bookingId, @PathVariable Long id) {
+        return Result.success(lifecycle.refundCashSettlement(bookingId, id, access.actor().id()));
+    }
+
 }

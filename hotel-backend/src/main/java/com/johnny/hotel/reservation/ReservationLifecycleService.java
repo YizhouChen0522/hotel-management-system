@@ -29,6 +29,11 @@ public class ReservationLifecycleService {
     private final Clock clock;
     private final com.johnny.hotel.businessdate.BusinessDateService businessDates;
     private final com.johnny.hotel.group.GroupSlotService groupSlots;
+    private final com.johnny.hotel.wallet.WalletMapper wallets;
+    private final com.johnny.hotel.wallet.DepositRefundPosting walletRefunds;
+    private final com.johnny.hotel.payment.PaymentCoreMapper transactionRecords;
+    private final com.johnny.hotel.cashier.CashierPostingService cashPosting;
+    private final com.johnny.hotel.cashier.CashierMapper cashierFacts;
 
     private String reason(String value){require(value!=null&&!value.isBlank()&&value.length()<=500,"Reason is required (500 characters maximum)");return value.trim();}
     private void hotel(Long actor){access.employee(actor);}
@@ -118,9 +123,125 @@ public class ReservationLifecycleService {
         var s=deposits.lockSettlement(settlementId);
         require(s!=null&&s.getAccountId().equals(a.getId())&&"REFUND".equals(s.getKind()),"Refund obligation not found");
         if(s.getStatus()==1){require(ref.equals(s.getExternalReference()),"External refund was already confirmed differently");return s;}
-        require(!actor.equals(s.getCreatedBy()),"Cannot confirm your own refund obligation");
-        balance(a);
-        var businessDate=businessDates.postingDate();
-        one(deposits.completeExternalRefund(s.getId(),actor,ref,businessDate));audit(b,actor,"DEPOSIT_EXTERNAL_REFUND_SUCCESS");return deposits.settlement(s.getId());
+        throw new BusinessException(409,
+                "External reference alone cannot prove a refund. Use a verified channel-specific settlement workflow");
     }
+
+    @Transactional
+    public DepositSettlement refundWalletSettlement(Long bookingId, Long settlementId, Long actor) {
+        var roles = access.activeRoles(actor);
+        require(!roles.contains("HR_ADMIN") && !roles.contains("CUSTOMER")
+                && roles.stream().anyMatch(Set.of("FINANCE", "MANAGER", "OWNER", "SUPER_ADMIN")::contains),
+                "Wallet settlement requires finance authority");
+        var booking = bookings.selectByIdForUpdate(bookingId);
+        require(booking != null && booking.getUserId() != null, "Customer booking not found");
+        require(booking.getStatus() == BookingStatus.CANCELLED.getCode()
+                && facts.cancellation(bookingId) != null,
+                "Refund requires a recorded reservation cancellation");
+        var deposit = account(booking);
+        require(deposit != null, "Deposit account not found");
+        var settlement = deposits.lockSettlement(settlementId);
+        require(settlement != null && settlement.getAccountId().equals(deposit.getId())
+                && "REFUND".equals(settlement.getKind()), "Refund obligation not found");
+        if (settlement.getStatus() == 1) {
+            var prior = deposits.refundBySettlement(settlementId);
+            var credit = prior == null ? null : wallets.bySource("DEPOSIT_REFUND", prior.getId());
+            require(prior != null && prior.getStatus() == 1
+                    && prior.getAccountId().equals(deposit.getId())
+                    && prior.getAmount().compareTo(settlement.getAmount()) == 0
+                    && credit != null && credit.getWalletId().equals(prior.getWalletId())
+                    && credit.getAmount().compareTo(prior.getAmount()) == 0,
+                    "Settlement was completed by another channel");
+            return settlement;
+        }
+        require(!actor.equals(settlement.getCreatedBy()), "Cannot approve your own refund obligation");
+        var receipts = deposits.payments(deposit.getId());
+        require(receipts.size() == 1 && "WALLET".equals(receipts.get(0).getPaymentMethod()),
+                "Wallet settlement requires one verified wallet receipt");
+        var receipt = receipts.get(0);
+        var wallet = wallets.byUser(booking.getUserId());
+        var debit = wallets.bySource("DEPOSIT_PAYMENT", receipt.getId());
+        require(wallet != null && wallet.getCurrency().equals(deposit.getCurrency())
+                && debit != null && debit.getWalletId().equals(wallet.getId())
+                && debit.getAmount().compareTo(receipt.getAmount().negate()) == 0,
+                "Original wallet payment cannot be verified");
+        require(settlement.getAmount().compareTo(receipt.getAmount()) <= 0,
+                "Refund exceeds original wallet payment");
+        balance(deposit);
+        var refund = DepositRefund.builder().accountId(deposit.getId())
+                .settlementId(settlementId).receiptId(receipt.getId())
+                .userId(booking.getUserId()).walletId(wallet.getId())
+                .currency(deposit.getCurrency()).amount(settlement.getAmount()).status(0)
+                .requestKey("settlement_" + settlementId).reason("Reservation cancellation settlement")
+                .requestedBy(settlement.getCreatedBy()).build();
+        one(deposits.requestRefund(refund));
+        walletRefunds.creditSettlement(refund, actor);
+        var businessDate = businessDates.postingDate();
+        one(deposits.processRefund(refund.getId(), 1, actor, "settlement_" + settlementId,
+                "Wallet settlement refund", businessDate));
+        one(deposits.completeWalletSettlement(settlementId, actor, businessDate));
+        one(transactionRecords.insertTransaction(com.johnny.hotel.payment.HotelTransactionRecord.builder()
+                .direction("INTERNAL_TRANSFER").amount(settlement.getAmount())
+                .currency(deposit.getCurrency()).sourceType("DEPOSIT_SETTLEMENT_WALLET")
+                .sourceId(settlementId).businessReferenceType("BOOKING")
+                .businessReferenceId(bookingId).paymentMethod("WALLET").channel("HOTEL_WALLET")
+                .initiatorType("HOTEL").operatorUserId(actor)
+                .description("Deposit settlement returned to original customer wallet")
+                .occurredAt(LocalDateTime.now(clock)).businessDate(businessDate).build()));
+        audit(booking, actor, "DEPOSIT_WALLET_SETTLEMENT_REFUND");
+        return deposits.settlement(settlementId);
+    }
+
+    @Transactional
+    public DepositSettlement refundCashSettlement(Long bookingId, Long settlementId, Long actor) {
+        var roles = access.activeRoles(actor);
+        require(!roles.contains("HR_ADMIN") && !roles.contains("CUSTOMER")
+                && roles.stream().anyMatch(Set.of("FINANCE", "MANAGER", "OWNER", "SUPER_ADMIN")::contains),
+                "Cash settlement requires finance authority");
+        var booking = bookings.selectByIdForUpdate(bookingId);
+        require(booking != null, "Booking not found");
+        require(booking.getStatus() == BookingStatus.CANCELLED.getCode()
+                && facts.cancellation(bookingId) != null,
+                "Refund requires a recorded reservation cancellation");
+        var deposit = account(booking);
+        require(deposit != null, "Deposit account not found");
+        var settlement = deposits.lockSettlement(settlementId);
+        require(settlement != null && settlement.getAccountId().equals(deposit.getId())
+                && "REFUND".equals(settlement.getKind()), "Refund obligation not found");
+        if (settlement.getStatus() == 1) {
+            var movement = cashierFacts.lockMovementBySource("DEPOSIT_SETTLEMENT_CASH", settlementId);
+            require(movement != null
+                    && ("CASH_MOVEMENT:" + movement.getId()).equals(settlement.getExternalReference())
+                    && "OUT".equals(movement.getDirection())
+                    && "DEPOSIT_REFUND".equals(movement.getMovementType())
+                    && movement.getAmount().compareTo(settlement.getAmount()) == 0
+                    && movement.getCurrency().equals(deposit.getCurrency()),
+                    "Settlement was completed by another channel");
+            return settlement;
+        }
+        require(!actor.equals(settlement.getCreatedBy()), "Cannot approve your own refund obligation");
+        var receipts = deposits.payments(deposit.getId());
+        require(receipts.size() == 1 && "CASH".equals(receipts.get(0).getPaymentMethod())
+                && settlement.getAmount().compareTo(receipts.get(0).getAmount()) <= 0,
+                "Cash settlement requires one sufficient original cash receipt");
+        balance(deposit);
+        var movement = cashPosting.post(actor, "OUT", "DEPOSIT_REFUND",
+                settlement.getAmount(), deposit.getCurrency(), "DEPOSIT_SETTLEMENT_CASH",
+                settlementId, "settlement-cash-" + settlementId,
+                "Cash refund for reservation cancellation");
+        var businessDate = businessDates.postingDate();
+        one(deposits.completeCashSettlement(settlementId, actor, businessDate));
+        one(transactionRecords.insertTransaction(com.johnny.hotel.payment.HotelTransactionRecord.builder()
+                .direction("EXTERNAL_OUT").amount(settlement.getAmount())
+                .currency(deposit.getCurrency()).sourceType("DEPOSIT_SETTLEMENT_CASH")
+                .sourceId(settlementId).businessReferenceType("BOOKING")
+                .businessReferenceId(bookingId).paymentMethod("CASH").channel("CASHIER")
+                .initiatorType("HOTEL").operatorUserId(actor)
+                .description("Cash deposit refund through cashier movement " + movement.getId())
+                .occurredAt(LocalDateTime.now(clock)).businessDate(businessDate).build()));
+        audit(booking, actor, "DEPOSIT_CASH_SETTLEMENT_REFUND");
+        return deposits.settlement(settlementId);
+    }
+
+
 }

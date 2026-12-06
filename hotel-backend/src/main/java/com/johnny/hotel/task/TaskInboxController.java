@@ -24,11 +24,17 @@ public class TaskInboxController {
             @RequestParam(defaultValue = "mine") String scope,
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) Integer type,
+            @RequestParam(required = false) String targetRole,
             @RequestParam(required = false) Long assigneeId,
             @RequestParam(required = false) String query,
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "20") Integer pageSize) {
-        return Result.success(service.page(scope, status, type, assigneeId, query, page, pageSize));
+        return Result.success(service.page(scope, status, type, targetRole, assigneeId, query, page, pageSize));
+    }
+
+    @GetMapping("/{taskId}")
+    public Result<TaskInboxDetail> detail(@PathVariable Long taskId) {
+        return Result.success(service.detail(taskId));
     }
 
     @GetMapping("/{taskId}/assignees")

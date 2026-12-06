@@ -1,5 +1,5 @@
 import { apiFetch } from '../../lib/api/client'
-import type { TaskAssigneeOption, TaskInboxFilters, TaskInboxPage } from '../../types/task-inbox'
+import type { TaskAssigneeOption, TaskDetail, TaskInboxFilters, TaskInboxPage } from '../../types/task-inbox'
 import type { WorkOrderTaskView } from '../../types/work-order'
 
 export function listInbox(filters: TaskInboxFilters, page: number, pageSize: number, signal?: AbortSignal) {
@@ -17,6 +17,9 @@ export function findAssignees(taskId: number, query: string, signal?: AbortSigna
 
 export const getTask = (id: number, signal?: AbortSignal) =>
   apiFetch<WorkOrderTaskView>(`/api/tasks/${id}`, { signal })
+
+export const getTaskDetail = (id: number, signal?: AbortSignal) =>
+  apiFetch<TaskDetail>(`/api/staff/tasks/inbox/${id}`, { signal })
 
 export const claimTask = (id: number) =>
   apiFetch<WorkOrderTaskView>(`/api/tasks/${id}/claim`, { method: 'POST' })

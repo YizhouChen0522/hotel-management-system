@@ -55,7 +55,8 @@ public class SecurityConfig {
                                 "/api/public/time-context",
                                 "/api/health",
                                 "/api/auth/register/employee",
-                                "/api/payments/webhooks/**"
+                                "/api/payments/webhooks/**",
+                                "/api/payments/refund-webhooks/MOCK"
                         ).permitAll()
                         .requestMatchers("/api/public/customer/**").access((authentication,context)->new org.springframework.security.authorization.AuthorizationDecision(authentication.get().getAuthorities().stream().anyMatch(a->"SURFACE_CUSTOMER_PUBLIC".equals(a.getAuthority()))&&authentication.get().getAuthorities().stream().anyMatch(a->"ROLE_CUSTOMER".equals(a.getAuthority()))))
                         .requestMatchers("/api/public/**").denyAll()

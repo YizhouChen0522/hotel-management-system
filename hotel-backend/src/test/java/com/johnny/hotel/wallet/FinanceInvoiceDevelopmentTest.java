@@ -2,6 +2,7 @@ package com.johnny.hotel.wallet;
 import com.johnny.hotel.invoice.*;import com.johnny.hotel.exception.BusinessException;import org.junit.jupiter.api.*;import org.springframework.beans.factory.annotation.Autowired;import org.springframework.security.access.AccessDeniedException;import java.util.*;import java.util.concurrent.*;import static org.junit.jupiter.api.Assertions.*;import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 class FinanceInvoiceDevelopmentTest extends FinancialDevelopmentFixture{
  @Autowired InvoiceService invoices;@Autowired FinanceReadService financeReads;@Autowired RefundAccess refundAccess;@Autowired com.johnny.hotel.service.support.BillingAccess billingAccess;@Autowired org.flywaydb.core.Flyway flyway;
+ @Autowired com.johnny.hotel.finance.FinanceDetailService financeDetails;
  @BeforeEach void finance(){long id=users.registerEmployee(employeeRequest("FINANCE")).getId();created.add(id);actors.put("FINANCE",id);jdbc.update("UPDATE sys_user SET status=1 WHERE id=?",id);jdbc.update("INSERT INTO sys_user_role(user_id,role_id) SELECT ?,id FROM sys_role WHERE role_code='FINANCE'",id);}
  InvoiceRequests.Issue request(String key){return InvoiceRequests.Issue.builder().requestKey(key).recipientName("Guest Billing Recipient").recipientEmail("billing@example.test").billingAddress("Test address").taxIdentifier("TAX-TEST").build();}
  long closed(){long b=stay();assertEquals(0,queries.byBooking(b,uid("CUSTOMER")).balanceAmount().signum());clock.day(3);checkout(b);return b;}
@@ -13,6 +14,36 @@ class FinanceInvoiceDevelopmentTest extends FinancialDevelopmentFixture{
  @Test void customerOwnershipAndStaffRead(){long b=closed();as("FINANCE");var i=invoices.issue(folio(b),request("inv-owner"));as("CUSTOMER");assertEquals(i.getInvoice().getId(),invoices.get(i.getInvoice().getId()).getInvoice().getId());as("OTHER_CUSTOMER");assertThrows(BusinessException.class,()->invoices.get(i.getInvoice().getId()));as("STAFF");assertNotNull(invoices.get(i.getInvoice().getId()));}
  @Test void staffHrCustomerCannotIssueOrVoid(){long b=closed();for(String role:List.of("STAFF","HR_ADMIN","CUSTOMER")){as(role);assertThrows(AccessDeniedException.class,()->invoices.issue(folio(b),request("denied-"+role)));}}
  @Test void financeCanReadFolioWalletAndOperationalViews(){long b=closed();as("FINANCE");assertEquals(folio(b),queries.byBookingForOperations(b).id());assertNotNull(service.byUser(uid("CUSTOMER")));assertFalse(financeReads.read("bookings",1,20).getItems().isEmpty());assertFalse(financeReads.read("rooms",1,20).getItems().isEmpty());}
+ @Test void financeDetailSurvivesDisabledCustomerAndKeepsLedgerAmounts() throws Exception {
+  long bookingId=stay();
+  long folioId=folio(bookingId);
+  as("FINANCE");
+  jdbc.update("UPDATE sys_user SET status=0 WHERE id=?",uid("CUSTOMER"));
+  try {
+   var booking=financeDetails.booking(bookingId);
+   assertEquals(bookingId,booking.bookingId());
+   assertEquals(folioId,booking.folioId());
+   assertNotNull(booking.depositBalance());
+   assertEquals(booking.contractAmount(),booking.depositBalance().transferred());
+   var bill=financeDetails.folio(folioId);
+   assertEquals(bookingId,bill.bookingId());
+   assertEquals(queries.byBookingForOperations(bookingId).balanceAmount(),bill.balanceAmount());
+   for(String role:List.of("FINANCE","OWNER","SUPER_ADMIN")) {
+    mvc.perform(get("/api/staff/finance/bookings/"+bookingId)
+        .with(authentication(auth(role)))).andExpect(status().isOk());
+    mvc.perform(get("/api/staff/finance/folios/"+folioId)
+        .with(authentication(auth(role)))).andExpect(status().isOk());
+   }
+   for(String role:List.of("CUSTOMER","HR_ADMIN","STAFF")) {
+    mvc.perform(get("/api/staff/finance/bookings/"+bookingId)
+        .with(authentication(auth(role)))).andExpect(status().isForbidden());
+    mvc.perform(get("/api/staff/finance/folios/"+folioId)
+        .with(authentication(auth(role)))).andExpect(status().isForbidden());
+   }
+  } finally {
+   jdbc.update("UPDATE sys_user SET status=1 WHERE id=?",uid("CUSTOMER"));
+  }
+ }
  @Test
  void completedTurnoverUsesCanonicalTaskStatusInFinanceRead() {
   long bookingId = closed();

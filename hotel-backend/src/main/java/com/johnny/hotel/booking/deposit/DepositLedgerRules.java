@@ -31,9 +31,23 @@ public final class DepositLedgerRules {
         BigDecimal forfeited=BigDecimal.ZERO, externalRefunded=BigDecimal.ZERO;
         for(var s:settlements){
             var amount=positive(s.getAmount());
+            BigDecimal linkedRefund = BigDecimal.ZERO;
+            for (var refund : refunds) {
+                if (s.getId().equals(refund.getSettlementId())
+                        && refund.getStatus() != RefundStatus.FAILED.getCode()) {
+                    linkedRefund = linkedRefund.add(positive(refund.getAmount()));
+                    if (s.getStatus() == 1) {
+                        require(refund.getStatus() == RefundStatus.SUCCESS.getCode(),
+                                "Completed settlement contains an unfinished wallet refund");
+                    }
+                }
+            }
+            require(linkedRefund.compareTo(amount) <= 0,
+                    "Linked deposit refunds exceed settlement obligation");
+            var remainder = amount.subtract(linkedRefund);
             if("FORFEIT".equals(s.getKind()) && s.getStatus()==1)forfeited=forfeited.add(amount);
-            else if("REFUND".equals(s.getKind()) && s.getStatus()==0)pending=pending.add(amount);
-            else if("REFUND".equals(s.getKind()) && s.getStatus()==1)externalRefunded=externalRefunded.add(amount);
+            else if("REFUND".equals(s.getKind()) && s.getStatus()==0)pending=pending.add(remainder);
+            else if("REFUND".equals(s.getKind()) && s.getStatus()==1)externalRefunded=externalRefunded.add(remainder);
             else throw new com.johnny.hotel.exception.BusinessException("Invalid deposit settlement fact");
         }
         var balance=money(received.subtract(refunded).subtract(transferred).subtract(forfeited).subtract(externalRefunded),12);

@@ -20,7 +20,7 @@ function destination(task: TaskInboxItem) {
 }
 
 function initialFilters(): TaskInboxFilters {
-  return { scope: 'mine', status: '', type: '', assigneeId: '', query: '' }
+  return { scope: 'mine', status: '', type: '', targetRole: '', assigneeId: '', query: '' }
 }
 
 export function TaskInboxPage() {
@@ -110,6 +110,10 @@ export function TaskInboxPage() {
       <label>任务类型<select value={filters.type} onChange={(event) => setFilters({ ...filters, type: event.target.value })}>
         <option value="">全部类型</option>{Object.entries(types).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
       </select></label>
+      {applied.scope === 'team' && <label>目标角色<select value={filters.targetRole} onChange={(event) => setFilters({ ...filters, targetRole: event.target.value })}>
+        <option value="">全部角色</option>
+        {['STAFF', 'FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].map((role) => <option key={role} value={role}>{role}</option>)}
+      </select></label>}
       {applied.scope === 'team' && <label>负责人 ID<input type="number" min="1" value={filters.assigneeId} onChange={(event) => setFilters({ ...filters, assigneeId: event.target.value })} placeholder="员工 ID" /></label>}
       <label>关键词<input maxLength={80} value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder="任务编号、标题、房号" /></label>
       <button type="submit">筛选</button>
@@ -124,7 +128,7 @@ export function TaskInboxPage() {
           <div className="panel-heading"><div><small>{types[task.taskType] || `任务类型 ${task.taskType}`} · Task #{task.id}</small><h3>{task.title}</h3></div><strong>{taskStatus(task.status)}</strong></div>
           <p>{task.description || '无描述'}</p>
           <div className="room-board-facts"><span>{task.roomNumber ? `房间 ${task.roomNumber}` : task.targetRole ? `目标角色 ${task.targetRole}` : '一般任务'}{task.priority != null ? ` · 优先级 ${workOrderPriority(task.priority)}` : ''}</span><span>负责人：{task.assignees || '待认领/分派'}</span><span>创建 {dateTime(task.createTime)} · 更新 {dateTime(task.updateTime)}</span></div>
-          <div className="room-board-links">{destination(task) && <Link to={destination(task)!}>进入业务详情</Link>}</div>
+          <div className="room-board-links"><Link to={`/tasks/${task.id}`}>查看任务详情</Link>{destination(task) && <Link to={destination(task)!}>进入业务详情</Link>}</div>
           {task.status !== 2 && task.status !== 3 && <div className="task-inbox-actions">
             {task.claimable && <button type="button" disabled={busyId != null} onClick={() => void run(task, () => claimTask(task.id), '已认领')}>认领</button>}
             {task.taskType !== 6 && task.myTodoId != null && task.myTodoStatus === 0 && <button type="button" disabled={busyId != null} onClick={() => void run(task, () => acceptTask(task.id), '已接受')}>接受</button>}
