@@ -35,6 +35,10 @@ export function FinancePage() {
       <div><p className="kicker">FINANCE · OPERATIONS</p><h2>财务工作台</h2><p>按后端营业日查看财务待办与资金记录。</p></div>
       <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>刷新</button>
     </div>
+    <div className="actions">
+      <Link to="/finance/ar">查看应收账款 →</Link>
+      <Link to="/finance/expenses">查看费用管理 →</Link>
+    </div>
     {error && <p className="error-banner" role="alert">{error}</p>}
     {loading && <p className="notice">正在读取财务事实…</p>}
     {overview && <>

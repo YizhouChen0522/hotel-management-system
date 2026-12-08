@@ -29,6 +29,14 @@ import { DepositSettlementsPage } from '../pages/DepositSettlementsPage'
 import { DepositSettlementDetailPage } from '../pages/DepositSettlementDetailPage'
 import { GatewaySettlementDetailPage, GatewaySettlementsPage } from '../pages/GatewaySettlementsPage'
 import { TaskDetailPage } from '../pages/TaskDetailPage'
+import { ArAccountsPage } from '../pages/ArAccountsPage'
+import { ArAccountDetailPage } from '../pages/ArAccountDetailPage'
+import { ExpensesPage } from '../pages/ExpensesPage'
+import { ExpenseDetailPage } from '../pages/ExpenseDetailPage'
+import { EmployeesPage } from '../pages/EmployeesPage'
+import { EmployeeDetailPage } from '../pages/EmployeeDetailPage'
+import { AttendancePage } from '../pages/AttendancePage'
+import { LeavePage } from '../pages/LeavePage'
 
 export const router = createBrowserRouter([
   {
@@ -42,9 +50,25 @@ export const router = createBrowserRouter([
       children: [
         { path: '/', element: <DashboardPage /> },
         {
+          element: <RoleGuard allowed={['HR_ADMIN', 'MANAGER', 'OWNER', 'SUPER_ADMIN']} />,
+          children: [
+            { path: '/hr/employees', element: <EmployeesPage /> },
+            { path: '/hr/employees/:id', element: <EmployeeDetailPage /> },
+          ],
+        },
+        {
+          element: <RoleGuard allowed={['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN', 'HR_ADMIN', 'FINANCE']} />,
+          children: [
+            { path: '/hr/attendance', element: <AttendancePage /> },
+            { path: '/hr/leaves', element: <LeavePage /> },
+          ],
+        },
+        {
           element: <RoleGuard allowed={['FINANCE', 'OWNER', 'SUPER_ADMIN']} />,
           children: [
             { path: '/finance', element: <FinancePage /> },
+            { path: '/finance/ar', element: <ArAccountsPage /> },
+            { path: '/finance/ar/:id', element: <ArAccountDetailPage /> },
             { path: '/finance/bookings/:id', element: <FinanceBookingPage /> },
             { path: '/finance/folios/:id', element: <FinanceFolioPage /> },
             { path: '/finance/deposit-settlements', element: <DepositSettlementsPage /> },
@@ -55,7 +79,11 @@ export const router = createBrowserRouter([
         },
         {
           element: <RoleGuard allowed={['FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN']} />,
-          children: [{ path: '/finance/refunds', element: <RefundsPage /> }],
+          children: [
+            { path: '/finance/refunds', element: <RefundsPage /> },
+            { path: '/finance/expenses', element: <ExpensesPage /> },
+            { path: '/finance/expenses/:id', element: <ExpenseDetailPage /> },
+          ],
         },
         {
           element: <RoleGuard allowed={['STAFF', 'MANAGER', 'FINANCE', 'OWNER', 'SUPER_ADMIN']} />,

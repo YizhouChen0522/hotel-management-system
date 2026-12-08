@@ -37,8 +37,11 @@ export function StaffLayout() {
   const canUseCms = session?.roles.some((role) => ['MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
   const canUseFrontDesk = session?.roles.some((role) => ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
   const canUseFinance = session?.roles.some((role) => ['FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
+  const canUseExpenses = session?.roles.some((role) => ['FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
   const canReviewRefunds = session?.roles.some((role) => ['FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
   const canUseCashier = session?.roles.some((role) => ['STAFF', 'MANAGER', 'FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
+  const canManageEmployees = session?.roles.some((role) => ['HR_ADMIN', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
+  const canUseWorkforce = session?.roles.some((role) => ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN', 'HR_ADMIN', 'FINANCE'].includes(role))
 
   return (
     <div className="shell">
@@ -53,10 +56,15 @@ export function StaffLayout() {
           {canUseFrontDesk && <NavLink to="/tasks">员工任务</NavLink>}
           {canUseFrontDesk && <NavLink to="/housekeeping">客房清洁</NavLink>}
           {canUseFinance && <NavLink to="/finance">财务工作台</NavLink>}
+          {canUseFinance && <NavLink to="/finance/ar">应收账款</NavLink>}
+          {canUseExpenses && <NavLink to="/finance/expenses">费用管理</NavLink>}
           {canUseFinance && <NavLink to="/finance/deposit-settlements">Deposit Settlement</NavLink>}
           {canUseFinance && <NavLink to="/finance/gateway-settlements">网关结算</NavLink>}
           {canReviewRefunds && <NavLink to="/finance/refunds">退款审核</NavLink>}
           {canUseCashier && <NavLink to="/cashier">收银班次</NavLink>}
+          {canManageEmployees && <NavLink to="/hr/employees">员工管理</NavLink>}
+          {canUseWorkforce && <NavLink to="/hr/attendance">考勤</NavLink>}
+          {canUseWorkforce && <NavLink to="/hr/leaves">请假</NavLink>}
           {canUseCms && <NavLink to="/cms">官网内容 CMS</NavLink>}
         </nav>
         {canUseCms && (

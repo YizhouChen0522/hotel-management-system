@@ -33,8 +33,36 @@ import org.apache.ibatis.annotations.*;import java.math.BigDecimal;import java.t
  @Update("UPDATE attendance_session SET effective_check_in=#{inAt},effective_check_out=#{outAt},status=CASE WHEN #{outAt} IS NULL THEN 0 ELSE 1 END WHERE id=#{id}") int applyCorrection(@Param("id")Long id,@Param("inAt")LocalDateTime inAt,@Param("outAt")LocalDateTime outAt);
  @Select("<script>SELECT * FROM attendance_correction_request <where><if test='employee!=null'>employee_id=#{employee}</if><if test='approver!=null'>AND approver_user_id_snapshot=#{approver}</if><if test='status!=null'>AND status=#{status}</if></where> ORDER BY id DESC LIMIT #{offset},#{size}</script>") List<AttendanceCorrection> correctionPage(@Param("employee")Long employee,@Param("approver")Long approver,@Param("status")Integer status,@Param("offset")int offset,@Param("size")int size);
  @Select("<script>SELECT COUNT(*) FROM attendance_correction_request <where><if test='employee!=null'>employee_id=#{employee}</if><if test='approver!=null'>AND approver_user_id_snapshot=#{approver}</if><if test='status!=null'>AND status=#{status}</if></where></script>") long correctionCount(@Param("employee")Long employee,@Param("approver")Long approver,@Param("status")Integer status);
- @Select("SELECT c.* FROM attendance_correction_request c WHERE c.status=0 AND (c.approver_user_id_snapshot=#{actor} OR c.approver_user_id_snapshot IS NULL AND EXISTS(SELECT 1 FROM task_eligible_role e JOIN sys_role r ON r.role_code=e.role_code JOIN sys_user_role ur ON ur.role_id=r.id WHERE e.task_id=c.task_id AND ur.user_id=#{actor})) ORDER BY c.id DESC LIMIT #{offset},#{size}") List<AttendanceCorrection> pendingCorrections(@Param("actor")Long actor,@Param("offset")int offset,@Param("size")int size);
- @Select("SELECT COUNT(*) FROM attendance_correction_request c WHERE c.status=0 AND (c.approver_user_id_snapshot=#{actor} OR c.approver_user_id_snapshot IS NULL AND EXISTS(SELECT 1 FROM task_eligible_role e JOIN sys_role r ON r.role_code=e.role_code JOIN sys_user_role ur ON ur.role_id=r.id WHERE e.task_id=c.task_id AND ur.user_id=#{actor}))") long pendingCorrectionCount(Long actor);
+ // V58 task roles and sys_role use different collations; role codes are canonical uppercase values.
+ @Select("""
+     SELECT c.* FROM attendance_correction_request c
+     WHERE c.status = 0 AND (
+       c.approver_user_id_snapshot = #{actor}
+       OR (c.approver_user_id_snapshot IS NULL AND EXISTS (
+         SELECT 1 FROM task_eligible_role e
+         JOIN sys_role r ON BINARY r.role_code = BINARY e.role_code
+         JOIN sys_user_role ur ON ur.role_id = r.id
+         WHERE e.task_id = c.task_id AND ur.user_id = #{actor}
+       ))
+     )
+     ORDER BY c.id DESC LIMIT #{offset}, #{size}
+     """)
+ List<AttendanceCorrection> pendingCorrections(@Param("actor") Long actor,
+     @Param("offset") int offset, @Param("size") int size);
+
+ @Select("""
+     SELECT COUNT(*) FROM attendance_correction_request c
+     WHERE c.status = 0 AND (
+       c.approver_user_id_snapshot = #{actor}
+       OR (c.approver_user_id_snapshot IS NULL AND EXISTS (
+         SELECT 1 FROM task_eligible_role e
+         JOIN sys_role r ON BINARY r.role_code = BINARY e.role_code
+         JOIN sys_user_role ur ON ur.role_id = r.id
+         WHERE e.task_id = c.task_id AND ur.user_id = #{actor}
+       ))
+     )
+     """)
+ long pendingCorrectionCount(Long actor);
 
  @Insert("INSERT INTO leave_type(code,name,unit,paid_treatment,requires_balance,requires_attachment,active,description,created_by,updated_by) VALUES(#{code},#{name},#{unit},#{paidTreatment},#{requiresBalance},#{requiresAttachment},#{active},#{description},#{createdBy},#{updatedBy})") @Options(useGeneratedKeys=true,keyProperty="id") int insertLeaveType(LeaveType t);
  @Update("UPDATE leave_type SET name=#{name},unit=#{unit},paid_treatment=#{paidTreatment},requires_balance=#{requiresBalance},requires_attachment=#{requiresAttachment},active=#{active},description=#{description},updated_by=#{updatedBy} WHERE id=#{id}") int updateLeaveType(LeaveType t);
@@ -62,7 +90,34 @@ import org.apache.ibatis.annotations.*;import java.math.BigDecimal;import java.t
  @Update("UPDATE employee_leave_request SET status=4,cancel_reason=#{reason},cancelled_at=#{now} WHERE id=#{id} AND employee_id=#{employee} AND status=#{expected}") int cancelLeave(@Param("id")Long id,@Param("employee")Long employee,@Param("expected")int expected,@Param("reason")String reason,@Param("now")LocalDateTime now);
  @Select("<script>SELECT * FROM employee_leave_request <where><if test='employee!=null'>employee_id=#{employee}</if><if test='approver!=null'>AND approver_user_id_snapshot=#{approver}</if><if test='status!=null'>AND status=#{status}</if></where> ORDER BY id DESC LIMIT #{offset},#{size}</script>") List<LeaveRequest> leavePage(@Param("employee")Long employee,@Param("approver")Long approver,@Param("status")Integer status,@Param("offset")int offset,@Param("size")int size);
  @Select("<script>SELECT COUNT(*) FROM employee_leave_request <where><if test='employee!=null'>employee_id=#{employee}</if><if test='approver!=null'>AND approver_user_id_snapshot=#{approver}</if><if test='status!=null'>AND status=#{status}</if></where></script>") long leaveCount(@Param("employee")Long employee,@Param("approver")Long approver,@Param("status")Integer status);
- @Select("SELECT l.* FROM employee_leave_request l WHERE l.status=1 AND (l.approver_user_id_snapshot=#{actor} OR l.approver_user_id_snapshot IS NULL AND EXISTS(SELECT 1 FROM task_eligible_role e JOIN sys_role r ON r.role_code=e.role_code JOIN sys_user_role ur ON ur.role_id=r.id WHERE e.task_id=l.task_id AND ur.user_id=#{actor})) ORDER BY l.id DESC LIMIT #{offset},#{size}") List<LeaveRequest> pendingLeaves(@Param("actor")Long actor,@Param("offset")int offset,@Param("size")int size);
- @Select("SELECT COUNT(*) FROM employee_leave_request l WHERE l.status=1 AND (l.approver_user_id_snapshot=#{actor} OR l.approver_user_id_snapshot IS NULL AND EXISTS(SELECT 1 FROM task_eligible_role e JOIN sys_role r ON r.role_code=e.role_code JOIN sys_user_role ur ON ur.role_id=r.id WHERE e.task_id=l.task_id AND ur.user_id=#{actor}))") long pendingLeaveCount(Long actor);
+ @Select("""
+     SELECT l.* FROM employee_leave_request l
+     WHERE l.status = 1 AND (
+       l.approver_user_id_snapshot = #{actor}
+       OR (l.approver_user_id_snapshot IS NULL AND EXISTS (
+         SELECT 1 FROM task_eligible_role e
+         JOIN sys_role r ON BINARY r.role_code = BINARY e.role_code
+         JOIN sys_user_role ur ON ur.role_id = r.id
+         WHERE e.task_id = l.task_id AND ur.user_id = #{actor}
+       ))
+     )
+     ORDER BY l.id DESC LIMIT #{offset}, #{size}
+     """)
+ List<LeaveRequest> pendingLeaves(@Param("actor") Long actor,
+     @Param("offset") int offset, @Param("size") int size);
+
+ @Select("""
+     SELECT COUNT(*) FROM employee_leave_request l
+     WHERE l.status = 1 AND (
+       l.approver_user_id_snapshot = #{actor}
+       OR (l.approver_user_id_snapshot IS NULL AND EXISTS (
+         SELECT 1 FROM task_eligible_role e
+         JOIN sys_role r ON BINARY r.role_code = BINARY e.role_code
+         JOIN sys_user_role ur ON ur.role_id = r.id
+         WHERE e.task_id = l.task_id AND ur.user_id = #{actor}
+       ))
+     )
+     """)
+ long pendingLeaveCount(Long actor);
  @Insert("INSERT INTO leave_action_history(leave_request_id,action_type,actor_user_id,detail) VALUES(#{id},#{action},#{actor},#{detail})") int leaveHistory(@Param("id")Long id,@Param("action")String action,@Param("actor")Long actor,@Param("detail")String detail);
 }

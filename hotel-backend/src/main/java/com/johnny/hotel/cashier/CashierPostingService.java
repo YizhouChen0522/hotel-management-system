@@ -39,8 +39,8 @@ public class CashierPostingService {
                 || !drawer.getCurrency().equals(currency)) {
             throw new BusinessException("Active cash drawer mismatch");
         }
-        if ("DEPOSIT_REFUND".equals(type) && db.expected(shift.getId()).compareTo(amount) < 0) {
-            throw new BusinessException("Cash drawer has insufficient expected cash for refund");
+        if ("OUT".equals(direction) && db.expected(shift.getId()).compareTo(amount) < 0) {
+            throw new BusinessException("Cash drawer has insufficient expected cash for payout");
         }
         var movement = Movement.builder().drawerId(drawer.getId()).shiftId(shift.getId())
                 .direction(direction).movementType(type).amount(amount.setScale(2))
