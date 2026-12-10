@@ -42,6 +42,7 @@ export function StaffLayout() {
   const canUseCashier = session?.roles.some((role) => ['STAFF', 'MANAGER', 'FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
   const canManageEmployees = session?.roles.some((role) => ['HR_ADMIN', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
   const canUseWorkforce = session?.roles.some((role) => ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN', 'HR_ADMIN', 'FINANCE'].includes(role))
+  const canReadPayroll = session?.roles.some((role) => ['HR_ADMIN', 'FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
 
   return (
     <div className="shell">
@@ -65,6 +66,7 @@ export function StaffLayout() {
           {canManageEmployees && <NavLink to="/hr/employees">员工管理</NavLink>}
           {canUseWorkforce && <NavLink to="/hr/attendance">考勤</NavLink>}
           {canUseWorkforce && <NavLink to="/hr/leaves">请假</NavLink>}
+          {canReadPayroll && <NavLink to="/hr/payroll">工资管理</NavLink>}
           {canUseCms && <NavLink to="/cms">官网内容 CMS</NavLink>}
         </nav>
         {canUseCms && (

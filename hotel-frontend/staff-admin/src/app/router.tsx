@@ -37,6 +37,9 @@ import { EmployeesPage } from '../pages/EmployeesPage'
 import { EmployeeDetailPage } from '../pages/EmployeeDetailPage'
 import { AttendancePage } from '../pages/AttendancePage'
 import { LeavePage } from '../pages/LeavePage'
+import { PayrollPage } from '../pages/PayrollPage'
+import { PayrollDetailPage } from '../pages/PayrollDetailPage'
+import { PayslipDetailPage } from '../pages/PayslipDetailPage'
 
 export const router = createBrowserRouter([
   {
@@ -49,6 +52,17 @@ export const router = createBrowserRouter([
       element: <StaffLayout />,
       children: [
         { path: '/', element: <DashboardPage /> },
+        {
+          element: <RoleGuard allowed={['HR_ADMIN', 'FINANCE', 'OWNER', 'SUPER_ADMIN']} />,
+          children: [
+            { path: '/hr/payroll', element: <PayrollPage /> },
+            { path: '/hr/payroll/:id', element: <PayrollDetailPage /> },
+          ],
+        },
+        {
+          element: <RoleGuard allowed={['STAFF', 'MANAGER', 'FINANCE', 'HR_ADMIN', 'OWNER', 'SUPER_ADMIN']} />,
+          children: [{ path: '/hr/payroll/payslips/:id', element: <PayslipDetailPage /> }],
+        },
         {
           element: <RoleGuard allowed={['HR_ADMIN', 'MANAGER', 'OWNER', 'SUPER_ADMIN']} />,
           children: [

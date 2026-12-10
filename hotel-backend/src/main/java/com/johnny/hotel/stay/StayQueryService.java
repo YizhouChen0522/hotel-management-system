@@ -56,6 +56,7 @@ public class StayQueryService {
             String earlyCheckoutReason,
             boolean canExtend,
             String extensionReason,
+            LocalDate recoveryExtensionEnd,
             boolean canLateCheckout,
             String lateCheckoutReason
     ) {}
@@ -86,7 +87,10 @@ public class StayQueryService {
         var early = !dateUnavailable && inHouse && !earlyDone
                 && today.isBefore(booking.getCheckOutDate())
                 && today.isBefore(end);
-        var extend = !dateUnavailable && inHouse && !earlyDone;
+        var recoveryEnd = businessDate.isBefore(today.minusDays(1))
+                && end.equals(businessDate) && inHouse && !earlyDone
+                ? businessDate.plusDays(1) : null;
+        var extend = (!dateUnavailable || recoveryEnd != null) && inHouse && !earlyDone;
         var late = extend && today.equals(end)
                 && now.toLocalTime().isBefore(stayTimes.getLateCutoff());
 
@@ -94,7 +98,10 @@ public class StayQueryService {
         String extensionReason = null;
         String lateReason = null;
         if (dateUnavailable) {
-            earlyReason = extensionReason = lateReason = "Business Date is out of sync with Hotel Date; complete Night Audit first";
+            earlyReason = lateReason = "Business Date is out of sync with Hotel Date; complete Night Audit first";
+            extensionReason = recoveryEnd == null ? earlyReason
+                    : "Overdue recovery: extend only through " + recoveryEnd
+                    + ", then complete Night Audit for " + businessDate;
         } else if (!inHouse) {
             earlyReason = extensionReason = lateReason = "Stay is not in house";
         } else if (earlyDone) {
@@ -115,7 +122,7 @@ public class StayQueryService {
         return new ActionEligibility(
                 businessDate, today, end,
                 early, earlyReason,
-                extend, extensionReason,
+                extend, extensionReason, recoveryEnd,
                 late, lateReason
         );
     }

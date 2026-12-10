@@ -58,6 +58,20 @@ public class BusinessDateService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    public LocalDate overdueExtensionPostingDate() {
+        var control = db.lockForPosting();
+        if (control == null || control.getBusinessDate() == null
+                || !"OPEN".equals(control.getState())) {
+            throw new BusinessException("Business Date is not open for overdue extension");
+        }
+        var hotelDate = LocalDate.now(clock);
+        if (!control.getBusinessDate().isBefore(hotelDate.minusDays(1))) {
+            throw new BusinessException("Overdue extension recovery is not required");
+        }
+        return control.getBusinessDate();
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     public LocalDate closingPostingDate(LocalDate expected) {
         var control = db.lockForPosting();
         if (control == null || !expected.equals(control.getBusinessDate()) || !"CLOSING".equals(control.getState())) {

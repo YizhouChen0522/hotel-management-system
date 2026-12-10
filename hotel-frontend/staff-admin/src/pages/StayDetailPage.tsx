@@ -274,10 +274,10 @@ export function StayDetailPage() {
           {operation === 'EXTENSION' && (
             <div className="operation-form">
               <div className="operation-context"><span>当前有效离店日 <strong>{effectiveEnd}</strong></span></div>
-              {!eligibility?.canExtend && <p className="warning-banner">{eligibility?.extensionReason ?? '当前不可延住'}</p>}
+              {eligibility?.extensionReason && <p className="warning-banner">{eligibility.extensionReason}</p>}
               <label>
                 新离店日
-                <input type="date" min={nextDate(effectiveEnd)} value={newEnd} onChange={(event) => setNewEnd(event.target.value)} />
+                <input type="date" min={nextDate(effectiveEnd)} max={eligibility?.recoveryExtensionEnd ?? undefined} value={newEnd} onChange={(event) => setNewEnd(event.target.value)} />
               </label>
               <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder="记录住客延住原因" />
               <p className="workflow-note">后端会实时检查当前房间未来冲突，并按锁定价格把新增夜晚写入 Folio；此处不计算价格。</p>
@@ -602,7 +602,7 @@ function message(cause: unknown) {
     if (cause.status === 404) return '住宿或关联资源不存在。'
   }
   if (cause instanceof Error && cause.message.includes('Explicit Early Checkout')) {
-    return '当前日期早于计划离店日，请先完成“提前退房”调整。'
+    return '当前酒店日期与有效离店日不一致；请核对营业日和入住调整后再退房。'
   }
   if (cause instanceof Error && cause.message.includes('Extension conflicts')) {
     return '延住日期与该房间未来预订冲突。请先换房，再提交延住。'

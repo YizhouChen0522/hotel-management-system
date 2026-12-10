@@ -23,7 +23,7 @@ export function CashierPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const canSeeTeam = session?.roles.some((role) => ['MANAGER', 'FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
-  const canOperate = session?.roles.some((role) => ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
+  const canOperate = session?.roles.some((role) => ['STAFF', 'MANAGER', 'FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
   const handoverDrawerId = shifts?.items.find((shift) => shift.id === handover?.nextShiftId)?.drawerId
   const handoverCurrency = drawers.find((drawer) => drawer.id === handoverDrawerId)?.currency || 'CNY'
 

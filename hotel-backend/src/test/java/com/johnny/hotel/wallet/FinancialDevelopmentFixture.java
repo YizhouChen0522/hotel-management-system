@@ -217,7 +217,7 @@ abstract class FinancialDevelopmentFixture extends WalletDevelopmentFixture {
 
     void prepareCashShift() {
         Integer active = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM cashier_shift WHERE operator_user_id=? AND status='OPEN'",
+                "SELECT COUNT(*) FROM cashier_shift WHERE operator_user_id=? AND status='ACTIVE'",
                 Integer.class, uid("STAFF"));
         if (active != null && active > 0) {
             return;

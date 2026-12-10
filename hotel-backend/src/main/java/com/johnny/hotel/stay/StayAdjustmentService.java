@@ -33,6 +33,7 @@ public class StayAdjustmentService {
     private final RefundAccess access;
     private final com.johnny.hotel.guest.GuestAccess operationalAccess;
     private final SysAuditLogMapper audits;
+    private final com.johnny.hotel.businessdate.BusinessDateService businessDates;
     private Long actor(){Long id=access.actor();access.operational(id,false);return id;}
     @Transactional(readOnly=true)
     public List<StayAdjustment> list(Long stayId) {
@@ -66,8 +67,21 @@ public class StayAdjustmentService {
                 .adjustmentType(request.getType().getCode()).oldEnd(end).newEnd(end).effectiveTime(now).requestKey(request.getRequestKey()).reason(request.getReason().trim()).build();
         var commands=new ArrayList<FolioItemCommand>();
         var previous=activeLate(history);
+        boolean overdueRecovery = false;
         if(request.getType()==StayAdjustmentType.EXTENSION) {
-            require(request.getNewEnd()!=null&&request.getNewEnd().isAfter(end)&&!request.getNewEnd().isBefore(today),"Extension must add nights through at least the current business date");
+            var businessDate = businessDates.current().getBusinessDate();
+            boolean stale = businessDate.isBefore(today.minusDays(1));
+            overdueRecovery = stale && end.equals(businessDate)
+                    && businessDate.plusDays(1).equals(request.getNewEnd())
+                    && previous == null;
+            if (stale) {
+                require(overdueRecovery,
+                        "Overdue Stay recovery must add exactly the next Business Date night");
+            } else {
+                require(request.getNewEnd()!=null&&request.getNewEnd().isAfter(end)
+                                &&!request.getNewEnd().isBefore(today),
+                        "Extension must add nights through at least the current hotel date");
+            }
             require(ChronoUnit.DAYS.between(end,request.getNewEnd())<=365,"An extension is limited to 365 nights");
             var collisions=conflicts.overlapping(room.getId(),booking.getId(),end,request.getNewEnd());
             require(collisions.isEmpty(),"Extension conflicts with a future reservation; explicitly change room first");
@@ -100,7 +114,13 @@ public class StayAdjustmentService {
             reverseLate(a,previous,posted,commands);
             if(a.getLockedRate()!=null)commands.add(charge(a,assignment,conflict?"LATE_CHECKOUT_CONFLICT_FEE":"LATE_CHECKOUT_FEE",today,lateAmount(a),null));
         }
-        if(!commands.isEmpty())ledger.addItems(folio.getStayId(),commands,actor);
+        if (!commands.isEmpty()) {
+            if (overdueRecovery) {
+                ledger.addOverdueExtensionItems(folio.getStayId(), commands, actor);
+            } else {
+                ledger.addItems(folio.getStayId(), commands, actor);
+            }
+        }
         one(audits.insert(SysAuditLog.builder().operatorId(actor).targetUserId(booking.getUserId()).action("STAY_"+request.getType().name())
                 .detail("Booking "+stayId+", adjustment "+a.getId()+", effective end "+a.getOldEnd()+" -> "+a.getNewEnd()+", reason: "+a.getReason()+(a.getConflictBookingId()==null?"":"; conflicting booking "+a.getConflictBookingId()+" requires manual relocation / Room Change")).build()));
         return adjustments.forStay(stayId).stream().filter(r->r.getId().equals(a.getId())).findFirst().orElseThrow();

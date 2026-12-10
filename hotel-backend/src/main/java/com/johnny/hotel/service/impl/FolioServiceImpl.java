@@ -119,6 +119,22 @@ public class FolioServiceImpl implements FolioService {
     public List<FolioItem> addItems(Long stayId, List<FolioItemCommand> commands, Long operatorId) {
         require(commands != null && !commands.isEmpty(), "Folio items cannot be empty");
         var postingDate=businessDates.postingDate();
+        return addItemsAt(stayId, commands, operatorId, postingDate, false);
+    }
+
+    @Override
+    @Transactional
+    public List<FolioItem> addOverdueExtensionItems(Long stayId, List<FolioItemCommand> commands,
+                                                     Long operatorId) {
+        require(commands != null && commands.size() == 1,
+                "Overdue recovery requires exactly one nightly charge");
+        var postingDate = businessDates.overdueExtensionPostingDate();
+        return addItemsAt(stayId, commands, operatorId, postingDate, true);
+    }
+
+    private List<FolioItem> addItemsAt(Long stayId, List<FolioItemCommand> commands,
+                                       Long operatorId, java.time.LocalDate postingDate,
+                                       boolean overdueRecovery) {
         var identity=stays.find(stayId);require(identity!=null,"Stay does not exist");
         Long bookingId=identity.getBookingId();
         Booking booking = bookingMapper.selectByIdForUpdate(bookingId);
@@ -130,6 +146,9 @@ public class FolioServiceImpl implements FolioService {
         require(folio != null, "Folio does not exist");
         require(folio.getClosedTime() == null && stay.getStatus()==1,
                 "Cannot add fees to a finalized or void account");
+        if (overdueRecovery) {
+            validateOverdueExtension(stayId, folio, commands.get(0), postingDate);
+        }
         List<FolioItem> ledger = new ArrayList<>(folioItemMapper.selectByFolioIdForUpdate(folio.getId()));
         List<FolioItem> result = new ArrayList<>();
         for (FolioItemCommand command : commands) {
@@ -186,6 +205,22 @@ public class FolioServiceImpl implements FolioService {
         }
         folioFinancialService.recalculateSummary(folio.getId());
         return result;
+    }
+
+    private void validateOverdueExtension(Long stayId, Folio folio,
+                                           FolioItemCommand command,
+                                           java.time.LocalDate postingDate) {
+        var adjustment = stayAdjustments.forStay(stayId).stream()
+                .filter(row -> Objects.equals(row.getId(), command.getStayAdjustmentId()))
+                .findFirst().orElse(null);
+        require(adjustment != null && adjustment.getAdjustmentType() == 1
+                        && Objects.equals(adjustment.getFolioId(), folio.getId())
+                        && postingDate.equals(adjustment.getOldEnd())
+                        && postingDate.plusDays(1).equals(adjustment.getNewEnd())
+                        && postingDate.equals(command.getBusinessDate())
+                        && "ROOM_CHARGE".equals(command.getItemType())
+                        && Objects.equals(command.getRoomAssignmentId(), adjustment.getAssignmentId()),
+                "Overdue recovery must post only the next audited night of this Stay");
     }
 
     @Override

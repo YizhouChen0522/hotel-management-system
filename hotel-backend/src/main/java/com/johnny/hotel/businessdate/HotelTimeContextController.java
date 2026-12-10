@@ -15,7 +15,7 @@ public class HotelTimeContextController {
                              java.time.ZonedDateTime hotelDateTime) {}
 
     @GetMapping("/api/admin/time-context")
-    @PreAuthorize("hasAnyRole('STAFF','FINANCE','MANAGER','OWNER','SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('STAFF','HR_ADMIN','FINANCE','MANAGER','OWNER','SUPER_ADMIN')")
     public Result<HotelTimeContextService.View> staff() {
         return Result.success(service.current());
     }

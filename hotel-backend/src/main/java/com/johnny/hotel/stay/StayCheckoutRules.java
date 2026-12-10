@@ -41,10 +41,13 @@ public class StayCheckoutRules {
             }
             previousLate=a.getAdjustmentType()==3?a:null;
         }
-        require(now.toLocalDate().equals(end),"Explicit Early Checkout or Extension is required for this departure date");
+        boolean chargedAfterCutoff = chargedAfterCutoffExtension(rows, ledger, now, end);
+        require(now.toLocalDate().equals(end) || chargedAfterCutoff,
+                "Explicit Early Checkout or Extension is required for this departure date");
         if(!early) {
-            require(now.toLocalTime().isBefore(times.getLateCutoff()),"Late cutoff reached; explicit Extension is required");
-            if(now.toLocalTime().isAfter(times.freeUntil())) {
+            require(now.toLocalTime().isBefore(times.getLateCutoff()) || chargedAfterCutoff,
+                    "Late cutoff reached; explicit Extension is required");
+            if(now.toLocalTime().isAfter(times.freeUntil()) && !chargedAfterCutoff) {
                 require(previousLate!=null,"Explicit Late Checkout adjustment is required");
                 var active=segments.stream().filter(s->s.getEndTime()==null).findFirst().orElseThrow(()->new com.johnny.hotel.exception.BusinessException("Active Stay assignment is missing"));
                 boolean conflict=!now.toLocalTime().isBefore(times.getNormalCheckin())&&!conflicts.arriving(active.getRoomId(),booking.getId(),end).isEmpty();
@@ -52,6 +55,23 @@ public class StayCheckoutRules {
             }
         }
         return ledger.stream().filter(i->!consumed.contains(i.getId())).toList();
+    }
+    private boolean chargedAfterCutoffExtension(List<StayAdjustment> rows, List<FolioItem> ledger,
+                                                LocalDateTime now, LocalDate end) {
+        if (now.toLocalTime().isBefore(times.getLateCutoff())
+                || !end.equals(now.toLocalDate().plusDays(1)) || rows.isEmpty()) {
+            return false;
+        }
+        StayAdjustment latest = rows.get(rows.size() - 1);
+        if (latest.getAdjustmentType() != StayAdjustmentType.EXTENSION.getCode()
+                || !latest.getOldEnd().equals(now.toLocalDate())
+                || !latest.getNewEnd().equals(end)) {
+            return false;
+        }
+        return ledger.stream().filter(item -> latest.getId().equals(item.getStayAdjustmentId())
+                && "ROOM_CHARGE".equals(item.getItemType())
+                && now.toLocalDate().equals(item.getBusinessDate())
+                && item.getAmount().signum() > 0).count() == 1;
     }
     private void attribution(StayAdjustment a,StayRoomAssignment segment,FolioItem i){require(i.getRoomAssignmentId().equals(segment.getId())&&i.getRoomId().equals(segment.getRoomId())&&i.getRoomTypeId().equals(segment.getRoomTypeId())&&i.getCreatedBy().equals(a.getOperatorId())&&i.getQuantity().compareTo(BigDecimal.ONE)==0&&i.getUnitPrice().compareTo(i.getAmount())==0,"Stay fee attribution mismatch");}
 }

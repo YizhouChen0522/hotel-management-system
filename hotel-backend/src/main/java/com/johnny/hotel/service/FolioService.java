@@ -15,6 +15,8 @@ public interface FolioService {
 
     List<FolioItem> addItems(Long stayId, List<FolioItemCommand> commands, Long operatorId);
 
+    List<FolioItem> addOverdueExtensionItems(Long stayId, List<FolioItemCommand> commands, Long operatorId);
+
     void applyRoomChangeBilling(RoomChangeBillingCommand command
     );
 }

@@ -9,7 +9,7 @@ type CashReadiness = {
   error: string | null
 }
 
-export function useCashPostingReadiness(reload: number): CashReadiness {
+export function useCashPostingReadiness(reload: number, enabled = true): CashReadiness {
   const [state, setState] = useState<CashReadiness>({
     loading: true,
     shiftId: null,
@@ -19,6 +19,7 @@ export function useCashPostingReadiness(reload: number): CashReadiness {
   })
 
   useEffect(() => {
+    if (!enabled) return
     let active = true
     getMyShifts(1)
       .then(async (page) => {
@@ -50,7 +51,7 @@ export function useCashPostingReadiness(reload: number): CashReadiness {
         }
       })
     return () => { active = false }
-  }, [reload])
+  }, [reload, enabled])
 
   return state
 }
