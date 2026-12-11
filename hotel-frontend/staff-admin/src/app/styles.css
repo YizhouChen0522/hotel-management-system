@@ -325,6 +325,8 @@ td small { margin-top: 5px; }
 .finance-detail { margin-top: 1rem; overflow-wrap: anywhere; }
 .finance-confirm { display: grid; gap: .8rem; margin-top: 1rem; }
 .finance-columns .record-row { display: flex; flex-direction: column; align-items: flex-start; overflow-wrap: anywhere; }
+.finance-movements .record-row { flex-wrap: wrap; overflow-wrap: anywhere; }
+.finance-movements .record-row > * { min-width: 0; }
 .finance-confirm textarea,
 .finance-confirm input { width: 100%; max-width: 100%; }
 .task-blocker { border-left: 4px solid #b36b1f; overflow-wrap: anywhere; }

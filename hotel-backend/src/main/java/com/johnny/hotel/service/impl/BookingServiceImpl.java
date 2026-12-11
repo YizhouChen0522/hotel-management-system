@@ -529,12 +529,8 @@ public class BookingServiceImpl implements BookingService {
     public BookingVO getMyBookingById(Long bookingId, Long currentUserId) {
         Booking booking = bookingMapper.selectById(bookingId);
 
-        if (booking == null) {
-            throw new BusinessException("Booking does not exist");
-        }
-
-        if (!currentUserId.equals(booking.getUserId())) {
-            throw new BusinessException("You can only view your own booking");
+        if (booking == null || !currentUserId.equals(booking.getUserId())) {
+            throw new BusinessException(404, "Booking not found");
         }
 
         return toVO(booking);

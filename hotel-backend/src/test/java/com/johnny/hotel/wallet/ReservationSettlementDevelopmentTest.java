@@ -41,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes=HotelBackendApplication.class,properties={
         "hotel.wallet.isolated.fixture=true", "hotel.time.reconciliation.enabled=false",
+        "hotel.time.zone-id=Asia/Shanghai",
         "hotel.payment.recovery.enabled=false",
         "hotel.payments.mock.webhook-secret=isolated-refund-test-secret-123456789",
         "logging.level.org.springframework=WARN"})

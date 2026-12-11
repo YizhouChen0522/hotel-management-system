@@ -68,7 +68,7 @@ export function FinancePage() {
           </div>) : <p className="notice">暂无异常。</p>}
         </article>
       </div>
-      <article className="panel"><h3>最近资金记录</h3>
+      <article className="panel finance-movements"><h3>最近资金记录</h3>
         {overview.recentMovements.length ? overview.recentMovements.map((item) => <div className="record-row" key={item.id}>
           <span>#{item.id} · {item.direction} · {item.sourceType} #{item.sourceId}</span>
           <strong>{money(item.amount, item.currency)}</strong><small>{item.businessDate} · {dateTime(item.occurredAt)}</small>
