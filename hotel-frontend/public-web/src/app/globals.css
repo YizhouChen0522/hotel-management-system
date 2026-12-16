@@ -32,4 +32,34 @@
   }
 }
 
+@media (max-width: 800px) {
+  .room-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .room-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 800px) {
+  .profile-strip,
+  .data-row {
+    grid-template-columns: minmax(0, 80px) minmax(0, 1fr);
+  }
+
+  .profile-strip > div,
+  .profile-strip dd,
+  .data-row > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .account-heading > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
 

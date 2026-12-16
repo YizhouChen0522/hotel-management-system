@@ -6,6 +6,7 @@ import com.johnny.hotel.reservation.ReservationAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
+@Profile("!prod")
 @RequiredArgsConstructor
 @RequestMapping("/api")
 public class DepositProviderRefundController {

@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.STAFF_API_PROXY_TARGET || 'http://localhost:8080',
         changeOrigin: true,
         configure(proxy) {
           // The browser talks same-origin to Vite. Do not forward the browser

@@ -15,6 +15,8 @@ public interface WalletMapper {
     Wallet lock(Long id);
     @Select("SELECT * FROM wallet_transaction WHERE source_type=#{type} AND source_id=#{id} FOR UPDATE")
     WalletTransaction bySource(@Param("type") String type,@Param("id") Long id);
+    @Select("SELECT * FROM wallet_transaction WHERE source_type=#{type} AND source_id=#{id}")
+    WalletTransaction sourceEvidence(@Param("type") String type, @Param("id") Long id);
     @Update("UPDATE wallet SET status=#{status} WHERE id=#{id}")
     int status(@Param("id") Long id,@Param("status") int status);
     @Select("SELECT * FROM wallet_transaction WHERE wallet_id=#{id} AND id>#{after} ORDER BY id LIMIT 100")

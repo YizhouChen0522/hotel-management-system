@@ -425,10 +425,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingVO rejectBooking(Long bookingId, Long currentUserId) {
-        Booking booking = lockBooking(bookingId);
-        require(booking.getStatus() == BookingStatus.PENDING.getCode(), "Only pending bookings can be rejected");
-        one(bookingMapper.transitionStatus(bookingId, BookingStatus.PENDING.getCode(), BookingStatus.REJECTED_BY_STAFF.getCode()));
-        audit(booking, currentUserId, "REJECT_BOOKING");
+        reservationLifecycle.reject(bookingId, currentUserId);
         return getBookingByIdInternal(bookingId);
     }
 

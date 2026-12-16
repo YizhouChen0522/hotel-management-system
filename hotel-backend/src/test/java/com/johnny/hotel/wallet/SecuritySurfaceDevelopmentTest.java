@@ -26,4 +26,30 @@ class SecuritySurfaceDevelopmentTest extends FinancialDevelopmentFixture{
       .andExpect(status().isNotFound())
       .andExpect(jsonPath("$.message").value("Booking not found"));
  }
+
+ @Test void disabledEmployeeCannotKeepUsingAnIssuedToken() throws Exception {
+  String token = bearer("STAFF", AuthenticationSurface.PMS_INTERNAL);
+  mvc.perform(get("/api/admin/bookings").header("Authorization", token))
+      .andExpect(status().isOk());
+
+  jdbc.update("UPDATE sys_user SET status=0 WHERE id=?", uid("STAFF"));
+  mvc.perform(get("/api/admin/bookings").header("Authorization", token))
+      .andExpect(status().isUnauthorized());
+ }
+
+ @Test void revokedFinanceRoleCannotRemainInAnIssuedToken() throws Exception {
+  long userId = uid("FINANCE");
+  var user = users.getUserById(userId);
+  jdbc.update("INSERT INTO sys_user_role(user_id,role_id) "
+          + "SELECT ?,id FROM sys_role WHERE role_code='STAFF'", userId);
+  String token = "Bearer " + jwt.generateToken(userId, user.getEmail(),
+      user.getUsername(), List.of("STAFF", "FINANCE"), AuthenticationSurface.PMS_INTERNAL);
+  mvc.perform(get("/api/staff/finance/overview").header("Authorization", token))
+      .andExpect(status().isOk());
+
+  jdbc.update("DELETE FROM sys_user_role WHERE user_id=? AND role_id="
+          + "(SELECT id FROM sys_role WHERE role_code='FINANCE')", userId);
+  mvc.perform(get("/api/staff/finance/overview").header("Authorization", token))
+      .andExpect(status().isForbidden());
+ }
 }

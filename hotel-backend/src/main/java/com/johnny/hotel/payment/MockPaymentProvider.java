@@ -3,6 +3,7 @@ package com.johnny.hotel.payment;
 import com.johnny.hotel.exception.BusinessException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Profile;
 import tools.jackson.databind.ObjectMapper;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -14,6 +15,7 @@ import java.util.HexFormat;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+@Profile("!prod")
 public class MockPaymentProvider implements PaymentProvider {
     private final String secret;
     private final ObjectMapper json;

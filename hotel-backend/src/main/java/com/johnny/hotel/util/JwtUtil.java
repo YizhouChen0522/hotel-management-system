@@ -21,6 +21,12 @@ public class JwtUtil {
 
     public JwtUtil(@Value("${jwt.secret}") String secretKey,
                    @Value("${jwt.expiration}") long expirationTime) {
+        if (secretKey == null || secretKey.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalArgumentException("JWT signing key must contain at least 32 bytes");
+        }
+        if (expirationTime <= 0) {
+            throw new IllegalArgumentException("JWT expiration must be positive");
+        }
         this.expirationTime = expirationTime;
         this.secretKey = secretKey;
     }

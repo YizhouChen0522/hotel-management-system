@@ -2,6 +2,7 @@ package com.johnny.hotel.wallet;
 
 import com.johnny.hotel.booking.deposit.*;
 import com.johnny.hotel.dto.*;
+import com.johnny.hotel.reservation.ReservationLifecycleService;
 import com.johnny.hotel.stay.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 class StayCoreDevelopmentTest extends FinancialDevelopmentFixture {
     @Autowired StayApplicationService actualStays;
+    @Autowired ReservationLifecycleService reservationLifecycle;
     @Autowired StayGuestService actualGuests;
     @Autowired DepositService deposits;
     @Autowired DepositTransferService transfers;
@@ -120,11 +122,21 @@ class StayCoreDevelopmentTest extends FinancialDevelopmentFixture {
         mvc.perform(get("/api/public/customer/bookings/{id}/folio",b).with(authentication(auth("OTHER_CUSTOMER")))).andExpect(status().isNotFound());
         mvc.perform(get("/api/public/customer/bookings/{id}/folio",b).with(authentication(auth("CUSTOMER")))).andExpect(status().isOk());
     }
-    @Test void reservationCancellationAndRejectionKeepDepositsOutsideStay(){
-        long b=createBooking("CUSTOMER");bookings.rejectBooking(b,uid("MANAGER"));
-        as("CUSTOMER");var refund=deposits.requestRefund(b,refundRequest("300","reject_refund_1"));as("MANAGER");deposits.processRefund(b,refund.getId(),process("reject_process_1"),true);
-        assertEquals(5,bookingState(b));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM stay WHERE booking_id=?",Integer.class,b));
-        assertEquals(new BigDecimal("1000.00"),wallets.find(wid("CUSTOMER")).getBalance());
+    @Test
+    void reservationRejectionReservesDepositAndKeepsItOutsideStay() {
+        long bookingId = createBooking("CUSTOMER");
+        bookings.rejectBooking(bookingId, uid("MANAGER"));
+
+        long settlementId = jdbc.queryForObject(
+                "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Long.class, bookingId);
+        assertEquals(5, bookingState(bookingId));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM stay WHERE booking_id=?", Integer.class, bookingId));
+
+        as("OWNER");
+        reservationLifecycle.refundWalletSettlement(bookingId, settlementId, uid("OWNER"));
+        assertEquals(new BigDecimal("1000.00"), wallets.find(wid("CUSTOMER")).getBalance());
     }
     private com.johnny.hotel.guest.GuestRequests.Add accompanying(String name){
         return com.johnny.hotel.guest.GuestRequests.Add.builder().role(com.johnny.hotel.guest.GuestRole.ACCOMPANYING)

@@ -113,8 +113,8 @@ export function HousekeepingPage() {
       setNotice(success)
       await load()
     } catch (cause) {
-      setError(message(cause))
       await load()
+      setError(message(cause))
     } finally {
       setBusyId(null)
     }

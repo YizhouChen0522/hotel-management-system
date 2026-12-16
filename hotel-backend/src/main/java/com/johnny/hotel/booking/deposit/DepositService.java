@@ -2,7 +2,10 @@ package com.johnny.hotel.booking.deposit;
 
 import com.johnny.hotel.entity.*;
 import com.johnny.hotel.exception.BusinessException;
+import com.johnny.hotel.cashier.CashierPostingService;
 import com.johnny.hotel.mapper.*;
+import com.johnny.hotel.payment.HotelTransactionRecord;
+import com.johnny.hotel.payment.PaymentCoreMapper;
 import com.johnny.hotel.service.support.BillingAccess;
 import com.johnny.hotel.stay.StayMapper;
 import com.johnny.hotel.wallet.*;
@@ -31,6 +34,8 @@ public class DepositService {
     private final Clock clock;
     private final com.johnny.hotel.pagination.PaginationSupport pagination;
     private final com.johnny.hotel.businessdate.BusinessDateService businessDates;
+    private final CashierPostingService cashPosting;
+    private final PaymentCoreMapper transactionRecords;
 
     private record Account(Booking booking,DepositAccount deposit) {}
     private Account lock(Long bookingId,Long actor) {
@@ -102,7 +107,33 @@ public class DepositService {
         var postingDate=businessDates.postingDate();
         var receipt=DepositPayment.builder().accountId(a.deposit().getId()).amount(amount).paymentMethod(request.getPaymentMethod())
                 .referenceNo(reference).requestKey(key).receivedBy(actor).receivedTime(LocalDateTime.now(clock)).businessDate(postingDate).build();
-        one(deposits.receive(receipt));audit(a,actor,"DEPOSIT_RECEIVED",receipt.getId());return receipt;
+        one(deposits.receive(receipt));
+        if ("CASH".equals(receipt.getPaymentMethod())) {
+            var movement = cashPosting.post(actor, "IN", "DEPOSIT_PAYMENT",
+                    amount, a.deposit().getCurrency(), "DEPOSIT_PAYMENT",
+                    receipt.getId(), "deposit-cash-" + receipt.getId(),
+                    "Cash deposit for reservation " + bookingId);
+            one(transactionRecords.insertTransaction(HotelTransactionRecord.builder()
+                    .direction("EXTERNAL_IN")
+                    .amount(amount)
+                    .currency(a.deposit().getCurrency())
+                    .sourceType("DEPOSIT_PAYMENT")
+                    .sourceId(receipt.getId())
+                    .businessReferenceType("BOOKING")
+                    .businessReferenceId(bookingId)
+                    .paymentMethod("CASH")
+                    .channel("CASHIER")
+                    .provider("CASH_DRAWER")
+                    .providerTransactionId("CASH_MOVEMENT:" + movement.getId())
+                    .initiatorType("HOTEL")
+                    .operatorUserId(actor)
+                    .description("Cash reservation deposit receipt")
+                    .occurredAt(receipt.getReceivedTime())
+                    .businessDate(postingDate)
+                    .build()));
+        }
+        audit(a,actor,"DEPOSIT_RECEIVED",receipt.getId());
+        return receipt;
     }
     @Transactional(propagation=Propagation.MANDATORY)
     public DepositPayment receivePortalWallet(Long bookingId,BigDecimal requiredAmount,String requestKey,Long customerId) {

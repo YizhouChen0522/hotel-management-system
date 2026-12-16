@@ -10,6 +10,7 @@ import com.johnny.hotel.cashier.CashierService;
 import com.johnny.hotel.financeexpense.ExpenseCategory;
 import com.johnny.hotel.financeexpense.ExpenseCommands;
 import com.johnny.hotel.financeexpense.HotelExpenseService;
+import com.johnny.hotel.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -17,10 +18,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ArExpenseCashPostingTest extends FinancialDevelopmentFixture {
@@ -113,6 +117,75 @@ class ArExpenseCashPostingTest extends FinancialDevelopmentFixture {
                 new ExpenseCommands.Pay(UUID.randomUUID().toString(), "CASH", null), uid("OWNER")));
         assertEquals(2, expenses.detail(created.getId(), uid("OWNER")).getExpense().getStatus());
         assertEquals(0, count("hotel_transaction_record", "source_type='EXPENSE' AND source_id=?", created.getId()));
+    }
+
+    @Test
+    void differentCashRequestsCannotCollectTheSameArBalanceTwice() throws Exception {
+        long bookingId = stay();
+        long folioId = folio(bookingId);
+        as("MANAGER");
+        var charge = super.expenses.register(folioId, expense("1.00"));
+        super.expenses.confirm(folioId, charge.id());
+        as("OWNER");
+        var account = ar.create(AccountRequest.builder()
+                .accountType("COMPANY")
+                .name(run + " concurrent cash")
+                .currency("CNY")
+                .build()).getAccount();
+        ar.transfer(account.getId(), folioId, TransferRequest.builder()
+                .amount(BigDecimal.ONE)
+                .requestKey(UUID.randomUUID().toString())
+                .build());
+        var drawer = cashier.createDrawer(new CreateDrawer(
+                run + "-concurrent", "Concurrent AR cash", "CNY"));
+        cashier.open(drawer.getId(), new Count(BigDecimal.ZERO, null));
+
+        var start = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var first = pool.submit(() -> collectOnce(account.getId(), start));
+            var second = pool.submit(() -> collectOnce(account.getId(), start));
+            start.countDown();
+
+            int successful = 0;
+            int rejected = 0;
+            for (var result : java.util.List.of(first, second)) {
+                try {
+                    result.get(30, TimeUnit.SECONDS);
+                    successful++;
+                } catch (ExecutionException failure) {
+                    assertInstanceOf(BusinessException.class, failure.getCause());
+                    rejected++;
+                }
+            }
+            assertEquals(1, successful);
+            assertEquals(1, rejected);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertEquals(0, ar.get(account.getId()).getOutstanding().signum());
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM ar_ledger_entry WHERE account_id=? AND entry_type='PAYMENT'",
+                Integer.class, account.getId()));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM cash_drawer_movement WHERE source_type='AR_PAYMENT' "
+                        + "AND source_id IN (SELECT id FROM ar_ledger_entry WHERE account_id=?)",
+                Integer.class, account.getId()));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM hotel_transaction_record WHERE source_type='AR_PAYMENT' "
+                        + "AND source_id IN (SELECT id FROM ar_ledger_entry WHERE account_id=?)",
+                Integer.class, account.getId()));
+    }
+
+    private Long collectOnce(long accountId, CountDownLatch start) throws Exception {
+        as("OWNER");
+        start.await(10, TimeUnit.SECONDS);
+        var command = new PaymentRequest();
+        command.setAmount(BigDecimal.ONE);
+        command.setPaymentMethod("CASH");
+        command.setRequestKey(UUID.randomUUID().toString());
+        return ar.pay(accountId, command).getId();
     }
 
     private ExpenseCommands.Action action() {

@@ -54,6 +54,7 @@ public class SecurityConfig {
                                 "/api/public/site/**",
                                 "/api/public/time-context",
                                 "/api/health",
+                                "/api/health/ready",
                                 "/api/auth/register/employee",
                                 "/api/payments/webhooks/**",
                                 "/api/payments/refund-webhooks/MOCK"

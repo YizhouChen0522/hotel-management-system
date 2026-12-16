@@ -27,7 +27,8 @@ export function ArAccountDetailPage() {
   const [confirming, setConfirming] = useState(false)
   const [requestKey, setRequestKey] = useState('')
   const [saving, setSaving] = useState(false)
-  const cash = useCashPostingReadiness(reload)
+  const [cashReadinessReload, setCashReadinessReload] = useState(0)
+  const cash = useCashPostingReadiness(reload + cashReadinessReload)
   const [cashAmount, setCashAmount] = useState('')
   const [cashRequestKey, setCashRequestKey] = useState('')
   const [confirmCash, setConfirmCash] = useState(false)
@@ -90,6 +91,7 @@ export function ArAccountDetailPage() {
     if (saving || !cashRequestKey) return
     setSaving(true)
     setError('')
+    setNotice('')
     try {
       const entry = await collectArCash(id, Number(cashAmount), cashRequestKey)
       setNotice(`现金收款已记入 AR 流水 #${entry.id}，请核对 Cashier 班次。`)
@@ -100,7 +102,24 @@ export function ArAccountDetailPage() {
       setLoading(true)
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '现金收款失败')
+      const failure = cause instanceof Error ? cause.message : '现金收款失败'
+      setConfirmCash(false)
+      setCashAmount('')
+      setCashRequestKey('')
+      setPage(1)
+      setCashReadinessReload((value) => value + 1)
+
+      try {
+        const [latestAccount, latestStatement] = await Promise.all([
+          getArAccount(id),
+          getArStatement(id, 1),
+        ])
+        setAccount(latestAccount)
+        setStatement(latestStatement)
+        setError(`${failure}；已重新读取最新应收余额，请核对后再操作。`)
+      } catch {
+        setError(`${failure}；最新余额回读失败，请使用刷新按钮核对后再操作。`)
+      }
     } finally {
       setSaving(false)
     }
@@ -167,7 +186,7 @@ export function ArAccountDetailPage() {
           <Link to="/cashier">查看我的 Cashier 班次</Link>
         </article>
       </div>
-      <article className="panel">
+      <article className="panel ar-statement">
         <h3>应收流水</h3>
         {statement?.items.length ? statement.items.map((entry) => <div className="record-row" key={entry.id}>
           <strong>#{entry.id} · {entry.entryType} · {money(entry.amount, entry.currency)}</strong>

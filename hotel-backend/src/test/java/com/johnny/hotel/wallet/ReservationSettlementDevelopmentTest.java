@@ -53,7 +53,9 @@ class ReservationSettlementDevelopmentTest {
     @DynamicPropertySource static void development(DynamicPropertyRegistry r){var e=WalletDevelopmentGuard.settings();
         r.add("spring.datasource.url",IsolatedWalletDatabase::url);r.add("spring.datasource.username",()->e.get("DB_USERNAME"));
         r.add("spring.datasource.password",()->e.get("DB_PASSWORD"));r.add("spring.data.redis.host",()->"localhost");
-        r.add("spring.data.redis.port",()->6379);r.add("spring.data.redis.password",()->e.get("REDIS_PASSWORD"));
+        r.add("spring.data.redis.port", () -> Integer.parseInt(
+                System.getenv().getOrDefault("HOTEL_TEST_REDIS_PORT", "6379")));
+        r.add("spring.data.redis.password", () -> e.get("REDIS_PASSWORD"));
         r.add("hotel.redis.prefix",()->"hotel:v38-test:");}
     @Autowired JdbcTemplate jdbc;
     @Autowired SysUserService users;
@@ -86,6 +88,12 @@ class ReservationSettlementDevelopmentTest {
         type=jdbc.queryForObject("SELECT id FROM room_type WHERE type_name=?",Long.class,run);
         jdbc.update("INSERT INTO room(room_number,room_type_id,floor,status) VALUES(?,?,1,1)",run,type);
         room=jdbc.queryForObject("SELECT id FROM room WHERE room_number=?",Long.class,run);
+        as("OWNER");
+        var drawer = cashier.createDrawer(new com.johnny.hotel.cashier.CashierModels.CreateDrawer(
+                run + "staff-cash", "Isolated reservation cash", "CNY"));
+        as("STAFF");
+        cashier.open(drawer.getId(), new com.johnny.hotel.cashier.CashierModels.Count(
+                BigDecimal.ZERO, null));
     }
     @AfterEach void clearAuth(){SecurityContextHolder.clearContext();}
     long id(String role){return actors.get(role);}
@@ -135,6 +143,159 @@ class ReservationSettlementDevelopmentTest {
         assertEquals(0,new BigDecimal("240.00").compareTo(fact.getRefundObligation()));
         assertEquals(0,new BigDecimal("60.00").compareTo(fact.getForfeitedAmount()));
         assertEquals(0,deposits.summary(b).available().signum());
+    }
+
+    @Test
+    void walletRefundEligibilityReadsInReadOnlyTransaction() {
+        policy("100", "100");
+        long bookingId = portal(10);
+        as("CUSTOMER");
+        lifecycle.cancel(bookingId, id("CUSTOMER"), "CUSTOMER", "UAT cancellation");
+        long settlementId = jdbc.queryForObject(
+                "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Long.class, bookingId);
+
+        var eligibility = finance.refundEligibility(settlementId);
+        assertTrue(eligibility.eligible());
+        assertEquals("WALLET", eligibility.action());
+    }
+
+    @Test
+    void rejectingFundedWalletBookingCreatesOneRefundObligation() {
+        policy("100", "100");
+        long bookingId = portal(10);
+        BigDecimal contract = jdbc.queryForObject(
+                "SELECT total_price FROM booking WHERE id=?", BigDecimal.class, bookingId);
+
+        as("STAFF");
+        bookings.rejectBooking(bookingId, id("STAFF"));
+        bookings.rejectBooking(bookingId, id("STAFF"));
+
+        long settlementId = jdbc.queryForObject(
+                "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Long.class, bookingId);
+        assertEquals(5, jdbc.queryForObject(
+                "SELECT status FROM booking WHERE id=?", Integer.class, bookingId));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM deposit_settlement WHERE booking_id=?",
+                Integer.class, bookingId));
+        assertEquals("HOTEL", jdbc.queryForObject(
+                "SELECT initiator FROM reservation_cancellation WHERE booking_id=?",
+                String.class, bookingId));
+        assertEquals(0, contract.compareTo(jdbc.queryForObject(
+                "SELECT total_price FROM booking WHERE id=?", BigDecimal.class, bookingId)));
+        assertEquals("WALLET", finance.refundEligibility(settlementId).action());
+
+        as("OWNER");
+        assertEquals(1, lifecycle.refundWalletSettlement(
+                bookingId, settlementId, id("OWNER")).getStatus());
+        lifecycle.refundWalletSettlement(bookingId, settlementId, id("OWNER"));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM wallet_transaction WHERE source_type='DEPOSIT_REFUND' "
+                        + "AND source_id=(SELECT id FROM deposit_refund WHERE settlement_id=?)",
+                Integer.class, settlementId));
+    }
+
+    @Test
+    void historicalRejectedBookingCanCreateMissingObligationOnce() {
+        policy("100", "100");
+        long bookingId = portal(10);
+        jdbc.update("UPDATE booking SET status=5 WHERE id=?", bookingId);
+
+        as("STAFF");
+        bookings.rejectBooking(bookingId, id("STAFF"));
+        bookings.rejectBooking(bookingId, id("STAFF"));
+
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM reservation_cancellation WHERE booking_id=?",
+                Integer.class, bookingId));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Integer.class, bookingId));
+        assertEquals(0, deposits.summary(bookingId).available().signum());
+    }
+
+    @Test
+    void rejectingUnfundedBookingDoesNotInventRefundObligation() {
+        as("STAFF");
+        long profileId = guests.create(GuestRequests.Profile.builder()
+                .firstName("Unfunded")
+                .lastName("Reservation")
+                .build(), id("STAFF")).id();
+        jdbc.update("INSERT INTO booking(user_id, booker_guest_profile_id, created_by_user_id, "
+                        + "room_type_id, guest_count, "
+                        + "check_in_date, check_out_date, status, total_price, reservation_source) "
+                        + "VALUES(?, ?, ?, ?, 1, ?, ?, 0, 0.00, 'CUSTOMER_PORTAL')",
+                id("CUSTOMER"), profileId, id("CUSTOMER"), type,
+                LocalDate.now(clock).plusDays(10),
+                LocalDate.now(clock).plusDays(11));
+        long bookingId = jdbc.queryForObject("SELECT MAX(id) FROM booking", Long.class);
+
+        as("STAFF");
+        bookings.rejectBooking(bookingId, id("STAFF"));
+
+        assertEquals(5, jdbc.queryForObject(
+                "SELECT status FROM booking WHERE id=?", Integer.class, bookingId));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM deposit_settlement WHERE booking_id=?",
+                Integer.class, bookingId));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT refund_obligation FROM reservation_cancellation WHERE booking_id=?",
+                BigDecimal.class, bookingId).signum());
+    }
+
+    @Test
+    void pendingRefundRollsBackRejection() {
+        policy("100", "100");
+        long bookingId = portal(10);
+        as("CUSTOMER");
+        deposits.requestRefund(bookingId, RefundRequests.Create.builder()
+                .amount(new BigDecimal("10.00"))
+                .requestKey(run + "pendingrefund")
+                .reason("Pending customer refund").build());
+
+        as("STAFF");
+        assertThrows(BusinessException.class,
+                () -> bookings.rejectBooking(bookingId, id("STAFF")));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT status FROM booking WHERE id=?", Integer.class, bookingId));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM deposit_settlement WHERE booking_id=?",
+                Integer.class, bookingId));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM reservation_cancellation WHERE booking_id=?",
+                Integer.class, bookingId));
+    }
+
+    @Test
+    void concurrentRejectionCreatesOneRefundObligation() throws Exception {
+        policy("100", "100");
+        long bookingId = portal(10);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var first = pool.submit(() -> {
+                as("STAFF");
+                start.await();
+                return bookings.rejectBooking(bookingId, id("STAFF"));
+            });
+            var second = pool.submit(() -> {
+                as("MANAGER");
+                start.await();
+                return bookings.rejectBooking(bookingId, id("MANAGER"));
+            });
+            start.countDown();
+            assertEquals(5, first.get(15, TimeUnit.SECONDS).getStatus());
+            assertEquals(5, second.get(15, TimeUnit.SECONDS).getStatus());
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
+                Integer.class, bookingId));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM reservation_cancellation WHERE booking_id=?",
+                Integer.class, bookingId));
     }
 
     @Test
@@ -247,6 +408,15 @@ class ReservationSettlementDevelopmentTest {
         policy("0", "0");
         as("STAFF");
         var booking = direct.create(request("cashrefund", 6));
+        long receiptId = booking.depositPaymentId();
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM cash_drawer_movement "
+                        + "WHERE source_type='DEPOSIT_PAYMENT' AND source_id=? AND direction='IN'",
+                Integer.class, receiptId));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM hotel_transaction_record "
+                        + "WHERE source_type='DEPOSIT_PAYMENT' AND source_id=? AND direction='EXTERNAL_IN'",
+                Integer.class, receiptId));
         lifecycle.cancel(booking.bookingId(), id("STAFF"), "HOTEL", "UAT hotel cancellation");
         long settlementId = jdbc.queryForObject(
                 "SELECT id FROM deposit_settlement WHERE booking_id=? AND kind='REFUND'",
@@ -273,6 +443,21 @@ class ReservationSettlementDevelopmentTest {
                         + "WHERE source_type='DEPOSIT_SETTLEMENT_CASH' AND source_id=?",
                 Integer.class, settlementId));
         assertEquals(0, deposits.summary(booking.bookingId()).balance().signum());
+    }
+
+    @Test
+    void cashStaffDirectWithoutShiftRollsBackReservationAndReceipt() {
+        policy("0", "100");
+        as("MANAGER");
+        var command = request("cashNoShift", 6);
+
+        assertThrows(BusinessException.class, () -> direct.create(command));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM booking WHERE staff_direct_request_key=?",
+                Integer.class, command.getRequestKey()));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM deposit_payment WHERE request_key=?",
+                Integer.class, command.getRequestKey()));
     }
 
     @Test
@@ -445,6 +630,24 @@ class ReservationSettlementDevelopmentTest {
                             .with(authentication(customer)))
                     .andExpect(status().isForbidden());
         }
+    }
+
+    @Test
+    void rejectionAndHistoricalRepairRejectCustomerAndHrAdmin() throws Exception {
+        String path = "/api/admin/bookings/1/reject";
+        var hr = new UsernamePasswordAuthenticationToken("hr", null, List.of(
+                new SimpleGrantedAuthority("ROLE_HR_ADMIN"),
+                new SimpleGrantedAuthority("SURFACE_PMS_INTERNAL")));
+        hr.setDetails(id("STAFF"));
+        mvc.perform(post(path).with(authentication(hr)))
+                .andExpect(status().isForbidden());
+
+        var customer = new UsernamePasswordAuthenticationToken("customer", null, List.of(
+                new SimpleGrantedAuthority("ROLE_CUSTOMER"),
+                new SimpleGrantedAuthority("SURFACE_CUSTOMER_PUBLIC")));
+        customer.setDetails(id("CUSTOMER"));
+        mvc.perform(post(path).with(authentication(customer)))
+                .andExpect(status().isForbidden());
     }
 
     @Test @Transactional void noShowForfeitsOnlyRealDepositAfterArrival(){policy("0","100");as("STAFF");var created=direct.create(request("noshow01",0));

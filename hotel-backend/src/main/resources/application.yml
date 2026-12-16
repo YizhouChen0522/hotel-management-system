@@ -13,8 +13,8 @@ spring:
 
   data:
     redis:
-      host: localhost
-      port: 6379
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
       timeout: 3s
 
@@ -23,7 +23,7 @@ spring:
 
   flyway:
     enabled: true
-    baseline-on-migrate: true
+    baseline-on-migrate: false
     baseline-version: 1
     baseline-description: Initial existing database
 
@@ -35,11 +35,11 @@ mybatis:
 
 logging:
   level:
-    com.johnny.hotel: debug
+    com.johnny.hotel: ${HOTEL_LOG_LEVEL:INFO}
 
 jwt:
   secret: ${JWT_SECRET}
-  expiration: 86400000
+  expiration: ${JWT_EXPIRATION_MS:86400000}
 
 hotel:
   currency: CNY

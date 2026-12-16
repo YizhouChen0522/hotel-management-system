@@ -5,6 +5,7 @@ import {
   addBookingGuest,
   approveReservation,
   assignRoom,
+  cancelStaffDirectReservation,
   declineReservation,
   getBookingGuests,
   getDeposit,
@@ -52,7 +53,7 @@ export function ReservationDetailPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [confirmAction, setConfirmAction] = useState<'reject' | 'assign' | 'checkin' | null>(null)
+  const [confirmAction, setConfirmAction] = useState<'reject' | 'cancel' | 'assign' | 'checkin' | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -283,12 +284,39 @@ export function ReservationDetailPage() {
                 <button className="danger-button" disabled={busy} onClick={() => setConfirmAction('reject')}>拒绝申请</button>
               </>
             ) : (
-              <button className="primary-button" disabled={busy || !selectedRoom || selectedRoom === booking.reservedRoomId} onClick={() => setConfirmAction('assign')}>更新房间分配</button>
+              <>
+                <button className="primary-button" disabled={busy || !selectedRoom || selectedRoom === booking.reservedRoomId} onClick={() => setConfirmAction('assign')}>更新房间分配</button>
+                {booking.reservationSource === 'STAFF_DIRECT' && !existingStayId && (
+                  <button className="danger-button" disabled={busy} onClick={() => setConfirmAction('cancel')}>
+                    酒店取消预订
+                  </button>
+                )}
+              </>
             )}
           </div>
+          {confirmAction === 'cancel' && (
+            <div className="inline-confirm" role="group" aria-label="酒店取消预订确认">
+              <p>
+                确认取消这笔尚未入住的 STAFF_DIRECT 预订？后端会核对订单与 Stay 状态、释放合法库存，
+                并为可退订金建立原渠道退款义务。实际退款须由财务通过正式流程处理。
+              </p>
+              <button type="button" onClick={() => setConfirmAction(null)}>返回</button>
+              <button
+                type="button"
+                className="danger-button"
+                disabled={busy}
+                onClick={() => confirmReservationAction(
+                  () => cancelStaffDirectReservation(id),
+                  '预订已取消；如有待退订金，请到财务工作台处理。',
+                )}
+              >
+                确认酒店取消
+              </button>
+            </div>
+          )}
           {confirmAction === 'reject' && (
             <div className="inline-confirm" role="group" aria-label="拒绝预订确认">
-              <p>确认拒绝该预订？退款与订金处理将由后端现有规则执行。</p>
+              <p>确认拒绝该预订？后端将同时建立待处理的原渠道退款义务，实际退款仍需由另一名授权员工完成。</p>
               <button type="button" onClick={() => setConfirmAction(null)}>取消</button>
               <button
                 type="button"
@@ -315,6 +343,41 @@ export function ReservationDetailPage() {
             </div>
           )}
           {rooms.length === 0 && <p className="warning-banner">当前日期没有可分配房间；请勿强行确认。</p>}
+        </article>
+      )}
+
+      {booking.status === 5 && deposit && deposit.available > 0 && (
+        <article className="action-panel">
+          <div>
+            <p className="kicker">DEPOSIT RECONCILIATION</p>
+            <h3>补建历史拒绝的退款义务</h3>
+            <p>此预订已拒绝，但订金仍有可用余额。后端会重新核验原收款记录、币种及既有退款事实，不会直接标记退款成功。</p>
+          </div>
+          <button
+            type="button"
+            className="danger-button"
+            disabled={busy}
+            onClick={() => setConfirmAction('reject')}
+          >
+            核验并补建义务
+          </button>
+          {confirmAction === 'reject' && (
+            <div className="inline-confirm" role="group" aria-label="补建退款义务确认">
+              <p>确认核验历史拒绝并补建待处理退款义务？实际退款仍需走原渠道的正式流程。</p>
+              <button type="button" onClick={() => setConfirmAction(null)}>取消</button>
+              <button
+                type="button"
+                className="danger-button"
+                disabled={busy}
+                onClick={() => confirmReservationAction(
+                  () => declineReservation(id),
+                  '历史拒绝的退款义务已核验并建立。',
+                )}
+              >
+                确认执行
+              </button>
+            </div>
+          )}
         </article>
       )}
 

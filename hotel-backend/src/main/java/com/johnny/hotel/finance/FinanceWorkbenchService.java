@@ -2,7 +2,7 @@ package com.johnny.hotel.finance;
 
 import com.johnny.hotel.businessdate.HotelTimeContextService;
 import com.johnny.hotel.exception.BusinessException;
-import com.johnny.hotel.enums.BookingStatus;
+import com.johnny.hotel.reservation.ReservationRefundAuthority;
 import com.johnny.hotel.finance.FinanceWorkbenchModels.*;
 import com.johnny.hotel.pagination.PageResult;
 import com.johnny.hotel.pagination.PaginationSupport;
@@ -99,8 +99,8 @@ public class FinanceWorkbenchService {
             return blocked("Original funding is unknown or spans multiple receipts");
         }
         var booking = bookings.selectById(row.bookingId());
-        if (booking == null || booking.getStatus() != BookingStatus.CANCELLED.getCode()
-                || cancellations.cancellation(row.bookingId()) == null) {
+        if (!ReservationRefundAuthority.hasRecordedExit(
+                booking, cancellations.cancellation(row.bookingId()))) {
             return blocked("Reservation cancellation fact is missing");
         }
         var receipt = receipts.get(0);
@@ -112,7 +112,7 @@ public class FinanceWorkbenchService {
                 return blocked("Original customer wallet cannot be identified");
             }
             var wallet = wallets.byUser(booking.getUserId());
-            var debit = wallets.bySource("DEPOSIT_PAYMENT", receipt.getId());
+            var debit = wallets.sourceEvidence("DEPOSIT_PAYMENT", receipt.getId());
             if (wallet == null || wallet.getStatus() != 1
                     || !wallet.getCurrency().equals(row.currency())
                     || debit == null || !debit.getWalletId().equals(wallet.getId())

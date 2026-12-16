@@ -26,7 +26,7 @@ export function DepositSettlementDetailPage() {
       setLoading(true)
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '钱包退款失败；Settlement 保持待处理')
+      setError(cause instanceof Error ? cause.message : '退款失败；Settlement 保持待处理')
     } finally {
       setBusy(false)
     }
@@ -90,7 +90,9 @@ export function DepositSettlementDetailPage() {
         {row.sourceChannels === 'WALLET' ? '退回原客户钱包' : '登记实际现金退款'}
       </button>
       {confirming && <div className="finance-confirm">
-        <p className="warning-banner">确认后会产生真实钱包 Credit 和不可删除的财务记录。历史来源证据不足时后端会拒绝。</p>
+        <p className="warning-banner">{row.sourceChannels === 'WALLET'
+          ? '确认后会向原客户钱包入账，并产生不可删除的财务记录。'
+          : '请先确认已实际交付现金。确认后会记录 Cashier 现金支出和不可删除的财务流水。'}</p>
         <div className="actions"><button type="button" onClick={() => setConfirming(false)}>取消</button>
           <button type="button" className="primary-button" disabled={busy} onClick={() => void refund()}>
             {busy ? '处理中…' : '确认实际退款'}

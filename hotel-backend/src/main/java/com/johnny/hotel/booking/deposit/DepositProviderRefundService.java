@@ -4,8 +4,8 @@ import com.johnny.hotel.businessdate.BusinessDateService;
 import com.johnny.hotel.exception.BusinessException;
 import com.johnny.hotel.guest.GuestAccess;
 import com.johnny.hotel.mapper.BookingMapper;
-import com.johnny.hotel.enums.BookingStatus;
 import com.johnny.hotel.reservation.ReservationLifecycleMapper;
+import com.johnny.hotel.reservation.ReservationRefundAuthority;
 import com.johnny.hotel.payment.HotelTransactionRecord;
 import com.johnny.hotel.payment.PaymentCoreMapper;
 import com.johnny.hotel.payment.RawPaymentWebhook;
@@ -38,8 +38,8 @@ public class DepositProviderRefundService {
         authorize(actor);
         var booking = bookings.selectByIdForUpdate(bookingId);
         require(booking != null, "Booking not found");
-        require(booking.getStatus() == BookingStatus.CANCELLED.getCode()
-                && lifecycle.cancellation(bookingId) != null,
+        require(ReservationRefundAuthority.hasRecordedExit(
+                        booking, lifecycle.cancellation(bookingId)),
                 "Refund requires a recorded reservation cancellation");
         var account = deposits.byBooking(bookingId);
         require(account != null, "Deposit account not found");

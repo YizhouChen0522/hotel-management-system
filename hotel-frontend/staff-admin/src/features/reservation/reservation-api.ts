@@ -60,6 +60,9 @@ export const approveReservation = (id: number, roomId: number) =>
 export const declineReservation = (id: number) =>
   apiFetch<Reservation>(`${root}/${id}/reject`, { method: 'POST' })
 
+export const cancelStaffDirectReservation = (id: number) =>
+  apiFetch<Reservation>(`${root}/${id}/cancel`, { method: 'POST' })
+
 export const assignRoom = (id: number, roomId: number, reason: string) =>
   apiFetch<Reservation>(`${root}/${id}/assigned-room`, {
     method: 'PUT',

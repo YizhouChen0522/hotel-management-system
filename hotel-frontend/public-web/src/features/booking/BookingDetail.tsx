@@ -22,10 +22,22 @@ export function BookingDetail({ id }: { id: number }) {
     bookingApi.booking(session.token, id).then(async (value) => {
       if (!active) return;
       setBooking(value);
-      try { const balance = await bookingApi.deposit(session.token, id); if (active) setDeposit(balance); }
-      catch { if (active) setDeposit(null); }
-      try { const bill = await accountApi.folioByBooking(session.token, id); if (active) setFolio(bill); }
-      catch { if (active) setFolio(null); }
+      try {
+        const balance = await bookingApi.deposit(session.token, id);
+        if (active) setDeposit(balance);
+      } catch {
+        if (active) setDeposit(null);
+      }
+      if (value.status === 1) {
+        try {
+          const bill = await accountApi.folioByBooking(session.token, id);
+          if (active) setFolio(bill);
+        } catch {
+          if (active) setFolio(null);
+        }
+      } else if (active) {
+        setFolio(null);
+      }
     }).catch((reason: unknown) => {
       if (!active) return;
       if (reason instanceof ClientApiError && reason.status === 401) logout();
