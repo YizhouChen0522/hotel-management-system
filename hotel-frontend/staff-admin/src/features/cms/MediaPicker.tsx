@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listMedia, uploadMedia } from './cms-api'
 import { resolveApiUrl } from '../../lib/api/client'
+import { readSession } from '../../lib/auth/session'
 import type { CmsMedia, MediaType } from '../../types/cms'
 
 type Props = {
@@ -78,7 +79,7 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
             onClick={() => toggle(item.id)}
           >
             {item.assetType === 'IMAGE' ? (
-              <img src={resolveApiUrl(item.publicUrl)} alt={item.originalFilename} />
+              <CmsMediaThumbnail media={item} />
             ) : (
               <span>{item.assetType}</span>
             )}
@@ -102,4 +103,67 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
       {error && <p className="error">{error}</p>}
     </div>
   )
+}
+
+export function CmsMediaThumbnail({ media }: { media: CmsMedia }) {
+  const [source, setSource] = useState('')
+  useEffect(() => {
+    if (media.status !== 'ACTIVE') return
+    let active = true
+    let objectUrl = ''
+    const token = readSession()?.token
+    fetch(resolveApiUrl(`/api/admin/cms/builder/media/${media.id}/preview`), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }).then((response) => {
+      if (!response.ok) throw new Error('Thumbnail unavailable')
+      return response.blob()
+    }).then((blob) => {
+      objectUrl = URL.createObjectURL(blob)
+      if (active) setSource(objectUrl)
+      else URL.revokeObjectURL(objectUrl)
+    }).catch(() => { if (active) setSource('') })
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [media.id, media.status])
+  if (media.status !== 'ACTIVE') return <span>已归档素材</span>
+  return source ? <img src={source} alt={media.originalFilename} /> : <span>图片加载中</span>
+}
+
+export function CmsMediaVideo({ media }: { media: CmsMedia }) {
+  const [source, setSource] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => () => {
+    if (source) URL.revokeObjectURL(source)
+  }, [source])
+
+  async function loadPreview() {
+    if (loading || source) return
+    setLoading(true)
+    setError('')
+    try {
+      const token = readSession()?.token
+      const response = await fetch(resolveApiUrl(`/api/admin/cms/builder/media/${media.id}/preview`), {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (!response.ok) throw new Error('视频预览不可用')
+      setSource(URL.createObjectURL(await response.blob()))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '视频预览不可用')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (media.status !== 'ACTIVE') return <div className="media-placeholder">已归档素材</div>
+  return <div>
+    {source ? <video className="media-preview" src={source} controls preload="metadata" />
+      : <button type="button" onClick={() => void loadPreview()} disabled={loading}>
+        {loading ? '正在加载视频…' : '播放预览'}
+      </button>}
+    {error && <p className="error">{error}</p>}
+  </div>
 }

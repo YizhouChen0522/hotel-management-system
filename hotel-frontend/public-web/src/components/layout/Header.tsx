@@ -8,7 +8,7 @@ import { AuthGate } from "@/components/auth/AuthGate";
 
 function href(i: PublicNavigation) {
     if (i.targetType === 'EXTERNAL_URL') return i.targetValue || '#';
-    if (i.targetType === 'INTERNAL_PAGE') return i.targetValue ? `/${i.targetValue}` : '/';
+    if (i.targetType === 'INTERNAL_PAGE') return i.targetValue === 'home' ? '/' : i.targetValue ? `/dynamic/${i.targetValue}` : '/';
     return i.targetType === 'BOOKING' ? '/booking' : '/account';
 }
 
@@ -51,6 +51,7 @@ export function Header({
                     <Link className="nav-link" href="/hotel">酒店</Link>
                     <Link className="nav-link" href="/activities">活动</Link>
                     <Link className="nav-link" href="/promotions">促销</Link>
+                    <Link className="nav-link" href="/dynamic">动态</Link>
 
                     {navigation.map(i =>
                         i.targetType === 'BOOKING' || i.targetType === 'CUSTOMER_ACCOUNT' ? (

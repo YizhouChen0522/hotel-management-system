@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 import { useEffect, useState, type FormEvent } from 'react'
 import { archiveMedia, listMedia, uploadMedia } from '../features/cms/cms-api'
-import { ApiError, resolveApiUrl } from '../lib/api/client'
+import { CmsMediaThumbnail, CmsMediaVideo } from '../features/cms/MediaPicker'
+import { ApiError } from '../lib/api/client'
 import type { CmsMedia, MediaType } from '../types/cms'
 
 const formatSize = (bytes: number) => {
@@ -118,18 +119,9 @@ export function CmsMediaPage() {
           {items.map((media) => (
             <article className="panel" key={media.id}>
               {media.assetType === 'IMAGE' ? (
-                <img
-                  className="media-preview"
-                  src={resolveApiUrl(media.publicUrl)}
-                  alt={media.originalFilename}
-                />
+                <CmsMediaThumbnail media={media} />
               ) : media.assetType === 'VIDEO' ? (
-                <video
-                  className="media-preview"
-                  src={resolveApiUrl(media.publicUrl)}
-                  controls
-                  preload="metadata"
-                />
+                <CmsMediaVideo media={media} />
               ) : (
                 <div className="media-placeholder">3D MODEL</div>
               )}

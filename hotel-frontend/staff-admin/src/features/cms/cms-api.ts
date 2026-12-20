@@ -1,5 +1,6 @@
 import { apiFetch } from '../../lib/api/client'
 import type { CmsPageSummary, CmsPageView, CmsSection, PageCreateRequest, PageEditRequest, PageResult, SectionWriteRequest } from '../../types/cms'
+import type { BuilderCreate, BuilderCreateDraft, BuilderPage, BuilderSave, BuilderSummary, BuilderVersion } from '../../types/cms-builder'
 
 const root = '/api/admin/cms/pages'
 export function listPages(options: { locale?: string; query?: string; page: number; pageSize: number }) {
@@ -17,6 +18,20 @@ export const createSection = (pageId: number, request: SectionWriteRequest) => a
 export const editSection = (pageId: number, sectionId: number, request: SectionWriteRequest) => apiFetch<CmsSection>(`${root}/${pageId}/sections/${sectionId}`, { method: 'PUT', body: JSON.stringify(request) })
 export const deleteSection = (pageId: number, sectionId: number) => apiFetch<void>(`${root}/${pageId}/sections/${sectionId}`, { method: 'DELETE' })
 export const reorderSections = (pageId: number, sectionIds: number[]) => apiFetch<CmsPageView>(`${root}/${pageId}/sections/reorder`, { method: 'POST', body: JSON.stringify({ sectionIds }) })
+
+const builder = '/api/admin/cms/builder'
+export function listBuilderPages(query: string, page: number) {
+  const params = new URLSearchParams({ page: String(page), pageSize: '20' })
+  if (query.trim()) params.set('query', query.trim())
+  return apiFetch<PageResult<BuilderSummary>>(`${builder}/pages?${params}`)
+}
+export const createBuilderPage = (request: BuilderCreate) => apiFetch<BuilderPage>(`${builder}/pages`, { method: 'POST', body: JSON.stringify(request) })
+export const createBuilderDraft = (request: BuilderCreateDraft) => apiFetch<BuilderPage>(`${builder}/pages/draft`, { method: 'POST', body: JSON.stringify(request) })
+export const getBuilderPage = (id: number) => apiFetch<BuilderPage>(`${builder}/pages/${id}`)
+export const saveBuilderPage = (id: number, request: BuilderSave) => apiFetch<BuilderPage>(`${builder}/pages/${id}/draft`, { method: 'PUT', body: JSON.stringify(request) })
+export const publishBuilderPage = (id: number, expectedVersion: number) => apiFetch<BuilderPage>(`${builder}/pages/${id}/publish`, { method: 'POST', body: JSON.stringify({ expectedVersion }) })
+export const unpublishBuilderPage = (id: number) => apiFetch<void>(`${builder}/pages/${id}/unpublish`, { method: 'POST' })
+export const listBuilderVersions = (id: number) => apiFetch<BuilderVersion[]>(`${builder}/pages/${id}/versions`)
 
 export function listMedia(page: number, pageSize: number) { return apiFetch<import('../../types/cms').PageResult<import('../../types/cms').CmsMedia>>(`/api/admin/cms/media?page=${page}&pageSize=${pageSize}`) }
 export function uploadMedia(type: import('../../types/cms').MediaType, file: File) { const body = new FormData(); body.append('file', file); return apiFetch<import('../../types/cms').CmsMedia>(`/api/admin/cms/media?type=${type}`, { method: 'POST', body }) }

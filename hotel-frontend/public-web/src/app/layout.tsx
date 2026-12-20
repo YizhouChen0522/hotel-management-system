@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import "./globals.css";
+import "./dynamic.css";
 
 export const metadata: Metadata = {
   title: {

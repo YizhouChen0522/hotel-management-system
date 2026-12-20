@@ -1,11 +1,9 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { AuthGuard, GuestGuard, RoleGuard } from '../features/auth/AuthGuard'
 import { StaffLayout } from '../layouts/StaffLayout'
-import { CmsPage } from '../pages/CmsPage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { LoginPage } from '../pages/LoginPage'
 import { CmsPagesPage } from '../pages/CmsPagesPage'
-import { CmsPageDetailPage } from '../pages/CmsPageDetailPage'
 import { CmsMediaPage } from '../pages/CmsMediaPage'
 import { CmsPromotionsPage } from '../pages/CmsPromotionsPage'
 import { CmsNavigationPage } from '../pages/CmsNavigationPage'
@@ -40,6 +38,7 @@ import { LeavePage } from '../pages/LeavePage'
 import { PayrollPage } from '../pages/PayrollPage'
 import { PayrollDetailPage } from '../pages/PayrollDetailPage'
 import { PayslipDetailPage } from '../pages/PayslipDetailPage'
+import { CmsBuilderRoute } from './CmsBuilderRoute'
 
 export const router = createBrowserRouter([
   {
@@ -121,9 +120,10 @@ export const router = createBrowserRouter([
         {
           element: <RoleGuard allowed={['MANAGER', 'OWNER', 'SUPER_ADMIN']} />,
           children: [
-            { path: '/cms', element: <CmsPage /> },
+            { path: '/cms', element: <CmsPagesPage /> },
+            { path: '/cms/addnew', element: <CmsBuilderRoute /> },
             { path: '/cms/pages', element: <CmsPagesPage /> },
-            { path: '/cms/pages/:id', element: <CmsPageDetailPage /> },
+            { path: '/cms/pages/:id', element: <CmsBuilderRoute /> },
             { path: '/cms/media', element: <CmsMediaPage /> },
             { path: '/cms/promotions', element: <CmsPromotionsPage /> },
             { path: '/cms/navigation', element: <CmsNavigationPage /> },

@@ -2,7 +2,18 @@ package com.johnny.hotel.cms;
 import lombok.*;import java.math.BigDecimal;import java.time.*;import java.util.*;
 public final class CmsModels {private CmsModels(){}
  @Data@Builder@NoArgsConstructor@AllArgsConstructor public static class Page{Long id;String slug,locale;Long createdBy;LocalDateTime createTime,updateTime;}
- @Data@Builder@NoArgsConstructor@AllArgsConstructor public static class PageVersion{Long id,pageId;Integer versionNo;String status,title,seoTitle,seoDescription;Long socialPreviewMediaId,createdBy,updatedBy;LocalDateTime publishedAt,createTime,updateTime;}
+ @Data
+ @Builder
+ @NoArgsConstructor
+ @AllArgsConstructor
+ public static class PageVersion {
+  Long id, pageId;
+  Integer versionNo;
+  String status, title, seoTitle, seoDescription, themeKey;
+  Boolean builderEnabled;
+  Long socialPreviewMediaId, createdBy, updatedBy;
+  LocalDateTime publishedAt, visibleFrom, visibleUntil, createTime, updateTime;
+ }
  @Data@Builder@NoArgsConstructor@AllArgsConstructor public static class Section{Long id,pageVersionId;String sectionKey,sectionType,payload,visibility,status;Integer sortOrder,version;LocalDateTime createTime,updateTime;}
  @Data@Builder@NoArgsConstructor@AllArgsConstructor public static class PageView{Long id;String slug,locale,status,title,seoTitle,seoDescription;Long socialPreviewMediaId;Integer version;LocalDateTime publishedAt;List<Section> sections;}
  @Data@Builder@NoArgsConstructor@AllArgsConstructor public static class Navigation{Long id;String label,locale,targetType,targetValue,openMode,status;Integer sortOrder;Boolean visible;Long createdBy,updatedBy;LocalDateTime createTime,updateTime;}

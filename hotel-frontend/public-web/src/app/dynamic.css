@@ -1,0 +1,29 @@
+.dynamic-index { min-height: 70vh; padding: 160px clamp(20px, 7vw, 110px) 80px; }
+.dynamic-index h1 { font-size: clamp(2.5rem, 6vw, 5rem); }
+.dynamic-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 20px; }
+.dynamic-card { background: white; padding: 32px; min-width: 0; }
+.dynamic-card h2 { font-size: 1.8rem; }
+.dynamic-page { min-height: 70vh; padding: 150px clamp(20px, 8vw, 120px) 90px; overflow-wrap: anywhere; }
+.dynamic-page h1 { font-size: clamp(2.6rem, 6vw, 5.5rem); margin-bottom: 50px; }
+.dynamic-page.theme-business { background: #f2f3f5; color: #202a37; }
+.dynamic-page.theme-spring { background: #e9f3e4; color: #204e31; }
+.dynamic-page.theme-new_year { background: #a31b24; color: #fff8e7; }
+.dynamic-block { max-width: 100%; margin: 0 auto 28px; }
+.dynamic-block.font-serif { font-family: Georgia, 'Times New Roman', serif; }
+.dynamic-block.size-small { font-size: .875rem; }
+.dynamic-block.size-normal { font-size: 1rem; }
+.dynamic-block.size-large { font-size: 1.5rem; }
+.dynamic-block.size-hero { font-size: clamp(2rem, 5vw, 3.5rem); }
+.dynamic-block.color-muted { opacity: .75; }
+.dynamic-block.color-accent { color: #ba642e; }
+.dynamic-block.align-center { text-align: center; }
+.dynamic-block.align-right { text-align: right; }
+.dynamic-text { white-space: pre-wrap; margin: 0; }
+.dynamic-image-button { display: block; padding: 0; border: 0; background: transparent; cursor: zoom-in; max-width: 100%; margin: 0 auto; }
+.dynamic-image-button img, .dynamic-video { display: block; max-width: 100%; max-height: 80vh; height: auto; border-radius: 10px; }
+.dynamic-video { margin: 0 auto; }
+.dynamic-caption { font-size: .875rem; margin-top: .75rem; }
+.dynamic-lightbox { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(0,0,0,.9); cursor: zoom-out; padding: 36px; }
+.dynamic-lightbox img { max-width: 95vw; max-height: 90vh; object-fit: contain; }
+.dynamic-lightbox button { position: absolute; right: 18px; top: 18px; font-size: 2rem; border: 0; background: transparent; color: white; cursor: pointer; }
+@media (max-width: 500px) { .dynamic-page { padding-top: 130px; } .dynamic-lightbox { padding: 16px; } }
