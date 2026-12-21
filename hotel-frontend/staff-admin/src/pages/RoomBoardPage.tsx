@@ -2,20 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../lib/api/client'
 import { getRoomBoard } from '../features/front-desk/front-desk-api'
+import { roomStatusLabel, roomStatuses } from '../features/front-desk/room-status'
 import type { RoomBoard, RoomBoardItem } from '../types/front-desk'
-
-const statuses = [
-  { value: '', label: '全部' },
-  { value: '1', label: 'AVAILABLE' },
-  { value: '2', label: 'BOOKED' },
-  { value: '4', label: 'OCCUPIED' },
-  { value: '3', label: 'MAINTENANCE' },
-  { value: '0', label: 'DISABLED' },
-] as const
-
-function statusLabel(value: number) {
-  return statuses.find((status) => status.value === String(value))?.label || `未知状态 ${value}`
-}
 
 function turnoverLabel(room: RoomBoardItem) {
   if (room.turnoverId == null) return '无当前周转任务'
@@ -32,7 +20,7 @@ function RoomCard({ room }: { room: RoomBoardItem }) {
     <article className="room-board-card">
       <div className="room-board-heading">
         <div><small>{room.roomTypeName} · {room.floor} 层</small><h3>{room.roomNumber}</h3></div>
-        <span className={`room-status room-${room.roomStatus}`}>{statusLabel(room.roomStatus)}</span>
+        <span className={`room-status room-${room.roomStatus}`}>{roomStatusLabel(room.roomStatus)}</span>
       </div>
       <div className="room-board-facts">
         {room.roomStatus === 4 && room.stayId != null && <>
@@ -100,7 +88,10 @@ export function RoomBoardPage() {
     <section>
       <div className="page-heading">
         <div><p className="kicker">FRONT DESK · ROOMS</p><h2>Room Board</h2><p>房态来自酒店后端；状态变更仍通过正式业务流程。</p></div>
-        <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>刷新</button>
+        <div className="actions">
+          <Link to="/rooms/timeline">查看房间时间轴</Link>
+          <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>刷新</button>
+        </div>
       </div>
       {loading && !board && <p className="notice">正在读取房态…</p>}
       {loading && board && <p className="notice">正在刷新，当前显示上次读取的房态…</p>}
@@ -112,7 +103,7 @@ export function RoomBoardPage() {
         )}
         <div className="room-board-filters">
           <div className="room-status-filters" aria-label="房态筛选">
-            {statuses.map((option) => (
+            {roomStatuses.map((option) => (
               <button key={option.value} type="button" className={status === option.value ? 'selected' : ''}
                 onClick={() => setParams(option.value ? { status: option.value } : {})}>
                 {option.label}

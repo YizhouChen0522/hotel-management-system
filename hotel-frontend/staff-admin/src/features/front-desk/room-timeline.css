@@ -1,0 +1,37 @@
+.timeline-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.timeline-filters label { min-width: 150px; flex: 1 1 170px; }
+.timeline-filters button { flex: 0 0 auto; }
+.timeline-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 16px 0; }
+.timeline-legend span { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
+.timeline-swatch { width: 12px; height: 12px; border-radius: 3px; }
+.timeline-explanation { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.timeline-summary { margin: 18px 0 10px; }
+.timeline-scroll { max-width: 100%; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.timeline-grid { width: max-content; min-width: 100%; display: grid; grid-template-columns: 170px repeat(var(--timeline-days), minmax(132px, 1fr)); }
+.timeline-room-head, .timeline-date-head { padding: 12px; border-bottom: 1px solid var(--line); background: #eaf0eb; font-size: 13px; }
+.timeline-room-head { position: sticky; left: 0; z-index: 3; }
+.timeline-date-head { text-align: center; border-left: 1px solid var(--line); }
+.timeline-date-head small { font-size: 11px; }
+.timeline-row { display: contents; }
+.timeline-room-label { position: sticky; left: 0; z-index: 2; padding: 11px; border-bottom: 1px solid var(--line); background: white; }
+.timeline-room-label a { display: block; font-weight: 750; color: var(--forest); }
+.timeline-room-label small { margin-top: 4px; font-size: 11px; }
+.timeline-day { display: grid; align-content: start; gap: 5px; min-height: 72px; padding: 6px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.timeline-event { display: block; border-radius: 5px; padding: 4px 6px; font-size: 11px; line-height: 1.35; color: #1c2b25; text-decoration: none; overflow-wrap: anywhere; }
+a.timeline-event:hover { text-decoration: underline; }
+.timeline-stay { background: #cde8da; border: 1px solid #77b391; }
+.timeline-booking { background: #dce8fb; border: 1px solid #91b3e3; }
+.timeline-work_order { background: #fce2c5; border: 1px solid #e3ad70; }
+.timeline-unavailable { background: #eee1e1; border: 1px solid #bca3a3; }
+.timeline-no-record { color: #8a978f; font-size: 11px; }
+@media (max-width: 600px) {
+  .timeline-grid { grid-template-columns: 112px repeat(var(--timeline-days), minmax(120px, 1fr)); }
+  .timeline-room-label { padding: 8px; }
+  .timeline-filters button { width: 100%; }
+}

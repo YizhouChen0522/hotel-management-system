@@ -1,6 +1,8 @@
 package com.johnny.hotel.wallet;
 
 import com.johnny.hotel.frontdesk.FrontDeskReadService;
+import com.johnny.hotel.frontdesk.RoomTimelineService;
+import com.johnny.hotel.dto.ApproveBookingRequest;
 import com.johnny.hotel.stay.StayAdjustmentRequest;
 import com.johnny.hotel.stay.StayAdjustmentService;
 import com.johnny.hotel.stay.StayAdjustmentType;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class FrontDeskReadDevelopmentTest extends FinancialDevelopmentFixture {
     @Autowired FrontDeskReadService frontDesk;
+    @Autowired RoomTimelineService timeline;
     @Autowired StayAdjustmentService adjustments;
     @Autowired RoomWorkOrderService workOrders;
 
@@ -94,5 +97,51 @@ class FrontDeskReadDevelopmentTest extends FinancialDevelopmentFixture {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/staff/rooms/board").with(authentication(auth("STAFF"))))
                 .andExpect(status().isOk());
+        mvc.perform(get("/api/staff/rooms/timeline").with(authentication(auth("STAFF"))))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/staff/rooms/timeline").with(authentication(auth("HR_ADMIN"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/staff/rooms/timeline").with(authentication(auth("CUSTOMER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void timelineSeparatesApprovedBookingStayAndMaintenance() {
+        long pending = createBooking("CUSTOMER");
+        as("MANAGER");
+        var approval = new ApproveBookingRequest();
+        approval.setAssignedRoomId(room1);
+        bookings.approveBooking(pending, approval, uid("MANAGER"));
+        long arrived = stay("OTHER_CUSTOMER");
+        workOrders.report(WorkOrderRequests.Report.builder()
+                .roomId(room4)
+                .requestKey(run + "timeline-maintenance")
+                .damageType("Timeline fixture repair")
+                .description("Timeline fixture blocker")
+                .severity(WorkOrderSeverity.MEDIUM)
+                .blocksRoomRelease(true)
+                .build());
+
+        var result = timeline.read(uid("MANAGER"), null, null, run + "_", null, 1);
+        assertEquals(arrival, result.startDate());
+        assertEquals(14, result.days());
+        var reserved = result.rooms().stream().filter(room -> room.roomId() == room1).findFirst().orElseThrow();
+        assertTrue(reserved.dates().get(0).events().stream().anyMatch(event ->
+                "BOOKING".equals(event.type()) && event.bookingId() == pending));
+        var occupied = result.rooms().stream().filter(room -> room.roomId() == room2).findFirst().orElseThrow();
+        assertTrue(occupied.dates().get(0).events().stream().anyMatch(event ->
+                "STAY".equals(event.type()) && event.stayId() == sid(arrived)));
+        assertTrue(occupied.dates().get(0).events().stream().noneMatch(event ->
+                "BOOKING".equals(event.type()) && event.bookingId() == arrived));
+        var maintenance = result.rooms().stream().filter(room -> room.roomId() == room4).findFirst().orElseThrow();
+        assertTrue(maintenance.dates().get(0).events().stream().anyMatch(event ->
+                "WORK_ORDER".equals(event.type())));
+        assertTrue(maintenance.dates().get(0).events().stream().anyMatch(event ->
+                "UNAVAILABLE".equals(event.type())));
+
+        var crossingMonth = timeline.read(uid("MANAGER"), arrival.withDayOfMonth(1).minusDays(1),
+                7, run + "_", null, 1);
+        assertEquals(7, crossingMonth.rooms().get(0).dates().size());
+        assertEquals(arrival.withDayOfMonth(1), crossingMonth.rooms().get(0).dates().get(1).date());
     }
 }
