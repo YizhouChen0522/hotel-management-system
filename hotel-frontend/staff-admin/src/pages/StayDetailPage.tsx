@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError } from '../lib/api/client'
+import { ApiError, apiFetch } from '../lib/api/client'
 import { useAuth } from '../features/auth/auth-context'
 import { dateTime, money } from '../features/reservation/format'
 import {
@@ -47,6 +47,7 @@ export function StayDetailPage() {
   const [turnovers, setTurnovers] = useState<TurnoverTask[]>([])
   const [adjustments, setAdjustments] = useState<StayAdjustment[]>([])
   const [eligibility, setEligibility] = useState<StayActionEligibility | null>(null)
+  const [hotelDate, setHotelDate] = useState<string | null>(null)
   const [refunds, setRefunds] = useState<FolioRefund[]>([])
   const [refundReason, setRefundReason] = useState('')
   const [roomChangeOptions, setRoomChangeOptions] = useState<RoomChangeOptions | null>(null)
@@ -72,11 +73,12 @@ export function StayDetailPage() {
         getStayFolio(id),
         listStayAdjustments(id),
       ])
-      const [eligibilityResult, refundResult] = await Promise.all([
+      const [eligibilityResult, refundResult, timeResult] = await Promise.all([
         current.status === 1 ? getStayActionEligibility(id) : Promise.resolve(null),
         bookingResult.userId == null || bookingResult.reservationSource === 'WALK_IN'
           ? Promise.resolve([])
           : listFolioRefunds(folioResult.id),
+        apiFetch<{ hotelDate: string }>('/api/admin/time-context'),
       ])
       const optionResult = current.status === 1 ? await getRoomChangeOptions(id) : null
       const roomPairs = await Promise.all(assignmentResult.map(async (assignment) => [
@@ -94,6 +96,7 @@ export function StayDetailPage() {
       setFolio(folioResult)
       setAdjustments(adjustmentResult)
       setEligibility(eligibilityResult)
+      setHotelDate(timeResult.hotelDate)
       setRefunds(refundResult)
       setRoomChangeOptions(optionResult)
       setTurnovers(turnoverPages.flatMap((page) => page.items).filter((task) => task.stayId === id))
@@ -116,6 +119,9 @@ export function StayDetailPage() {
   const currentRoom = currentAssignment ? rooms[currentAssignment.roomId] : null
   const balance = Number(folio?.balanceAmount ?? 0)
   const effectiveEnd = eligibility?.effectiveCheckOutDate ?? booking?.checkOutDate ?? ''
+  const checkoutDateGuidance = hotelDate && effectiveEnd && hotelDate !== effectiveEnd
+    ? `酒店今日为 ${hotelDate}，有效离店日为 ${effectiveEnd}。通常需要先办理入住调整；若已按晚间续住规则加收房费，最终仍由后端判定。`
+    : null
   const canEarlyCheckout = eligibility?.canEarlyCheckout ?? false
   const canLateCheckout = eligibility?.canLateCheckout ?? false
   const pendingRefund = refunds.find((refund) => refund.status === 'PENDING')
@@ -277,14 +283,14 @@ export function StayDetailPage() {
               {eligibility?.extensionReason && <p className="warning-banner">{eligibility.extensionReason}</p>}
               <label>
                 新离店日
-                <input type="date" min={nextDate(effectiveEnd)} max={eligibility?.recoveryExtensionEnd ?? undefined} value={newEnd} onChange={(event) => setNewEnd(event.target.value)} />
+                <input type="date" min={nextDate(effectiveEnd)} max={nextDate(effectiveEnd)} value={newEnd} onChange={(event) => setNewEnd(event.target.value)} />
               </label>
               <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder="记录住客延住原因" />
-              <p className="workflow-note">后端会实时检查当前房间未来冲突，并按锁定价格把新增夜晚写入 Folio；此处不计算价格。</p>
+              <p className="workflow-note">确认住客已提出并同意本次仅增加一晚。后端会检查房间冲突，按此次确认时的报价锁定这一晚，并写入 Folio；原 Booking 合同价格不变。</p>
               <ActionConfirm
                 label="确认延住"
-                message="确认提交延住？库存、锁定房价和 Folio charge 将由后端原子处理。"
-                disabled={busy || !eligibility?.canExtend || !newEnd || !adjustmentReason.trim()}
+                message="已与住客确认新增这一晚的房价和离店日？提交后由后端原子记录调整、锁定价格及 Folio 房费。"
+                disabled={busy || !eligibility?.canExtend || newEnd !== nextDate(effectiveEnd) || !adjustmentReason.trim()}
                 onConfirm={() => void adjustStay('EXTENSION')}
               />
             </div>
@@ -485,7 +491,8 @@ export function StayDetailPage() {
 
       {stay.status === 1 && balance === 0 && (
         <article className="action-panel">
-          <div><p className="kicker">READY FOR DEPARTURE</p><h3>办理退房</h3><p>后端将再次核验账务完整性。成功后房间进入 MAINTENANCE，并创建 Turnover；不会自动变为 AVAILABLE。</p></div>
+          <div><p className="kicker">DEPARTURE</p><h3>办理退房</h3><p>后端将再次核验日期、房间和账务。成功后房间进入 MAINTENANCE，并创建 Turnover；不会自动变为 AVAILABLE。</p></div>
+          {checkoutDateGuidance && <p className="warning-banner">请先核对离店日期：{checkoutDateGuidance}</p>}
           <div className="actions">
             <ActionConfirm
               label="确认退房"

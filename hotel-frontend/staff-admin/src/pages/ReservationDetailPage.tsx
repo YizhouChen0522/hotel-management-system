@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ApiError } from '../lib/api/client'
+import { ApiError, apiFetch } from '../lib/api/client'
 import {
   addBookingGuest,
   approveReservation,
@@ -47,6 +47,10 @@ export function ReservationDetailPage() {
   const [rooms, setRooms] = useState<Room[]>([])
   const [assignedRoom, setAssignedRoom] = useState<AssignedRoom | null>(null)
   const [existingStayId, setExistingStayId] = useState<number | null>(null)
+  const [hotelDate, setHotelDate] = useState<string | null>(null)
+  const [guestReadError, setGuestReadError] = useState(false)
+  const [roomReadError, setRoomReadError] = useState(false)
+  const [stayReadError, setStayReadError] = useState(false)
   const [roomId, setRoomId] = useState('')
   const [reason, setReason] = useState('Front desk reassignment')
   const [loading, setLoading] = useState(true)
@@ -60,21 +64,26 @@ export function ReservationDetailPage() {
     setError('')
     try {
       const current = await getReservation(id)
-      const [guestResult, depositResult, paymentResult, refundResult, priceResult, roomResult] = await Promise.allSettled([
+      const hasReservationDeposit = current.reservationSource !== 'WALK_IN'
+      const [guestResult, depositResult, paymentResult, refundResult, priceResult, roomResult, timeResult] = await Promise.allSettled([
         getBookingGuests(id),
-        getDeposit(id),
-        getDepositPayments(id),
-        getDepositRefunds(id),
+        hasReservationDeposit ? getDeposit(id) : Promise.resolve(null),
+        hasReservationDeposit ? getDepositPayments(id) : Promise.resolve(null),
+        hasReservationDeposit ? getDepositRefunds(id) : Promise.resolve(null),
         getPriceSnapshot(id),
         getEligibleRooms(id),
+        apiFetch<{ hotelDate: string }>('/api/admin/time-context'),
       ])
       setBooking(current)
       setGuests(guestResult.status === 'fulfilled' ? guestResult.value : [])
+      setGuestReadError(guestResult.status === 'rejected')
       setDeposit(depositResult.status === 'fulfilled' ? depositResult.value : null)
-      setPayments(paymentResult.status === 'fulfilled' ? paymentResult.value.items : [])
-      setRefunds(refundResult.status === 'fulfilled' ? refundResult.value.items : [])
+      setPayments(paymentResult.status === 'fulfilled' ? paymentResult.value?.items ?? [] : [])
+      setRefunds(refundResult.status === 'fulfilled' ? refundResult.value?.items ?? [] : [])
       setPrice(priceResult.status === 'fulfilled' ? priceResult.value : null)
       setRooms(roomResult.status === 'fulfilled' ? roomResult.value : [])
+      setRoomReadError(roomResult.status === 'rejected')
+      setHotelDate(timeResult.status === 'fulfilled' ? timeResult.value.hotelDate : null)
       setRoomId(current.reservedRoomId ? String(current.reservedRoomId) : '')
       const [assignedRoomResult, stayResult] = await Promise.allSettled([
         current.reservedRoomId ? getRoom(current.reservedRoomId) : Promise.resolve(null),
@@ -82,6 +91,7 @@ export function ReservationDetailPage() {
       ])
       setAssignedRoom(assignedRoomResult.status === 'fulfilled' ? assignedRoomResult.value : null)
       setExistingStayId(stayResult.status === 'fulfilled' ? stayResult.value.items[0]?.id ?? null : null)
+      setStayReadError(stayResult.status === 'rejected')
     } catch (cause) {
       setError(message(cause))
     } finally {
@@ -166,12 +176,22 @@ export function ReservationDetailPage() {
   const selectedRoom = Number(roomId)
   const assignedOptionMissing = booking.reservedRoomId != null && !rooms.some((room) => room.id === booking.reservedRoomId)
   const primaryGuest = guests.find((entry) => entry.role === 'PRIMARY')?.guest
-  const checkInReady = primaryGuest != null
-    && Boolean(primaryGuest.firstName && primaryGuest.lastName && primaryGuest.nationality
-      && primaryGuest.documentType && primaryGuest.documentNumber)
-    && guests.length <= booking.guestCount
-    && assignedRoom != null
-    && [1, 2].includes(assignedRoom.status)
+  const approvalBlocker = roomReadError
+    ? '可分配房间读取失败，请刷新后重试。'
+    : stayReadError
+      ? '关联住宿读取失败，请刷新后重试。'
+    : !selectedRoom
+      ? rooms.length === 0 ? '当前没有可分配房间，请先检查库存与房态。' : '请先选择具体房间。'
+      : null
+  const checkInBlocker = checkInBlockReason(
+    booking,
+    guests,
+    assignedRoom,
+    hotelDate,
+    guestReadError,
+    stayReadError,
+  )
+  const checkInReady = checkInBlocker == null
 
   return (
     <section>
@@ -190,7 +210,7 @@ export function ReservationDetailPage() {
 
       <div className="summary-grid">
         <article className="summary-card"><span>合同金额</span><strong>{money(booking.totalPrice)}</strong><small>以后端已接受报价为准</small></article>
-        <article className="summary-card"><span>已收订金</span><strong>{money(deposit?.received || 0)}</strong><small>可用 {money(deposit?.available || 0)}</small></article>
+        <article className="summary-card"><span>已收订金</span><strong>{money(deposit?.received || 0)}</strong><small>{booking.reservationSource === 'WALK_IN' ? 'Walk-in 无预订订金' : `可用 ${money(deposit?.available || 0)}`}</small></article>
         <article className="summary-card"><span>具体房间</span><strong>{booking.reservedRoomNumber || '待分配'}</strong><small>{assignedRoom ? roomStatus(assignedRoom.status) : `Room ID ${booking.reservedRoomId || '—'}`}</small></article>
         <article className="summary-card"><span>来源</span><strong>{booking.reservationSource}</strong><small>{dateTime(booking.createTime)}</small></article>
       </div>
@@ -220,7 +240,8 @@ export function ReservationDetailPage() {
         </article>
       </div>
 
-      {(booking.status === 0 || booking.status === 1) && !existingStayId && (
+      {stayReadError && <p className="warning-banner">关联 Stay 状态读取失败，暂不显示预订操作；请刷新后重试。</p>}
+      {(booking.status === 0 || booking.status === 1) && !existingStayId && !stayReadError && (
         <BookingGuestRegistration
           registeredCount={guests.length}
           guestCount={booking.guestCount}
@@ -240,14 +261,20 @@ export function ReservationDetailPage() {
       <div className="detail-columns">
         <article className="panel">
           <div className="panel-heading"><div><h3>订金与付款</h3><p>Reservation Deposit Ledger</p></div></div>
-          <dl className="detail-list compact">
-            <div><dt>已收</dt><dd>{money(deposit?.received || 0)}</dd></div>
-            <div><dt>已退款</dt><dd>{money((deposit?.refunded || 0) + (deposit?.externalRefunded || 0))}</dd></div>
-            <div><dt>待退款</dt><dd>{money(deposit?.pendingRefund || 0)}</dd></div>
-            <div><dt>已转 Stay Folio</dt><dd>{money(deposit?.transferred || 0)}</dd></div>
-          </dl>
-          {payments.map((payment) => <div className="record-row" key={payment.id}><span>{payment.paymentMethod}</span><strong>{money(payment.amount)}</strong><small>{dateTime(payment.receivedTime)}</small></div>)}
-          {refunds.map((refund) => <div className="record-row" key={refund.id}><span>退款 · 状态 {refund.status}</span><strong>{money(refund.amount, refund.currency)}</strong><small>{refund.reason}</small></div>)}
+          {booking.reservationSource === 'WALK_IN' ? (
+            <p className="empty-state">Walk-in 没有入住前预订订金；入住后的实际收付款请到 Stay Folio 查看。</p>
+          ) : (
+            <>
+              <dl className="detail-list compact">
+                <div><dt>已收</dt><dd>{money(deposit?.received || 0)}</dd></div>
+                <div><dt>已退款</dt><dd>{money((deposit?.refunded || 0) + (deposit?.externalRefunded || 0))}</dd></div>
+                <div><dt>待退款</dt><dd>{money(deposit?.pendingRefund || 0)}</dd></div>
+                <div><dt>已转 Stay Folio</dt><dd>{money(deposit?.transferred || 0)}</dd></div>
+              </dl>
+              {payments.map((payment) => <div className="record-row" key={payment.id}><span>{payment.paymentMethod}</span><strong>{money(payment.amount)}</strong><small>{dateTime(payment.receivedTime)}</small></div>)}
+              {refunds.map((refund) => <div className="record-row" key={refund.id}><span>退款 · 状态 {refund.status}</span><strong>{money(refund.amount, refund.currency)}</strong><small>{refund.reason}</small></div>)}
+            </>
+          )}
         </article>
 
         <article className="panel">
@@ -261,7 +288,7 @@ export function ReservationDetailPage() {
         </article>
       </div>
 
-      {(booking.status === 0 || booking.status === 1) && (
+      {(booking.status === 0 || booking.status === 1) && !existingStayId && (
         <article className="action-panel">
           <div>
             <p className="kicker">ROOM CONTROL</p>
@@ -280,7 +307,7 @@ export function ReservationDetailPage() {
           <div className="actions">
             {booking.status === 0 ? (
               <>
-                <button className="primary-button" disabled={busy || !selectedRoom} onClick={() => void run(() => approveReservation(id, selectedRoom), '预订已确认，房间已分配。')}>确认并分房</button>
+                <button className="primary-button" disabled={busy || approvalBlocker != null} onClick={() => void run(() => approveReservation(id, selectedRoom), '预订已确认，房间已分配。')}>确认并分房</button>
                 <button className="danger-button" disabled={busy} onClick={() => setConfirmAction('reject')}>拒绝申请</button>
               </>
             ) : (
@@ -342,7 +369,9 @@ export function ReservationDetailPage() {
               </button>
             </div>
           )}
-          {rooms.length === 0 && <p className="warning-banner">当前日期没有可分配房间；请勿强行确认。</p>}
+          {booking.status === 0 && approvalBlocker && <p className="warning-banner">暂不能确认：{approvalBlocker}</p>}
+          {booking.status === 1 && booking.reservationSource !== 'STAFF_DIRECT' && !existingStayId &&
+            <p className="workflow-note">此预订不属于员工直订。取消须由有权的客户或正式业务入口办理。</p>}
         </article>
       )}
 
@@ -381,7 +410,7 @@ export function ReservationDetailPage() {
         </article>
       )}
 
-      {booking.status === 1 && booking.reservedRoomId && !existingStayId && (
+      {booking.status === 1 && !existingStayId && !stayReadError && (
         <article className="action-panel checkin-panel">
           <div>
             <p className="kicker">ARRIVAL</p>
@@ -398,6 +427,7 @@ export function ReservationDetailPage() {
           <div className="actions">
             <button className="primary-button" disabled={busy || !checkInReady} onClick={() => setConfirmAction('checkin')}>确认登记并办理入住</button>
           </div>
+          {checkInBlocker && <p className="warning-banner">暂不能入住：{checkInBlocker}</p>}
           {confirmAction === 'checkin' && (
             <div className="inline-confirm" role="group" aria-label="办理入住确认">
               <p>确认住客资料、房间和订金均已复核，并办理入住？</p>
@@ -418,7 +448,8 @@ export function ReservationDetailPage() {
 
       {existingStayId && (
         <article className="success-banner linked-stay">
-          该 Reservation 已形成实际住宿。<Link to={`/stays/${existingStayId}`}>打开 Stay #{existingStayId}</Link>
+          该 Reservation 已形成实际住宿，不能再从预订页重新分房或取消。
+          请在 Stay 中使用正式换房或退房流程。<Link to={`/stays/${existingStayId}`}>打开 Stay #{existingStayId}</Link>
         </article>
       )}
     </section>
@@ -427,6 +458,35 @@ export function ReservationDetailPage() {
 
 function roomStatus(status: number) {
   return ({ 0: 'DISABLED', 1: 'AVAILABLE', 2: 'BOOKED', 3: 'MAINTENANCE', 4: 'OCCUPIED' } as Record<number, string>)[status] || `状态 ${status}`
+}
+
+function checkInBlockReason(
+  booking: Reservation,
+  guests: BookingGuest[],
+  assignedRoom: AssignedRoom | null,
+  hotelDate: string | null,
+  guestReadError: boolean,
+  stayReadError: boolean,
+): string | null {
+  if (stayReadError) return '关联住宿读取失败，请刷新后重试。'
+  if (guestReadError) return '住客登记读取失败，请刷新后重试。'
+  const primary = guests.find((entry) => entry.role === 'PRIMARY')?.guest
+  if (!primary) return '尚未登记主要住客，请先完成住客登记。'
+  if (!primary.firstName || !primary.lastName || !primary.nationality
+    || !primary.documentType || !primary.documentNumber) {
+    return '主要住客资料不完整，请补齐姓名、国籍和证件信息。'
+  }
+  if (guests.length > booking.guestCount) return '已登记住客超过合同人数，请先核对住客资料。'
+  if (!booking.reservedRoomId) return '尚未分配具体房间，请先完成分房。'
+  if (!assignedRoom) return '已分配房间读取失败，请刷新后重试。'
+  if (![1, 2].includes(assignedRoom.status)) {
+    return `当前房态为 ${roomStatus(assignedRoom.status)}，请先处理房态。`
+  }
+  if (!hotelDate) return '酒店日期读取失败，请刷新后重试。'
+  if (hotelDate !== booking.checkInDate) {
+    return `计划入住日为 ${booking.checkInDate}，酒店今日为 ${hotelDate}；请核对日期规则。`
+  }
+  return null
 }
 
 function message(cause: unknown) {

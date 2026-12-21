@@ -11,6 +11,7 @@ import {
   decideInspection,
   getHousekeepingTask,
   getRoom,
+  getRoomReleaseEligibility,
   getTurnover,
   listBlockingWorkOrders,
   listCleaningRecords,
@@ -18,7 +19,7 @@ import {
   listTurnovers,
   releaseRoom,
 } from '../features/housekeeping/housekeeping-api'
-import type { HousekeepingRow } from '../types/housekeeping'
+import type { HousekeepingRow, RoomReleaseEligibility } from '../types/housekeeping'
 import type { Room } from '../types/reservation'
 import type { RoomWorkOrder } from '../types/housekeeping'
 import { readSession } from '../lib/auth/session'
@@ -41,6 +42,7 @@ export function HousekeepingPage() {
   const [notice, setNotice] = useState('')
   const [standaloneRoom, setStandaloneRoom] = useState<Room | null>(null)
   const [standaloneBlockers, setStandaloneBlockers] = useState<RoomWorkOrder[]>([])
+  const [standaloneRelease, setStandaloneRelease] = useState<RoomReleaseEligibility | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -54,11 +56,12 @@ export function HousekeepingPage() {
       )
       const detailed = await Promise.all(result.items.map(async (summary) => {
         const turnover = await getTurnover(summary.id)
-        const [room, cleaningPage, inspectionPage, workOrderPage] = await Promise.all([
+        const [room, cleaningPage, inspectionPage, workOrderPage, releaseEligibility] = await Promise.all([
           getRoom(turnover.roomId),
           listCleaningRecords(turnover.stayId),
           listInspections(turnover.roomId),
           listBlockingWorkOrders(turnover.roomId),
+          getRoomReleaseEligibility(turnover.roomId),
         ])
         const cleaning = cleaningPage.items.find((record) => record.taskId === turnover.taskId) ?? null
         const inspection = inspectionPage.items.find(
@@ -76,21 +79,25 @@ export function HousekeepingPage() {
           inspection,
           blockingOrders: workOrderPage.items.filter((order) => order.blocksRoomRelease),
           followupTask,
+          releaseEligibility,
         }
       }))
       setRows(detailed)
       setTotal(result.total)
       setHasNext(result.hasNext)
       if (roomFilter != null && status === '' && result.total === 0) {
-        const [room, workOrders] = await Promise.all([
+        const [room, workOrders, eligibility] = await Promise.all([
           getRoom(roomFilter),
           listBlockingWorkOrders(roomFilter),
+          getRoomReleaseEligibility(roomFilter),
         ])
         setStandaloneRoom(room)
         setStandaloneBlockers(workOrders.items.filter((order) => order.blocksRoomRelease))
+        setStandaloneRelease(eligibility)
       } else {
         setStandaloneRoom(null)
         setStandaloneBlockers([])
+        setStandaloneRelease(null)
       }
     } catch (cause) {
       setError(message(cause))
@@ -158,7 +165,9 @@ export function HousekeepingPage() {
           <strong>仍有阻断放房的工单</strong>
           {standaloneBlockers.map((order) => <p key={order.id}><Link to={`/work-orders/${order.id}`}>WorkOrder #{order.id} · {order.damageType}</Link></p>)}
         </div>}
-        {standaloneRoom.status === 3 && standaloneBlockers.length === 0 && <ActionConfirm
+        {standaloneRoom.status === 3 && standaloneRelease && !standaloneRelease.allowed &&
+          <p className="warning-banner">当前不能放房：{releaseReason(standaloneRelease.reason)}</p>}
+        {standaloneRoom.status === 3 && standaloneRelease?.allowed && <ActionConfirm
           label="人工确认放房"
           message="确认请求后端重新检查全部放房条件并人工放房？"
           disabled={busyId === -standaloneRoom.id}
@@ -261,8 +270,8 @@ interface CardProps {
 function TurnoverCard(props: CardProps) {
   const { row } = props
   const { turnover, room, cleaning, inspection, blockingOrders } = row
-  const canAttemptRelease = room.status === 3 && inspection?.status === 1
-  const blocker = releaseBlocker(row)
+  const canAttemptRelease = room.status === 3 && row.releaseEligibility?.allowed === true
+  const blocker = row.releaseEligibility?.reason ? releaseReason(row.releaseEligibility.reason) : releaseBlocker(row)
   const currentUserId = readSession()?.user.id
   const currentFollowupAssignment = row.followupTask?.assignments.find(
     (assignment) => assignment.isCurrent === 1,
@@ -390,6 +399,7 @@ function TurnoverCard(props: CardProps) {
               onConfirm={props.onFail}
             />
           </div>
+          {props.note.trim() === '' && <p className="warning-banner">检查不通过前，请填写具体问题和返工说明。</p>}
         </div>
       )}
 
@@ -447,6 +457,18 @@ function releaseBlocker(row: HousekeepingRow) {
   if (row.inspection.status === 2) return '最近一次检查未通过，需要完成后续任务并重新检查'
   if (row.blockingOrders.length > 0) return '存在未完成且阻止放房的 WorkOrder'
   return null
+}
+
+function releaseReason(reason: string | null) {
+  const messages: Record<string, string> = {
+    'Room must be in MAINTENANCE before release': '当前房态不可人工放房；若房间正在入住，请先按正式流程退房。',
+    'An active stay or reservation still uses this room': '房间仍关联有效住宿或预订，请先处理相应业务。',
+    'Complete or cancel the blocking WorkOrder first': '存在阻断放房的维修工单，请先完成或合法取消。',
+    'Complete the open repair before release': '仍有未完成的维修，请先处理。',
+    'Complete cleaning and inspection before release': '该房间仍有尚未完成的周转清洁或检查，请先处理最新任务。',
+    'The latest inspection must pass before release': '最近一次检查未通过，请完成返工并重新检查。',
+  }
+  return reason ? messages[reason] ?? reason : '放房条件尚未满足，请刷新并核对房务状态。'
 }
 
 function turnoverStatus(status: number) {

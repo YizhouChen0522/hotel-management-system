@@ -65,6 +65,12 @@ export interface HousekeepingRow {
   inspection: RoomInspection | null
   blockingOrders: RoomWorkOrder[]
   followupTask: HousekeepingTaskView | null
+  releaseEligibility: RoomReleaseEligibility | null
+}
+
+export interface RoomReleaseEligibility {
+  allowed: boolean
+  reason: string | null
 }
 
 export type HousekeepingPageResult = PageResult<TurnoverTask>

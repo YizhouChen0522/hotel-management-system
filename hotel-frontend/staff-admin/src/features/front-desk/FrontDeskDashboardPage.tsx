@@ -45,6 +45,9 @@ function ReservationRow({ reservation, arrival = false }: {
 }
 
 function StayRow({ stay }: { stay: DashboardStay }) {
+  const attention = stay.checkoutAttention.startsWith('Unconfirmed overdue occupancy')
+    ? '未确认逾期占房：请联系住客，正式确认单晚延住或办理合法退房；系统不会自动补费。'
+    : stay.checkoutAttention
   return (
     <Link className="work-row" to={`/stays/${stay.stayId}`}>
       <div className="work-row-main">
@@ -53,7 +56,7 @@ function StayRow({ stay }: { stay: DashboardStay }) {
       </div>
       <div className="work-row-meta">
         <span>Folio 余额 {amount(stay.folioBalance)}</span>
-        <span className={stay.checkoutAttention.includes('Open Stay') ? '' : 'attention-text'}>{stay.checkoutAttention}</span>
+        <span className={stay.checkoutAttention.includes('Open Stay') ? '' : 'attention-text'}>{attention}</span>
       </div>
     </Link>
   )
@@ -127,6 +130,7 @@ export function FrontDeskDashboardPage() {
     ['待清洁客房', summary.housekeepingRooms, '#attention'],
     ['维护/工单阻断客房', summary.blockedRooms, '/rooms?status=3'],
     ['未结 Folio', summary.outstandingFolios, '#financial-attention'],
+    ['逾期未确认占房', summary.overdueStays, '#overdue'],
   ] as const : []
 
   return (
@@ -161,6 +165,11 @@ export function FrontDeskDashboardPage() {
         </WorkSection>
         <WorkSection id="arrivals" title="今日到店" count={summary?.todayArrivals ?? 0} empty="今天没有尚未入住的预订。">
           {dashboard.arrivals.map((item) => <ReservationRow key={item.bookingId} reservation={item} arrival />)}
+        </WorkSection>
+        <WorkSection id="overdue" title="逾期未确认占房" count={summary?.overdueStays ?? 0} empty="当前没有逾期未确认的在住记录。">
+          {(summary?.overdueStays ?? 0) > 0 && <p className="workflow-note">请联系住客确认下一步。夜审不会替住客延住或自动补记房费；房间仍保持实际占用。</p>}
+          {dashboard.overdueStays.map((item) => <StayRow key={item.stayId} stay={item} />)}
+          {(summary?.overdueStays ?? 0) > dashboard.overdueStays.length && <Link to="/stays">查看全部在住记录 →</Link>}
         </WorkSection>
         <div className="today-columns">
           <WorkSection id="departures" title="今日离店" count={summary?.todayDepartures ?? 0} empty="今天没有计划离店的在住记录。">

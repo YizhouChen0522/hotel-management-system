@@ -16,6 +16,7 @@ import { StayDetailPage } from '../pages/StayDetailPage'
 import { HousekeepingPage } from '../pages/HousekeepingPage'
 import { RoomBoardPage } from '../pages/RoomBoardPage'
 import { RoomTimelinePage } from '../pages/RoomTimelinePage'
+import { StaffSearchPage } from '../pages/StaffSearchPage'
 import { WorkOrdersPage } from '../pages/WorkOrdersPage'
 import { WorkOrderDetailPage } from '../pages/WorkOrderDetailPage'
 import { TaskInboxPage } from '../pages/TaskInboxPage'
@@ -107,6 +108,7 @@ export const router = createBrowserRouter([
           element: <RoleGuard allowed={['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN']} />,
           children: [
             { path: '/reservations', element: <ReservationsPage /> },
+            { path: '/search', element: <StaffSearchPage /> },
             { path: '/reservations/:id', element: <ReservationDetailPage /> },
             { path: '/stays', element: <StaysPage /> },
             { path: '/stays/:id', element: <StayDetailPage /> },

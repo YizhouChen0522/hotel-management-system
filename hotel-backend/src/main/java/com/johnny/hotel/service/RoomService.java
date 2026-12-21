@@ -18,4 +18,5 @@ public interface RoomService {
     void disableRoom(Long id);
     void setRoomMaintenance(Long id);
     void setRoomAvailable(Long id);
+    com.johnny.hotel.vo.RoomReleaseEligibility releaseEligibility(Long id);
 }

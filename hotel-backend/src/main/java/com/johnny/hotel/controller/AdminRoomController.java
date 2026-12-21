@@ -80,4 +80,10 @@ public class AdminRoomController {
         return Result.success();
     }
 
+    @GetMapping("/{id}/release-eligibility")
+    @PreAuthorize("hasAnyRole('STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN')")
+    public Result<com.johnny.hotel.vo.RoomReleaseEligibility> releaseEligibility(@PathVariable Long id) {
+        return Result.success(roomService.releaseEligibility(id));
+    }
+
 }

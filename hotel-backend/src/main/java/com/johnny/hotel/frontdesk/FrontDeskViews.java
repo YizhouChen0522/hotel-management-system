@@ -13,12 +13,13 @@ public final class FrontDeskViews {
 
     public record Summary(long pendingReservations, long todayArrivals, long todayDepartures,
                           long inHouseGuests, long housekeepingRooms, long blockedRooms,
-                          long outstandingFolios) {}
+                          long outstandingFolios, long overdueStays) {}
 
     public record Dashboard(HotelTimeContextService.View time, Summary summary,
                             List<Reservation> pendingReservations, List<Reservation> arrivals,
                             List<Stay> departures, List<Stay> inHouse,
-                            List<Room> operationalAttention, List<Stay> financialAttention) {}
+                            List<Room> operationalAttention, List<Stay> financialAttention,
+                            List<Stay> overdueStays) {}
 
     public record RoomBoard(HotelTimeContextService.View time, List<Room> rooms) {}
 

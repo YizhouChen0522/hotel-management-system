@@ -41,6 +41,7 @@ export function StaffLayout() {
         <div className="brand"><span>HOTEL</span><strong>Operations</strong></div>
         <nav className="primary-nav">
           <NavLink to="/" end>概览</NavLink>
+          {canUseFrontDesk && <NavLink to="/search">精确搜索</NavLink>}
           {canUseFrontDesk && <NavLink to="/reservations">预订管理</NavLink>}
           {canUseFrontDesk && <NavLink to="/stays">住宿与退房</NavLink>}
           {canUseFrontDesk && <NavLink to="/rooms">Room Board</NavLink>}

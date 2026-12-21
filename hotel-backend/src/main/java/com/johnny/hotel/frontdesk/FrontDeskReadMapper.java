@@ -95,6 +95,20 @@ public interface FrontDeskReadMapper {
     @Select(STAYS + " WHERE stay.status = 1 ORDER BY stay.actual_check_in_time DESC, stay.id DESC LIMIT 12")
     List<FrontDeskViews.Stay> inHouse();
 
+    @Select(STAYS + " WHERE stay.status = 1 AND COALESCE(adjustment.new_end, booking.check_out_date) < #{date} "
+            + "ORDER BY planned_checkout, stay.id LIMIT 12")
+    List<FrontDeskViews.Stay> overdueStays(LocalDate date);
+
+    @Select("""
+            SELECT COUNT(*) FROM stay stay
+            JOIN booking booking ON booking.id = stay.booking_id
+            LEFT JOIN (SELECT stay_id, MAX(id) AS id FROM stay_adjustment GROUP BY stay_id) latest
+                   ON latest.stay_id = stay.id
+            LEFT JOIN stay_adjustment adjustment ON adjustment.id = latest.id
+            WHERE stay.status = 1 AND COALESCE(adjustment.new_end, booking.check_out_date) < #{date}
+            """)
+    long overdueStayCount(LocalDate date);
+
     @Select(STAYS + " WHERE stay.status = 1 AND (folio.balance_amount <> 0 OR COALESCE(refunds.pending_count, 0) > 0) "
             + "ORDER BY stay.actual_check_in_time DESC, stay.id DESC LIMIT 12")
     List<FrontDeskViews.Stay> financialAttention();

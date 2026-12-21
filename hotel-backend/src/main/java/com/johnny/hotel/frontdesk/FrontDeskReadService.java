@@ -22,12 +22,15 @@ public class FrontDeskReadService {
         access.employee(actor);
         var time = timeContext.current();
         LocalDate date = time.businessDate();
+        LocalDate hotelDate = time.hotelDate();
         var departures = reads.departures(date);
         var inHouse = reads.inHouse();
         var financialAttention = reads.financialAttention();
-        departures.forEach(stay -> addCheckoutAttention(stay, date));
-        inHouse.forEach(stay -> addCheckoutAttention(stay, date));
-        financialAttention.forEach(stay -> addCheckoutAttention(stay, date));
+        var overdueStays = reads.overdueStays(hotelDate);
+        departures.forEach(stay -> addCheckoutAttention(stay, date, hotelDate));
+        inHouse.forEach(stay -> addCheckoutAttention(stay, date, hotelDate));
+        financialAttention.forEach(stay -> addCheckoutAttention(stay, date, hotelDate));
+        overdueStays.forEach(stay -> addCheckoutAttention(stay, date, hotelDate));
 
         var rooms = reads.rooms(date);
         long housekeeping = rooms.stream().filter(this::needsHousekeeping).count();
@@ -35,14 +38,15 @@ public class FrontDeskReadService {
                 || room.getBlockingWorkOrderCount() > 0).count();
         var summary = new FrontDeskViews.Summary(
                 reads.pendingCount(), reads.arrivalCount(date), reads.departureCount(date),
-                reads.inHouseGuestCount(), housekeeping, blocked, reads.outstandingFolioCount());
+                reads.inHouseGuestCount(), housekeeping, blocked, reads.outstandingFolioCount(),
+                reads.overdueStayCount(hotelDate));
         List<FrontDeskViews.Room> attention = rooms.stream()
                 .filter(room -> room.getRoomStatus() == 3 || room.getBlockingWorkOrderCount() > 0
                         || needsHousekeeping(room))
                 .limit(12)
                 .toList();
         return new FrontDeskViews.Dashboard(time, summary, reads.pendingReservations(),
-                reads.arrivals(date), departures, inHouse, attention, financialAttention);
+                reads.arrivals(date), departures, inHouse, attention, financialAttention, overdueStays);
     }
 
     @Transactional(readOnly = true)
@@ -58,9 +62,12 @@ public class FrontDeskReadService {
                     || room.getInspectionStatus() == null || room.getInspectionStatus() != 1);
     }
 
-    private void addCheckoutAttention(FrontDeskViews.Stay stay, LocalDate businessDate) {
+    private void addCheckoutAttention(FrontDeskViews.Stay stay, LocalDate businessDate,
+                                      LocalDate hotelDate) {
         String attention;
-        if (stay.getFolioBalance() == null) {
+        if (stay.getPlannedCheckout() != null && stay.getPlannedCheckout().isBefore(hotelDate)) {
+            attention = "Unconfirmed overdue occupancy; contact the guest and arrange a confirmed one-night extension or lawful checkout";
+        } else if (stay.getFolioBalance() == null) {
             attention = "Folio missing; open Stay detail";
         } else if (stay.getPendingRefundCount() != null && stay.getPendingRefundCount() > 0) {
             attention = "Pending refund must be resolved";

@@ -7,6 +7,7 @@ import type {
   HousekeepingPageResult,
   RoomInspection,
   RoomWorkOrder,
+  RoomReleaseEligibility,
 } from '../../types/housekeeping'
 
 export function listTurnovers(page: number, pageSize: number, status?: number, roomId?: number | null) {
@@ -66,6 +67,9 @@ export function decideInspection(
 
 export const releaseRoom = (roomId: number) =>
   apiFetch<void>(`/api/admin/rooms/${roomId}/available`, { method: 'POST' })
+
+export const getRoomReleaseEligibility = (roomId: number) =>
+  apiFetch<RoomReleaseEligibility>(`/api/admin/rooms/${roomId}/release-eligibility`)
 
 export const getHousekeepingTask = (taskId: number) =>
   apiFetch<HousekeepingTaskView>(`/api/tasks/${taskId}`)

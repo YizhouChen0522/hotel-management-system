@@ -14,6 +14,7 @@ export interface FrontDeskSummary {
   housekeepingRooms: number
   blockedRooms: number
   outstandingFolios: number
+  overdueStays: number
 }
 
 export interface DashboardReservation {
@@ -74,6 +75,7 @@ export interface FrontDeskDashboard {
   inHouse: DashboardStay[]
   operationalAttention: RoomBoardItem[]
   financialAttention: DashboardStay[]
+  overdueStays: DashboardStay[]
 }
 
 export interface RoomBoard {

@@ -63,7 +63,6 @@ export interface StayActionEligibility {
   earlyCheckoutReason: string | null
   canExtend: boolean
   extensionReason: string | null
-  recoveryExtensionEnd: string | null
   canLateCheckout: boolean
   lateCheckoutReason: string | null
 }

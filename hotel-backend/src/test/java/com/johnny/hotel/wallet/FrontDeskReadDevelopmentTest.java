@@ -2,6 +2,7 @@ package com.johnny.hotel.wallet;
 
 import com.johnny.hotel.frontdesk.FrontDeskReadService;
 import com.johnny.hotel.frontdesk.RoomTimelineService;
+import com.johnny.hotel.frontdesk.StaffSearchService;
 import com.johnny.hotel.dto.ApproveBookingRequest;
 import com.johnny.hotel.stay.StayAdjustmentRequest;
 import com.johnny.hotel.stay.StayAdjustmentService;
@@ -14,6 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -22,8 +25,29 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class FrontDeskReadDevelopmentTest extends FinancialDevelopmentFixture {
     @Autowired FrontDeskReadService frontDesk;
     @Autowired RoomTimelineService timeline;
+    @Autowired StaffSearchService search;
     @Autowired StayAdjustmentService adjustments;
     @Autowired RoomWorkOrderService workOrders;
+
+    @Test
+    void overdueOccupancyIsVisibleWithoutInventingAnExtension() {
+        long booking = stay();
+        long stayId = sid(booking);
+        clock.onDateChange(null);
+        clock.at(arrival.plusDays(4).atTime(10, 0));
+
+        as("STAFF");
+        var dashboard = frontDesk.dashboard(uid("STAFF"));
+
+        assertTrue(dashboard.summary().overdueStays() >= 1);
+        assertTrue(dashboard.overdueStays().stream()
+                .anyMatch(row -> row.getStayId() == stayId));
+        assertTrue(dashboard.overdueStays().stream()
+                .anyMatch(row -> row.getCheckoutAttention()
+                        .contains("Unconfirmed overdue occupancy")));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM stay_adjustment WHERE stay_id=?", Integer.class, stayId));
+    }
 
     @Test
     void businessDateClassifiesPendingArrivalsInHouseAndEffectiveDepartures() {
@@ -103,6 +127,12 @@ class FrontDeskReadDevelopmentTest extends FinancialDevelopmentFixture {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/staff/rooms/timeline").with(authentication(auth("CUSTOMER"))))
                 .andExpect(status().isForbidden());
+        mvc.perform(get("/api/staff/search?type=BOOKING&value=1")
+                        .with(authentication(auth("HR_ADMIN"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/staff/search?type=STAY&value=1")
+                        .with(authentication(auth("CUSTOMER"))))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -143,5 +173,23 @@ class FrontDeskReadDevelopmentTest extends FinancialDevelopmentFixture {
                 7, run + "_", null, 1);
         assertEquals(7, crossingMonth.rooms().get(0).dates().size());
         assertEquals(arrival.withDayOfMonth(1), crossingMonth.rooms().get(0).dates().get(1).date());
+    }
+
+    @Test
+    void exactSearchFindsEachTypeAndDoesNotGuessNumericIds() {
+        long booking = createBooking("CUSTOMER");
+        long occupiedBooking = stay("OTHER_CUSTOMER");
+        String roomNumber = jdbc.queryForObject(
+                "SELECT room_number FROM room WHERE id=?", String.class, room1);
+
+        assertEquals("/reservations/" + booking,
+                search.exact(uid("STAFF"), "BOOKING", String.valueOf(booking)).path());
+        assertEquals("/stays/" + sid(occupiedBooking),
+                search.exact(uid("STAFF"), "STAY", String.valueOf(sid(occupiedBooking))).path());
+        assertEquals("/rooms?roomId=" + room1,
+                search.exact(uid("STAFF"), "ROOM", roomNumber).path());
+        assertNull(search.exact(uid("STAFF"), "BOOKING", "999999999"));
+        assertThrows(com.johnny.hotel.exception.BusinessException.class,
+                () -> search.exact(uid("STAFF"), "STAY", "room101"));
     }
 }

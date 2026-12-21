@@ -56,7 +56,6 @@ public class StayQueryService {
             String earlyCheckoutReason,
             boolean canExtend,
             String extensionReason,
-            LocalDate recoveryExtensionEnd,
             boolean canLateCheckout,
             String lateCheckoutReason
     ) {}
@@ -87,10 +86,7 @@ public class StayQueryService {
         var early = !dateUnavailable && inHouse && !earlyDone
                 && today.isBefore(booking.getCheckOutDate())
                 && today.isBefore(end);
-        var recoveryEnd = businessDate.isBefore(today.minusDays(1))
-                && end.equals(businessDate) && inHouse && !earlyDone
-                ? businessDate.plusDays(1) : null;
-        var extend = (!dateUnavailable || recoveryEnd != null) && inHouse && !earlyDone;
+        var extend = !dateUnavailable && inHouse && !earlyDone && !today.isBefore(end);
         var late = extend && today.equals(end)
                 && now.toLocalTime().isBefore(stayTimes.getLateCutoff());
 
@@ -99,9 +95,7 @@ public class StayQueryService {
         String lateReason = null;
         if (dateUnavailable) {
             earlyReason = lateReason = "Business Date is out of sync with Hotel Date; complete Night Audit first";
-            extensionReason = recoveryEnd == null ? earlyReason
-                    : "Overdue recovery: extend only through " + recoveryEnd
-                    + ", then complete Night Audit for " + businessDate;
+            extensionReason = earlyReason;
         } else if (!inHouse) {
             earlyReason = extensionReason = lateReason = "Stay is not in house";
         } else if (earlyDone) {
@@ -117,12 +111,15 @@ public class StayQueryService {
             } else if (!late) {
                 lateReason = "Late cutoff has passed";
             }
+            if (!extend && today.isBefore(end)) {
+                extensionReason = "Extension can be confirmed on the effective departure date";
+            }
         }
 
         return new ActionEligibility(
                 businessDate, today, end,
                 early, earlyReason,
-                extend, extensionReason, recoveryEnd,
+                extend, extensionReason,
                 late, lateReason
         );
     }

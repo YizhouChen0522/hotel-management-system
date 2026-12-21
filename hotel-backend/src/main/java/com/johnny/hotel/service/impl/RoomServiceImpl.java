@@ -9,6 +9,7 @@ import com.johnny.hotel.mapper.RoomMapper;
 import com.johnny.hotel.mapper.RoomTypeMapper;
 import com.johnny.hotel.service.RoomService;
 import com.johnny.hotel.vo.RoomVO;
+import com.johnny.hotel.vo.RoomReleaseEligibility;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -177,9 +178,33 @@ public class RoomServiceImpl implements RoomService {
         if (!Integer.valueOf(java.sql.Connection.TRANSACTION_READ_COMMITTED).equals(org.springframework.transaction.support.TransactionSynchronizationManager.getCurrentTransactionIsolationLevel()))
             throw new BusinessException("Room maintenance requires a READ_COMMITTED transaction");
         Room room=roomMapper.selectByIdForUpdate(id);
-        Integer inspection=inspections.latestStatus(id);
-        if(room==null||room.getStatus()!=RoomStatus.MAINTENANCE.getCode()||roomMapper.hasActualUse(id)||roomWorkOrders.hasOpenBlockingOrder(id)||inspections.hasOpenRepair(id)||inspections.hasUninspectedTurnover(id)||(inspection!=null&&inspection!=com.johnny.hotel.inspection.InspectionStatus.PASSED.getCode()))throw new BusinessException("Room release requires no active stay, no blocking repair, and a passed latest turnover inspection");
+        RoomReleaseEligibility eligibility = evaluateRelease(room, id);
+        if (!eligibility.allowed()) throw new BusinessException(eligibility.reason());
         requireOne(roomMapper.transitionStatus(id,RoomStatus.MAINTENANCE.getCode(),RoomStatus.AVAILABLE.getCode()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RoomReleaseEligibility releaseEligibility(Long id) {
+        return evaluateRelease(roomMapper.selectById(id), id);
+    }
+
+    private RoomReleaseEligibility evaluateRelease(Room room, Long id) {
+        if (room == null) return new RoomReleaseEligibility(false, "Room does not exist");
+        if (room.getStatus() != RoomStatus.MAINTENANCE.getCode())
+            return new RoomReleaseEligibility(false, "Room must be in MAINTENANCE before release");
+        if (roomMapper.hasActualUse(id))
+            return new RoomReleaseEligibility(false, "An active stay or reservation still uses this room");
+        if (roomWorkOrders.hasOpenBlockingOrder(id))
+            return new RoomReleaseEligibility(false, "Complete or cancel the blocking WorkOrder first");
+        if (inspections.hasOpenRepair(id))
+            return new RoomReleaseEligibility(false, "Complete the open repair before release");
+        if (inspections.hasUninspectedTurnover(id))
+            return new RoomReleaseEligibility(false, "Complete cleaning and inspection before release");
+        Integer inspection = inspections.latestStatus(id);
+        if (inspection != null && inspection != com.johnny.hotel.inspection.InspectionStatus.PASSED.getCode())
+            return new RoomReleaseEligibility(false, "The latest inspection must pass before release");
+        return new RoomReleaseEligibility(true, null);
     }
 
 }
