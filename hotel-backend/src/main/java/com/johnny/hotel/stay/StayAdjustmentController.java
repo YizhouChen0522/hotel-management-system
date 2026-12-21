@@ -12,4 +12,9 @@ public class StayAdjustmentController {
     private final StayAdjustmentService service;
     @PostMapping public Result<StayAdjustment> apply(@PathVariable Long stayId,@Valid @RequestBody StayAdjustmentRequest request){return Result.success(service.apply(stayId,request));}
     @GetMapping @PreAuthorize("hasAnyRole('STAFF','FINANCE','MANAGER','OWNER','SUPER_ADMIN')") public Result<List<StayAdjustment>> list(@PathVariable Long stayId){return Result.success(service.list(stayId));}
+    @GetMapping("/nightly-rates")
+    @PreAuthorize("hasAnyRole('STAFF','FINANCE','MANAGER','OWNER','SUPER_ADMIN')")
+    public Result<List<ExtensionNightlyRate>> nightlyRates(@PathVariable Long stayId) {
+        return Result.success(service.nightlyRates(stayId));
+    }
 }

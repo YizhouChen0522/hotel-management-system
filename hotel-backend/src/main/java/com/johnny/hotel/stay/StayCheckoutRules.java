@@ -17,7 +17,7 @@ public class StayCheckoutRules {
             var segment=segments.stream().filter(s->s.getId().equals(a.getAssignmentId())).findFirst().orElse(null);
             require(segment!=null&&!a.getEffectiveTime().isBefore(segment.getStartTime())&&(segment.getEndTime()==null||!a.getEffectiveTime().isAfter(segment.getEndTime())),"Adjustment is outside its actual assignment");
             require(Objects.equals(a.getPreviousLateId(),a.getAdjustmentType()==2?null:previousLate==null?null:previousLate.getId()),"Late adjustment replacement chain is inconsistent");
-            if(a.getAdjustmentType()==2){require(a.getNewEnd().isBefore(booking.getCheckOutDate())&&a.getNewEnd().equals(a.getEffectiveTime().toLocalDate()),"Invalid early departure date");early=true;}
+            if(a.getAdjustmentType()==2){require(a.getNewEnd().isBefore(a.getOldEnd())&&a.getNewEnd().equals(a.getEffectiveTime().toLocalDate()),"Invalid early departure date");early=true;}
             else if(a.getAdjustmentType()==1){require(a.getNewEnd().isAfter(a.getOldEnd()),"Invalid extension dates");}
             else {
                 require(a.getAdjustmentType()==3&&a.getNewEnd().equals(a.getOldEnd())&&a.getNewEnd().equals(a.getEffectiveTime().toLocalDate())&&a.getEffectiveTime().toLocalTime().isBefore(times.getLateCutoff()),"Invalid late departure time");

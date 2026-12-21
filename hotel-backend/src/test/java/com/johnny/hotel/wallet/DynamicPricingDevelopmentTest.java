@@ -2,9 +2,33 @@ package com.johnny.hotel.wallet;
 import com.johnny.hotel.exception.BusinessException;import com.johnny.hotel.pricing.*;import com.johnny.hotel.service.PricingService;import org.junit.jupiter.api.*;import org.springframework.beans.factory.annotation.Autowired;import org.springframework.security.access.AccessDeniedException;import java.math.BigDecimal;import java.time.LocalDate;import java.util.*;import java.util.concurrent.*;import static org.junit.jupiter.api.Assertions.*;
 class DynamicPricingDevelopmentTest extends FinancialDevelopmentFixture{
  @Autowired DynamicPricingService policies;@Autowired ManualRateService overrides;@Autowired PricingService pricing;@Autowired PricingMapper pricingDb;@Autowired com.johnny.hotel.walkin.WalkInBookingService walkIns;
+ @Autowired com.johnny.hotel.stay.StayAdjustmentService stayAdjustments;
  @BeforeEach void pricingOff(){as("OWNER");policies.disable(uid("OWNER"));}
  PricingRequests.PolicySave policy(String name,String adjustment){return PricingRequests.PolicySave.builder().name(name).minimumMultiplier(new BigDecimal("0.80")).maximumMultiplier(new BigDecimal("2.00")).occupancyBands(List.of(PricingRequests.Occupancy.builder().label("all").lowerInclusive(0).upperExclusive(101).build())).bookingWindowBands(List.of(PricingRequests.Window.builder().label("all days").minDays(0).maxDays(null).build())).cells(List.of(PricingRequests.Cell.builder().occupancyIndex(0).windowIndex(0).adjustmentPercent(new BigDecimal(adjustment)).build())).build();}
  PricingRequests.Override override(Long type,LocalDate date,String mode,String value){return PricingRequests.Override.builder().roomTypeId(type).startDate(date).endDate(date).overrideType(mode).value(new BigDecimal(value)).reason("front desk revenue decision").build();}
+ @Test
+ void earlyExtensionRetainsDynamicPolicyVersionAfterPolicyChanges() {
+  long booking = stay();
+  var activated = policies.create(policy("extension audit " + run, "20"), uid("OWNER"));
+  policies.activate(activated.getPolicy().getId(), uid("OWNER"));
+  clock.at(arrival.plusDays(2).atTime(12, 0));
+  as("MANAGER");
+  stayAdjustments.apply(sid(booking), com.johnny.hotel.stay.StayAdjustmentRequest.builder()
+   .type(com.johnny.hotel.stay.StayAdjustmentType.EXTENSION)
+   .newEnd(arrival.plusDays(4))
+   .requestKey("dynamic_extension_" + run)
+   .reason("Guest accepted one-night dynamic quote")
+   .build());
+
+  var locked = stayAdjustments.nightlyRates(sid(booking)).get(0);
+  assertEquals(new BigDecimal("120.00"), locked.getRateAmount());
+  assertEquals(activated.getPolicy().getId(), locked.getDynamicPolicyId());
+  assertEquals(activated.getPolicy().getVersionNo(), locked.getDynamicPolicyVersion());
+  assertNull(locked.getManualOverrideId());
+  policies.disable(uid("OWNER"));
+  assertEquals(new BigDecimal("120.00"), stayAdjustments.nightlyRates(sid(booking))
+   .get(0).getRateAmount());
+ }
  @Test void migrationSeedsDisabledCompleteDefaultMatrix(){assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version='37' AND success=1",Integer.class));long id=jdbc.queryForObject("SELECT id FROM dynamic_pricing_policy WHERE version_no=1",Long.class);var v=policies.get(id,uid("OWNER"));assertEquals(5,v.getOccupancyBands().size());assertEquals(4,v.getBookingWindowBands().size());assertEquals(20,v.getCells().size());assertTrue(v.isValid());assertNull(policies.active(uid("OWNER")));}
  @Test void configurableBandsAndMatrixValidation(){var good=policies.create(policy("configurable "+run,"20"),uid("OWNER"));assertTrue(good.isValid());var gap=policy("gap "+run,"10");gap.setOccupancyBands(List.of(PricingRequests.Occupancy.builder().label("bad").lowerInclusive(1).upperExclusive(101).build()));var draft=policies.create(gap,uid("OWNER"));assertFalse(draft.isValid());assertThrows(BusinessException.class,()->policies.activate(draft.getPolicy().getId(),uid("OWNER")));var missing=policy("missing "+run,"10");missing.setCells(List.of());var incomplete=policies.create(missing,uid("OWNER"));assertThrows(BusinessException.class,()->policies.activate(incomplete.getPolicy().getId(),uid("OWNER")));}
  @Test void overlappingAndGappedWindowOrOccupancyBandsCannotActivate(){var overlap=policy("overlap "+run,"1");overlap.setOccupancyBands(List.of(PricingRequests.Occupancy.builder().label("a").lowerInclusive(0).upperExclusive(60).build(),PricingRequests.Occupancy.builder().label("b").lowerInclusive(50).upperExclusive(101).build()));overlap.setCells(List.of(PricingRequests.Cell.builder().occupancyIndex(0).windowIndex(0).adjustmentPercent(BigDecimal.ZERO).build(),PricingRequests.Cell.builder().occupancyIndex(1).windowIndex(0).adjustmentPercent(BigDecimal.ZERO).build()));var a=policies.create(overlap,uid("OWNER"));assertFalse(a.isValid());assertThrows(BusinessException.class,()->policies.activate(a.getPolicy().getId(),uid("OWNER")));var windows=policy("window-gap "+run,"1");windows.setBookingWindowBands(List.of(PricingRequests.Window.builder().label("first").minDays(0).maxDays(2).build(),PricingRequests.Window.builder().label("gap").minDays(4).maxDays(null).build()));windows.setCells(List.of(PricingRequests.Cell.builder().occupancyIndex(0).windowIndex(0).adjustmentPercent(BigDecimal.ZERO).build(),PricingRequests.Cell.builder().occupancyIndex(0).windowIndex(1).adjustmentPercent(BigDecimal.ZERO).build()));var w=policies.create(windows,uid("OWNER"));assertFalse(w.isValid());assertThrows(BusinessException.class,()->policies.activate(w.getPolicy().getId(),uid("OWNER")));}

@@ -1,2 +1,32 @@
-package com.johnny.hotel.pricing; import lombok.*;import java.math.BigDecimal;import java.time.LocalDate;
-@Value @Builder public class PricingDecision{LocalDate stayDate;Long roomTypeId;BigDecimal baseRate,propertyOccupancy;Integer sellableRoomCount,committedRoomCount,leadDays;Long dynamicPolicyId;Integer dynamicPolicyVersion;String occupancyBand,bookingWindowBand;BigDecimal dynamicAdjustmentPercent,rawDynamicRate,dynamicRecommendedRate;Long manualOverrideId;String manualOverrideType;BigDecimal manualValue,finalRate;String rateSource;}
+package com.johnny.hotel.pricing;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import lombok.Builder;
+import lombok.Value;
+
+@Value
+@Builder
+public class PricingDecision {
+    LocalDate stayDate;
+    Long roomTypeId;
+    BigDecimal baseRate;
+    BigDecimal propertyOccupancy;
+    Integer sellableRoomCount;
+    Integer committedRoomCount;
+    Integer leadDays;
+    Long dynamicPolicyId;
+    Integer dynamicPolicyVersion;
+    String occupancyBand;
+    String bookingWindowBand;
+    BigDecimal dynamicAdjustmentPercent;
+    BigDecimal rawDynamicRate;
+    BigDecimal dynamicRecommendedRate;
+    Long manualOverrideId;
+    String manualOverrideType;
+    BigDecimal manualValue;
+    String manualOverrideReason;
+    Long manualOverrideOperatorId;
+    BigDecimal finalRate;
+    String rateSource;
+}

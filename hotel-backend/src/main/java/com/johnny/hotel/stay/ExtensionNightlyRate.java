@@ -1,11 +1,30 @@
 package com.johnny.hotel.stay;
-import lombok.*;
-import java.time.LocalDate;
+
 import java.math.BigDecimal;
-@Data @Builder @NoArgsConstructor @AllArgsConstructor
+import java.time.LocalDate;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ExtensionNightlyRate {
-    private Long id,adjustmentId,stayId,roomTypeId;
+    private Long id;
+    private Long adjustmentId;
+    private Long stayId;
+    private Long roomTypeId;
     private LocalDate stayDate;
     private BigDecimal rateAmount;
-    private String rateSource,currency;
+    private String rateSource;
+    private String currency;
+    private Long dynamicPolicyId;
+    private Integer dynamicPolicyVersion;
+    private Long manualOverrideId;
+    private String manualOverrideType;
+    private BigDecimal manualOverrideValue;
+    private String manualOverrideReason;
+    private Long manualOverrideOperatorId;
 }

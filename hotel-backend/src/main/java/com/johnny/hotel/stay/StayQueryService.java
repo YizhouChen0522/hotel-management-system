@@ -84,9 +84,10 @@ public class StayQueryService {
         var inHouse = stay.getStatus() == StayStatus.IN_HOUSE.getCode();
         var earlyDone = history.stream().anyMatch(row -> row.getAdjustmentType() == 2);
         var early = !dateUnavailable && inHouse && !earlyDone
-                && today.isBefore(booking.getCheckOutDate())
                 && today.isBefore(end);
-        var extend = !dateUnavailable && inHouse && !earlyDone && !today.isBefore(end);
+        var futureExtensionPending = history.stream().anyMatch(row ->
+                row.getAdjustmentType() == 1 && row.getOldEnd().isAfter(today));
+        var extend = !dateUnavailable && inHouse && !earlyDone && !futureExtensionPending;
         var late = extend && today.equals(end)
                 && now.toLocalTime().isBefore(stayTimes.getLateCutoff());
 
@@ -102,17 +103,15 @@ public class StayQueryService {
             earlyReason = extensionReason = lateReason = "Early departure is already recorded";
         } else {
             if (!early) {
-                earlyReason = today.isBefore(booking.getCheckOutDate())
-                        ? "Hotel date is not before the effective departure"
-                        : "Hotel date is not before the original planned departure";
+                earlyReason = "Hotel date is not before the effective departure";
             }
             if (!today.equals(end)) {
                 lateReason = "Late checkout is available only on the effective departure date";
             } else if (!late) {
                 lateReason = "Late cutoff has passed";
             }
-            if (!extend && today.isBefore(end)) {
-                extensionReason = "Extension can be confirmed on the effective departure date";
+            if (futureExtensionPending) {
+                extensionReason = "A future extension is already confirmed; the next night can be added when that extension begins";
             }
         }
 

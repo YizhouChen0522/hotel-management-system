@@ -17,6 +17,7 @@ import {
   getStayGuests,
   listTurnovers,
   listStayAdjustments,
+  listExtensionNightlyRates,
   listFolioRefunds,
   processFolioRefund,
   recordFolioPayment,
@@ -27,6 +28,7 @@ import type {
   RoomChangeOptions,
   Stay,
   StayAdjustment,
+  ExtensionNightlyRate,
   StayActionEligibility,
   FolioRefund,
   StayAssignment,
@@ -46,6 +48,7 @@ export function StayDetailPage() {
   const [folio, setFolio] = useState<Folio | null>(null)
   const [turnovers, setTurnovers] = useState<TurnoverTask[]>([])
   const [adjustments, setAdjustments] = useState<StayAdjustment[]>([])
+  const [extensionRates, setExtensionRates] = useState<ExtensionNightlyRate[]>([])
   const [eligibility, setEligibility] = useState<StayActionEligibility | null>(null)
   const [hotelDate, setHotelDate] = useState<string | null>(null)
   const [refunds, setRefunds] = useState<FolioRefund[]>([])
@@ -66,12 +69,13 @@ export function StayDetailPage() {
     setLoading(true)
     try {
       const current = await getStay(id)
-      const [bookingResult, guestResult, assignmentResult, folioResult, adjustmentResult] = await Promise.all([
+      const [bookingResult, guestResult, assignmentResult, folioResult, adjustmentResult, rateResult] = await Promise.all([
         getBooking(current.bookingId),
         getStayGuests(id),
         getStayAssignments(id),
         getStayFolio(id),
         listStayAdjustments(id),
+        listExtensionNightlyRates(id),
       ])
       const [eligibilityResult, refundResult, timeResult] = await Promise.all([
         current.status === 1 ? getStayActionEligibility(id) : Promise.resolve(null),
@@ -95,6 +99,7 @@ export function StayDetailPage() {
       setRooms(Object.fromEntries(roomPairs))
       setFolio(folioResult)
       setAdjustments(adjustmentResult)
+      setExtensionRates(rateResult)
       setEligibility(eligibilityResult)
       setHotelDate(timeResult.hotelDate)
       setRefunds(refundResult)
@@ -286,7 +291,7 @@ export function StayDetailPage() {
                 <input type="date" min={nextDate(effectiveEnd)} max={nextDate(effectiveEnd)} value={newEnd} onChange={(event) => setNewEnd(event.target.value)} />
               </label>
               <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder="记录住客延住原因" />
-              <p className="workflow-note">确认住客已提出并同意本次仅增加一晚。后端会检查房间冲突，按此次确认时的报价锁定这一晚，并写入 Folio；原 Booking 合同价格不变。</p>
+              <p className="workflow-note">确认住客已提出并同意本次仅增加一晚。后端会检查房间冲突，按此次确认时的报价锁定这一晚并写入 Folio；该晚完成后的夜审才确认收入，原 Booking 合同价格不变。</p>
               <ActionConfirm
                 label="确认延住"
                 message="已与住客确认新增这一晚的房价和离店日？提交后由后端原子记录调整、锁定价格及 Folio 房费。"
@@ -389,7 +394,25 @@ export function StayDetailPage() {
                     <td><strong>{adjustmentType(adjustment.adjustmentType)}</strong></td>
                     <td>{adjustment.oldEnd} → {adjustment.newEnd}</td>
                     <td>{adjustment.reason}<small>{adjustment.operationalNotice}</small></td>
-                    <td>{adjustment.lockedRate == null ? '以 Folio 明细为准' : `${money(adjustment.lockedRate, folio.currency)} · ${adjustment.rateSource}`}</td>
+                    <td>
+                      {adjustment.adjustmentType === 1
+                        ? extensionRates.filter((rate) => rate.adjustmentId === adjustment.id).map((rate) => (
+                          <div key={rate.id}>
+                            <strong>{rate.stayDate} · {money(rate.rateAmount, rate.currency)}</strong>
+                            <small>{rate.rateSource}</small>
+                            {rate.dynamicPolicyVersion != null && <small>动态定价 V{rate.dynamicPolicyVersion}</small>}
+                            {rate.manualOverrideId != null && (
+                              <small>人工覆盖 #{rate.manualOverrideId} · {rate.manualOverrideType} {rate.manualOverrideValue} · {rate.manualOverrideReason} · 操作人 #{rate.manualOverrideOperatorId}</small>
+                            )}
+                            {rate.dynamicPolicyId == null && rate.manualOverrideId == null
+                              && (rate.rateSource.startsWith('DYNAMIC') || rate.rateSource.startsWith('MANUAL'))
+                              && <small>历史记录：详细定价来源未保存</small>}
+                          </div>
+                        ))
+                        : adjustment.lockedRate == null
+                          ? '以 Folio 明细为准'
+                          : `${money(adjustment.lockedRate, folio.currency)} · ${adjustment.rateSource}`}
+                    </td>
                     <td>{dateTime(adjustment.effectiveTime)}</td>
                   </tr>
                 ))}

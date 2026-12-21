@@ -5,6 +5,7 @@ import type {
   Stay,
   StayAssignment,
   StayAdjustment,
+  ExtensionNightlyRate,
   StayGuest,
   RoomChangeOptions,
   TurnoverTask,
@@ -54,6 +55,9 @@ export function changeStayRoom(stayId: number, newRoomId: number, reason: string
 
 export const listStayAdjustments = (stayId: number) =>
   apiFetch<StayAdjustment[]>(`/api/admin/stays/${stayId}/stay-adjustments`)
+
+export const listExtensionNightlyRates = (stayId: number) =>
+  apiFetch<ExtensionNightlyRate[]>(`/api/admin/stays/${stayId}/stay-adjustments/nightly-rates`)
 
 export function applyStayAdjustment(
   stayId: number,

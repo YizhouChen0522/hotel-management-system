@@ -55,6 +55,24 @@ export interface StayAdjustment {
   operationalNotice: string | null
 }
 
+export interface ExtensionNightlyRate {
+  id: number
+  adjustmentId: number
+  stayId: number
+  roomTypeId: number
+  stayDate: string
+  rateAmount: number
+  rateSource: string
+  currency: string
+  dynamicPolicyId: number | null
+  dynamicPolicyVersion: number | null
+  manualOverrideId: number | null
+  manualOverrideType: string | null
+  manualOverrideValue: number | null
+  manualOverrideReason: string | null
+  manualOverrideOperatorId: number | null
+}
+
 export interface StayActionEligibility {
   businessDate: string
   hotelDate: string

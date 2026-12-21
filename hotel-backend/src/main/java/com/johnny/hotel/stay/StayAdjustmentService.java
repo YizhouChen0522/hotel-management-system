@@ -40,6 +40,12 @@ public class StayAdjustmentService {
         require(stayContext.reservation(stayId) != null, "Booking does not exist");
         return adjustments.readByStayId(stayId);
     }
+    @Transactional(readOnly = true)
+    public List<ExtensionNightlyRate> nightlyRates(Long stayId) {
+        actor();
+        require(stayContext.reservation(stayId) != null, "Booking does not exist");
+        return adjustments.readNights(stayId);
+    }
     @Transactional
     public StayAdjustment apply(Long stayId,StayAdjustmentRequest request) {
         return applyAs(stayId, request, actor());
@@ -71,23 +77,42 @@ public class StayAdjustmentService {
         var commands=new ArrayList<FolioItemCommand>();
         var previous=activeLate(history);
         if(request.getType()==StayAdjustmentType.EXTENSION) {
-            require(!today.isBefore(end),
-                    "Stay extension can only be confirmed on or after the effective departure date");
             require(request.getNewEnd()!=null && request.getNewEnd().equals(end.plusDays(1)),
                     "A confirmed Stay extension must add exactly one night");
+            require(history.stream().noneMatch(prior -> prior.getAdjustmentType() == 1
+                            && prior.getOldEnd().isAfter(today)),
+                    "An earlier future extension is already confirmed; wait until its added night begins");
             var collisions=conflicts.overlapping(room.getId(),booking.getId(),end,request.getNewEnd());
             require(collisions.isEmpty(),"Extension conflicts with a future reservation; explicitly change room first");
             a.setNewEnd(request.getNewEnd());a.setPreviousLateId(previous==null?null:previous.getId());
             require(folio.getCurrency().equals(hotelCurrency),"Current rate currency differs from Folio currency");
-            var quote=pricing.quote(room.getRoomTypeId(),end,a.getNewEnd());
+            var decisions = pricing.explain(room.getRoomTypeId(), end, a.getNewEnd());
+            require(decisions.size() == 1 && end.equals(decisions.get(0).getStayDate()),
+                    "Extension quote must cover exactly one night");
             one(adjustments.insert(a));
-            for(var n:quote.getNightlyRates()) {
-                one(adjustments.insertNight(ExtensionNightlyRate.builder().adjustmentId(a.getId()).stayId(stayId).roomTypeId(room.getRoomTypeId()).stayDate(n.getStayDate()).rateAmount(n.getPrice()).rateSource(n.getRateSource()).currency(folio.getCurrency()).build()));
-                commands.add(charge(a,assignment,"ROOM_CHARGE",n.getStayDate(),n.getPrice(),null));
-            }
+            var decision = decisions.get(0);
+            one(adjustments.insertNight(ExtensionNightlyRate.builder()
+                    .adjustmentId(a.getId())
+                    .stayId(stayId)
+                    .roomTypeId(room.getRoomTypeId())
+                    .stayDate(decision.getStayDate())
+                    .rateAmount(decision.getFinalRate())
+                    .rateSource(decision.getRateSource())
+                    .currency(folio.getCurrency())
+                    .dynamicPolicyId(decision.getDynamicPolicyId())
+                    .dynamicPolicyVersion(decision.getDynamicPolicyVersion())
+                    .manualOverrideId(decision.getManualOverrideId())
+                    .manualOverrideType(decision.getManualOverrideType())
+                    .manualOverrideValue(decision.getManualValue())
+                    .manualOverrideReason(decision.getManualOverrideReason())
+                    .manualOverrideOperatorId(decision.getManualOverrideOperatorId())
+                    .build()));
+            commands.add(charge(a, assignment, "ROOM_CHARGE", decision.getStayDate(),
+                    decision.getFinalRate(), null));
             reverseLate(a,previous,posted,commands);
         } else if(request.getType()==StayAdjustmentType.EARLY_CHECKOUT) {
-            require(request.getNewEnd()==null&&today.isBefore(booking.getCheckOutDate())&&today.isBefore(end),"Early checkout must precede the original planned departure");
+            require(request.getNewEnd()==null&&today.isBefore(end),
+                    "Early checkout must precede the effective departure date");
             a.setNewEnd(today);one(adjustments.insert(a));
             var unused=posted.stream().filter(i->"ROOM_CHARGE".equals(i.getItemType())&&!i.getBusinessDate().isBefore(today)&&posted.stream().noneMatch(c->i.getId().equals(c.getSourceItemId()))).toList();
             require(unused.size()==ChronoUnit.DAYS.between(today,end),"Unused nightly room charges are incomplete");
