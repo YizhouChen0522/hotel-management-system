@@ -354,3 +354,23 @@ td small { margin-top: 5px; }
 .task-blocker { border-left: 4px solid #b36b1f; overflow-wrap: anywhere; }
 .finance-detail .room-board-facts { overflow-wrap: anywhere; }
 .finance-refund-list .panel { overflow-wrap: anywhere; }
+
+.locale-switcher {
+  display: inline-flex;
+  gap: .25rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.locale-switcher button {
+  padding: .35rem .6rem;
+  border: 1px solid currentColor;
+  border-radius: .35rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.locale-switcher button[aria-pressed="true"] {
+  background: #164e63;
+  color: white;
+  border-color: #164e63;
+}

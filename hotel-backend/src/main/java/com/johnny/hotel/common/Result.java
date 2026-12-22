@@ -8,6 +8,7 @@ public class Result<T> {
     private Integer code;
     private String message;
     private T data;
+    private String errorCode;
 
     private Result(Integer code, String message, T data) {
         this.code = code;
@@ -25,5 +26,11 @@ public class Result<T> {
 
     public static <T> Result<T> error(Integer code, String message) {
         return new Result<>(code, message, null);
+    }
+
+    public static <T> Result<T> error(Integer code, String message, String errorCode) {
+        Result<T> result = new Result<>(code, message, null);
+        result.errorCode = errorCode;
+        return result;
     }
 }

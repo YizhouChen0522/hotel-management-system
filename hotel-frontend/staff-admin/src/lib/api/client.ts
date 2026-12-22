@@ -1,11 +1,18 @@
 import { clearSession, readSession } from '../auth/session'
 import type { ApiResult } from '../../types/auth'
+import { readLocale } from '../../i18n/locale'
+import { businessErrorText } from '../../i18n/business-errors'
 
 const BASE_URL = (import.meta.env.VITE_BACKEND_BASE_URL?.trim() || '').replace(/\/$/, '')
 
 export class ApiError extends Error {
   readonly status: number
-  constructor(message: string, status: number) { super(message); this.status = status }
+  readonly errorCode: string | null
+  constructor(message: string, status: number, errorCode?: string | null) {
+    super(businessErrorText(errorCode, readLocale()) || message)
+    this.status = status
+    this.errorCode = errorCode || null
+  }
 }
 
 export function resolveApiUrl(path: string) { return `${BASE_URL}${path}` }
@@ -20,6 +27,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   let result: ApiResult<T> | null = null
   try { result = await response.json() as ApiResult<T> } catch { /* handled below */ }
   if (result?.code === 401) clearSession()
-  if (!response.ok || !result || result.code !== 200) throw new ApiError(result?.message || 'Request failed', response.status || result?.code || 500)
+  if (!response.ok || !result || result.code !== 200) {
+    throw new ApiError(result?.message || 'Request failed', response.status || result?.code || 500, result?.errorCode)
+  }
   return result.data
 }

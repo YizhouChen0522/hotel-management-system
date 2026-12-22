@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getDrawer, getMyShifts, getShift } from './finance-api'
+import { readLocale } from '../../i18n/locale'
+import { financeDetailText } from './finance-detail-copy'
 
 type CashReadiness = {
   loading: boolean
@@ -46,7 +48,9 @@ export function useCashPostingReadiness(reload: number, enabled = true): CashRea
             shiftId: null,
             currency: null,
             expected: null,
-            error: cause instanceof Error ? cause.message : '收银班次读取失败',
+            error: cause instanceof Error
+              ? cause.message
+              : financeDetailText(readLocale(), '收银班次读取失败'),
           })
         }
       })

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, apiFetch } from '../lib/api/client'
+import { useLocale } from '../i18n/useLocale'
+import { useSearchText } from '../features/front-desk/search-messages'
 
 type SearchType = 'BOOKING' | 'STAY' | 'ROOM'
 
@@ -13,6 +15,8 @@ type SearchMatch = {
 }
 
 export function StaffSearchPage() {
+  const { locale } = useLocale()
+  const t = useSearchText()
   const [type, setType] = useState<SearchType>('BOOKING')
   const [value, setValue] = useState('')
   const [match, setMatch] = useState<SearchMatch | null>(null)
@@ -35,8 +39,8 @@ export function StaffSearchPage() {
       setSearched(true)
     } catch (cause) {
       setError(cause instanceof ApiError && cause.status === 403
-        ? '当前账号没有前台搜索权限。'
-        : cause instanceof Error ? cause.message : '搜索失败，请重试。')
+        ? t('noAccess')
+        : locale === 'en' ? t('failure') : cause instanceof Error ? cause.message : t('failure'))
     } finally {
       setBusy(false)
     }
@@ -46,12 +50,12 @@ export function StaffSearchPage() {
     <div className="page-heading">
       <div>
         <p className="kicker">FRONT DESK · SEARCH</p>
-        <h2>精确搜索</h2>
-        <p>先选择业务类型，再输入准确的 ID 或房号；数字可能同时属于不同类型。</p>
+        <h2>{t('title')}</h2>
+        <p>{t('intro')}</p>
       </div>
     </div>
     <form className="filter-bar" onSubmit={submit}>
-      <label>搜索类型
+      <label>{t('type')}
         <select value={type} onChange={(event) => {
           setType(event.target.value as SearchType)
           setMatch(null)
@@ -62,10 +66,10 @@ export function StaffSearchPage() {
           <option value="ROOM">Room Number</option>
         </select>
       </label>
-      <label>准确编号
+      <label>{t('value')}
         <input value={value} maxLength={50} required
           inputMode={type === 'ROOM' ? 'text' : 'numeric'}
-          placeholder={type === 'ROOM' ? '输入完整房号' : '输入完整数字 ID'}
+          placeholder={type === 'ROOM' ? t('roomPlaceholder') : t('idPlaceholder')}
           onChange={(event) => {
             setValue(event.target.value)
             setMatch(null)
@@ -73,15 +77,15 @@ export function StaffSearchPage() {
           }} />
       </label>
       <button type="submit" className="primary-button" disabled={busy}>
-        {busy ? '查询中…' : '查询'}
+        {busy ? t('searching') : t('search')}
       </button>
     </form>
     {error && <p className="error-banner" role="alert">{error}</p>}
-    {searched && !match && <p className="notice" role="status">没有找到匹配记录，请核对类型和编号。</p>}
+    {searched && !match && <p className="notice" role="status">{t('noMatch')}</p>}
     {match && <div className="panel">
       <h3>{match.title}</h3>
       <p>{match.detail}</p>
-      <Link className="text-link" to={match.path}>打开详情</Link>
+      <Link className="text-link" to={match.path}>{t('open')}</Link>
     </div>}
   </section>
 }

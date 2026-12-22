@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/features/auth/AuthProvider";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
+import { serverLocale } from "@/i18n/server-locale";
 import "./globals.css";
 import "./dynamic.css";
 
@@ -11,11 +13,12 @@ export const metadata: Metadata = {
   description: "A considered hotel stay shaped by place, people and quiet moments.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await serverLocale();
   return (
-    <html lang="zh-CN" data-scroll-behavior="smooth">
+    <html lang={locale} data-scroll-behavior="smooth">
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <LocaleProvider initialLocale={locale}><AuthProvider>{children}</AuthProvider></LocaleProvider>
       </body>
     </html>
   );

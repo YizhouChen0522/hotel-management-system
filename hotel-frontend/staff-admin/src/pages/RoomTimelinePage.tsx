@@ -4,6 +4,8 @@ import { getRoomTimeline } from '../features/front-desk/front-desk-api'
 import { RoomTimelineGrid, RoomTimelineLegend } from '../features/front-desk/RoomTimelineGrid'
 import { ApiError } from '../lib/api/client'
 import type { RoomTimeline } from '../types/room-timeline'
+import { useLocale } from '../i18n/useLocale'
+import { useTimelineText } from '../features/front-desk/timeline-messages'
 import '../features/front-desk/room-timeline.css'
 
 type Filters = {
@@ -17,6 +19,8 @@ type Filters = {
 const initial: Filters = { start: '', days: 14, roomNumber: '', roomTypeId: '', page: 1 }
 
 export function RoomTimelinePage() {
+  const { locale } = useLocale()
+  const t = useTimelineText()
   const [draft, setDraft] = useState(initial)
   const [filters, setFilters] = useState(initial)
   const [timeline, setTimeline] = useState<RoomTimeline | null>(null)
@@ -35,12 +39,12 @@ export function RoomTimelinePage() {
     }).catch((cause: unknown) => {
       if (controller.signal.aborted) return
       setError(cause instanceof ApiError && cause.status === 403
-        ? '当前账号没有房间时间轴读取权限。'
-        : cause instanceof Error ? cause.message : '房间时间轴读取失败')
+        ? t('noAccess')
+        : locale === 'en' ? t('loadFailed') : cause instanceof Error ? cause.message : t('loadFailed'))
       setLoading(false)
     })
     return () => controller.abort()
-  }, [filters, refresh])
+  }, [filters, refresh, locale, t])
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -57,58 +61,56 @@ export function RoomTimelinePage() {
     <div className="page-heading">
       <div>
         <p className="kicker">FRONT DESK · ROOMS</p>
-        <h2>房间时间轴</h2>
-        <p>查看已分房预订、实际入住和当前维修阻断。此页面仅供查看。</p>
+        <h2>{t('title')}</h2>
+        <p>{t('intro')}</p>
       </div>
       <div className="actions">
-        <Link to="/rooms">返回 Room Board</Link>
-        <button type="button" onClick={() => { setLoading(true); setRefresh((value) => value + 1) }}>刷新</button>
+        <Link to="/rooms">{t('back')}</Link>
+        <button type="button" onClick={() => { setLoading(true); setRefresh((value) => value + 1) }}>{t('refresh')}</button>
       </div>
     </div>
 
     {timeline && <>
-      <p className="workflow-note">营业日 {timeline.time.businessDate} · 酒店日期 {timeline.time.hotelDate}
-        {' · '}当前范围从 {timeline.startDate} 起共 {timeline.days} 天</p>
+      <p className="workflow-note">{t('businessDate')} {timeline.time.businessDate} · {t('hotelDate')} {timeline.time.hotelDate}
+        {' · '}{t('start')} {timeline.startDate} · {timeline.days} {t('day')}</p>
       {timeline.time.businessDateStatus !== 'CURRENT' && <p className="warning-banner" role="alert">
-        酒店时间状态：{timeline.time.businessDateStatus}。{timeline.time.reason}
+        {t('timeStatus')}: {timeline.time.businessDateStatus}. {timeline.time.reason}
       </p>}
     </>}
 
     <form className="timeline-filters" onSubmit={submit}>
-      <label>起始日期<input type="date" value={draft.start}
+      <label>{t('start')}<input type="date" value={draft.start}
         onChange={(event) => setDraft({ ...draft, start: event.target.value })} /></label>
-      <label>展示天数<select value={draft.days}
+      <label>{t('days')}<select value={draft.days}
         onChange={(event) => setDraft({ ...draft, days: Number(event.target.value) })}>
-        <option value={7}>7 天</option><option value={14}>14 天</option><option value={28}>28 天</option>
+        <option value={7}>7 {t('day')}</option><option value={14}>14 {t('day')}</option><option value={28}>28 {t('day')}</option>
       </select></label>
-      <label>房号<input value={draft.roomNumber} maxLength={50}
+      <label>{t('roomNumber')}<input value={draft.roomNumber} maxLength={50}
         onChange={(event) => setDraft({ ...draft, roomNumber: event.target.value })}
-        placeholder="搜索房号" /></label>
-      <label>房型<select value={draft.roomTypeId}
+        placeholder={t('searchRoom')} /></label>
+      <label>{t('roomType')}<select value={draft.roomTypeId}
         onChange={(event) => setDraft({ ...draft, roomTypeId: event.target.value })}>
-        <option value="">全部房型</option>
+        <option value="">{t('allTypes')}</option>
         {timeline?.roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
       </select></label>
-      <button type="submit">应用筛选</button>
+      <button type="submit">{t('apply')}</button>
     </form>
 
     <RoomTimelineLegend />
-    <p className="timeline-explanation">空白仅表示本时间轴没有分房或入住记录，并不代表房间可以出售。
-      “当前停用 / 维修”与开放工单的结束时间未知，不能当作未来维修排期。</p>
-    {loading && <p className="notice" role="status">正在读取时间轴…</p>}
+    <p className="timeline-explanation">{t('explanation')}</p>
+    {loading && <p className="notice" role="status">{t('loading')}</p>}
     {error && <p className="error-banner" role="alert">{error}</p>}
     {timeline && <>
-      <p className="timeline-summary">显示 {timeline.rooms.length} / {timeline.totalRooms} 间房。
-        {timeline.unassignedBookings > 0 && <>本日期范围有 {timeline.unassignedBookings} 个已确认但未分房的预订，
-          <Link to="/reservations">请在预订管理查看</Link>。</>}
+      <p className="timeline-summary">{t('shown')} {timeline.rooms.length} / {timeline.totalRooms} {t('rooms')}.
+        {timeline.unassignedBookings > 0 && <> {timeline.unassignedBookings} {t('unassigned')}, <Link to="/reservations">{t('seeReservations')}</Link>.</>}
       </p>
       <RoomTimelineGrid timeline={timeline} />
       <div className="pager">
         <button type="button" disabled={filters.page <= 1 || loading}
-          onClick={() => turnPage(filters.page - 1)}>上一页房间</button>
-        <span>第 {timeline.page} 页 · 每页 {timeline.pageSize} 间</span>
+          onClick={() => turnPage(filters.page - 1)}>{t('previous')}</button>
+        <span>{t('page')} {timeline.page} · {t('perPage')} {timeline.pageSize}</span>
         <button type="button" disabled={loading || filters.page * timeline.pageSize >= timeline.totalRooms}
-          onClick={() => turnPage(filters.page + 1)}>下一页房间</button>
+          onClick={() => turnPage(filters.page + 1)}>{t('next')}</button>
       </div>
     </>}
   </section>

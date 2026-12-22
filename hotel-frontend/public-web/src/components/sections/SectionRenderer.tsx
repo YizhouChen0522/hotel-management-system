@@ -2,6 +2,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { AuthGate } from '@/components/auth/AuthGate'
 import type { PublicLocation, PublicPromotion, PublicScene, PublicSection } from '@/types/cms'
+import { serverLocale } from '@/i18n/server-locale'
+import { messages } from '@/i18n/messages'
 
 type Payload = Record<string, unknown>
 
@@ -27,8 +29,8 @@ function Picture({ src, alt, className = 'editorial-image' }: { src: string; alt
   return <Image src={src} alt={alt} width={1800} height={1100} unoptimized className={className} />
 }
 
-function Empty({ type }: { type: string }) {
-  return <section className="section-empty">{type} 内容正在准备中</section>
+function Empty({ type, message }: { type: string; message: string }) {
+  return <section className="section-empty">{type} · {message}</section>
 }
 
 type Props = {
@@ -38,9 +40,10 @@ type Props = {
   scenes?: PublicScene[]
 }
 
-export function SectionRenderer({ section, promotions = [], location = null, scenes = [] }: Props) {
+export async function SectionRenderer({ section, promotions = [], location = null, scenes = [] }: Props) {
+  const t = messages[await serverLocale()]
   const payload = parse(section.payload)
-  if (!payload) return <Empty type={section.type} />
+  if (!payload) return <Empty type={section.type} message={t['section.preparing']} />
 
   switch (section.type) {
     case 'HERO': {
@@ -54,9 +57,9 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
           <div className="hero-shade" />
           <div className="hero-copy">
             <p className="eyebrow">A SENSE OF PLACE</p>
-            <h1>{stringValue(payload.title) || '静居于此，感受旅途本身'}</h1>
+            <h1>{stringValue(payload.title) || t['section.heroFallback']}</h1>
             <p>{stringValue(payload.subtitle) || ''}</p>
-            <AuthGate label="探索住宿" target="/booking" />
+            <AuthGate label={t['section.explore']} target="/booking" />
           </div>
         </section>
       )
@@ -71,7 +74,7 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
       )
     case 'CTA': {
       const target = safeTarget(stringValue(payload.href)) || '/booking'
-      const label = stringValue(payload.label) || '了解更多'
+      const label = stringValue(payload.label) || t['section.learnMore']
       return (
         <section className="cta-section">
           <div>
@@ -92,7 +95,7 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
           <Picture src={url} alt={stringValue(payload.alt) || ''} />
           {stringValue(payload.caption) && <p>{stringValue(payload.caption)}</p>}
         </section>
-      ) : <Empty type={section.type} />
+      ) : <Empty type={section.type} message={t['section.preparing']} />
     }
     case 'GALLERY': {
       const urls = stringArray(payload.mediaUrls)
@@ -100,7 +103,7 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
         <section className="gallery-section">
           <div className="section-heading">
             <p className="eyebrow">GALLERY</p>
-            <h2>{stringValue(payload.title) || '空间与光影'}</h2>
+            <h2>{stringValue(payload.title) || t['section.galleryFallback']}</h2>
           </div>
           <div className="gallery-grid">
             {urls.map((url, index) => (
@@ -108,7 +111,7 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
             ))}
           </div>
         </section>
-      ) : <Empty type={section.type} />
+      ) : <Empty type={section.type} message={t['section.preparing']} />
     }
     case 'VIDEO': {
       const url = stringValue(payload.mediaUrl)
@@ -117,17 +120,17 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
           <video src={url} controls playsInline preload="metadata" />
           <div>
             <p className="eyebrow">FILM</p>
-            <h2>{stringValue(payload.title) || '在这里，时间有另一种流速'}</h2>
+            <h2>{stringValue(payload.title) || t['section.videoFallback']}</h2>
           </div>
         </section>
-      ) : <Empty type={section.type} />
+      ) : <Empty type={section.type} message={t['section.preparing']} />
     }
     case 'PROMOTION_LIST':
       return (
         <section className="promotion-section">
           <div className="section-heading">
             <p className="eyebrow">OFFERS</p>
-            <h2>{stringValue(payload.title) || '为旅程增添一段特别体验'}</h2>
+            <h2>{stringValue(payload.title) || t['section.offersFallback']}</h2>
           </div>
           {promotions.length ? (
             <div className="card-grid">
@@ -139,22 +142,22 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
                     <h3>{promotion.title}</h3>
                     <p>{promotion.subtitle || promotion.description}</p>
                     {safeTarget(promotion.ctaTarget) && (
-                      <a href={safeTarget(promotion.ctaTarget)!}>{promotion.ctaType || '了解更多'} →</a>
+                      <a href={safeTarget(promotion.ctaTarget)!}>{promotion.ctaType || t['section.learnMore']} →</a>
                     )}
                   </div>
                 </article>
               ))}
             </div>
-          ) : <p className="quiet-empty">暂无正在进行的活动。</p>}
+          ) : <p className="quiet-empty">{t['section.noOffers']}</p>}
         </section>
       )
     case 'ROOM_TYPE_SHOWCASE':
       return (
         <section className="story-section">
           <p className="eyebrow">ROOMS & SUITES</p>
-          <h2>{stringValue(payload.title) || '安静、舒适，与在地风景相连'}</h2>
-          <p>{stringValue(payload.description) || '公开浏览真实房型，登录后查看实时房态与价格。'}</p>
-          <Link className="button-primary" href="/rooms">浏览房型</Link>
+          <h2>{stringValue(payload.title) || t['section.roomsFallback']}</h2>
+          <p>{stringValue(payload.description) || t['section.roomsDescription']}</p>
+          <Link className="button-primary" href="/rooms">{t['section.browseRooms']}</Link>
         </section>
       )
     case 'LOCATION':
@@ -170,14 +173,14 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
               target="_blank"
               rel="noreferrer"
             >
-              查看位置 →
+              {t['section.viewLocation']}
             </a>
           </div>
           <div className="coordinate-art">
             <span>{location.latitude}</span><i /><span>{location.longitude}</span>
           </div>
         </section>
-      ) : <Empty type={section.type} />
+      ) : <Empty type={section.type} message={t['section.preparing']} />
     case 'MODEL_SCENE': {
       const selected = typeof payload.sceneId === 'number'
         ? scenes.filter((scene) => scene.id === payload.sceneId)
@@ -186,7 +189,7 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
         <section className="scene-section">
           <div className="section-heading">
             <p className="eyebrow">VIRTUAL PREVIEW</p>
-            <h2>{stringValue(payload.title) || '先一步走近酒店'}</h2>
+            <h2>{stringValue(payload.title) || t['section.previewFallback']}</h2>
           </div>
           {selected.map((scene) => (
             <article key={scene.id}>
@@ -194,12 +197,12 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
               <div>
                 <h3>{scene.name}</h3>
                 <p>{scene.sceneType} · PUBLIC ORBIT PREVIEW</p>
-                <small>3D 交互将在后续阶段提供；此处不包含房间映射或内部节点。</small>
+                <small>{t['section.sceneNotice']}</small>
               </div>
             </article>
           ))}
         </section>
-      ) : <Empty type={section.type} />
+      ) : <Empty type={section.type} message={t['section.preparing']} />
     }
     case 'CUSTOM_STRUCTURED':
       return (
@@ -208,11 +211,11 @@ export function SectionRenderer({ section, promotions = [], location = null, sce
           <h2>{stringValue(payload.title) || ''}</h2>
           <p>{stringValue(payload.summary) || stringValue(payload.body) || ''}</p>
           {safeTarget(stringValue(payload.href)) && (
-            <a href={safeTarget(stringValue(payload.href))!}>阅读全文 →</a>
+            <a href={safeTarget(stringValue(payload.href))!}>{t['section.readMore']}</a>
           )}
         </section>
       )
     default:
-      return <Empty type={section.type} />
+      return <Empty type={section.type} message={t['section.preparing']} />
   }
 }

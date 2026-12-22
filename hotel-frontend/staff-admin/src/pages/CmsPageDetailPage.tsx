@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { StatusMessage } from '../components/StatusMessage'
 import { BuilderBlockView, BuilderCanvas } from '../features/cms/BuilderCanvas'
@@ -8,22 +8,25 @@ import {
 } from '../features/cms/cms-api'
 import { ApiError } from '../lib/api/client'
 import { PUBLIC_WEB_BASE_URL } from '../lib/config/public-site'
+import { useLocale } from '../i18n/useLocale'
+import { builderText, useBuilderText } from '../features/cms/builder-messages'
+import type { Locale } from '../i18n/locale'
+import { formatHotelDateTime } from '../i18n/format'
 import type { BuilderBlock, BuilderPage, BuilderTheme, BuilderVersion } from '../types/cms-builder'
 
-const themes: { key: BuilderTheme; label: string }[] = [
-  { key: 'BUSINESS', label: '简约商务' },
-  { key: 'SPRING', label: '春日绿' },
-  { key: 'NEW_YEAR', label: '新春红' },
-]
-
-function message(cause: unknown) {
+function message(cause: unknown, locale: Locale) {
   if (cause instanceof ApiError && cause.status === 409) {
-    return `${cause.message} 请刷新页面，确认其他编辑者的改动。`
+    return builderText(locale, 'conflict')
   }
-  return cause instanceof Error ? cause.message : '请求失败'
+  if (locale === 'en') return builderText(locale, 'requestFailed')
+  return cause instanceof Error ? cause.message : builderText(locale, 'requestFailed')
 }
 
 export function CmsPageDetailPage() {
+  const { locale } = useLocale()
+  const t = useBuilderText()
+  const localeRef = useRef(locale)
+  useEffect(() => { localeRef.current = locale }, [locale])
   const id = Number(useParams().id)
   const location = useLocation()
   const navigate = useNavigate()
@@ -83,7 +86,7 @@ export function CmsPageDetailPage() {
         setBlocks(next.blocks)
         setLoading(false)
       }).catch((cause: unknown) => {
-        if (active) { setError(message(cause)); setLoading(false) }
+        if (active) { setError(message(cause, localeRef.current)); setLoading(false) }
       })
     return () => { active = false }
   }, [id, isNew])
@@ -110,9 +113,9 @@ export function CmsPageDetailPage() {
         replaceLegacy, blocks,
       })
       await load()
-      setNotice('草稿已保存。线上页面仍显示上一次发布的版本。')
+      setNotice(t('saved'))
     } catch (cause) {
-      setError(message(cause))
+      setError(message(cause, locale))
       if (isNew && cause instanceof ApiError && cause.status === 409) {
         try {
           const existing = await listBuilderPages(slug, 1)
@@ -132,9 +135,9 @@ export function CmsPageDetailPage() {
       await publishBuilderPage(id, page.version)
       await load()
       setConfirmPublish(false)
-      setNotice('版本已发布；官网按酒店时区的上线和下线时间展示。')
+      setNotice(t('published'))
     } catch (cause) {
-      setError(message(cause))
+      setError(message(cause, locale))
     } finally {
       setBusy(false)
     }
@@ -147,75 +150,76 @@ export function CmsPageDetailPage() {
     try {
       await unpublishBuilderPage(id)
       await load()
-      setNotice('已撤回该页面所有已发布版本。')
+      setNotice(t('unpublished'))
     } catch (cause) {
-      setError(message(cause))
+      setError(message(cause, locale))
     } finally {
       setBusy(false)
     }
   }
 
-  if (!isNew && (!Number.isInteger(id) || id <= 0)) return <StatusMessage error="页面编号无效" />
+  if (!isNew && (!Number.isInteger(id) || id <= 0)) return <StatusMessage error={t('invalidId')} />
   if (loading) return <StatusMessage loading />
-  if (!isNew && !page) return <StatusMessage error={error || '页面不存在'} />
+  if (!isNew && !page) return <StatusMessage error={error || t('pageMissing')} />
 
   const publicUrl = `${PUBLIC_WEB_BASE_URL}/dynamic/${encodeURIComponent(isNew ? slug : page!.slug)}`
   const hasPublished = versions.some((item) => item.status === 'PUBLISHED')
+  const statusLabel = (status: string) => status === 'DRAFT' ? t('draft') : status === 'PUBLISHED' ? t('publishedStatus') : status === 'UNPUBLISHED' ? t('withdrawn') : status
 
   return <section className="cms-builder-page">
-    <p><Link to="/cms">← 返回官网内容</Link></p>
+    <p><Link to="/cms">← {t('back')}</Link></p>
     <div className="page-heading">
       <div>
-        <p className="kicker">官网动态页面 · {isNew ? '新建草稿' : `${page!.status} · v${page!.version}`}</p>
-        <h2>{title || (isNew ? '新建页面' : page!.slug)}</h2>
-        <p>公开地址：<a href={publicUrl} target="_blank" rel="noreferrer">{publicUrl}</a></p>
+        <p className="kicker">CMS · {isNew ? t('newDraft') : `${statusLabel(page!.status)} · v${page!.version}`}</p>
+        <h2>{title || (isNew ? t('newPage') : page!.slug)}</h2>
+        <p>{t('publicUrl')}: <a href={publicUrl} target="_blank" rel="noreferrer">{publicUrl}</a></p>
       </div>
       <div className="actions">
-        <button type="button" onClick={() => setPreview(!preview)}>{preview ? '返回编辑' : '真实页面预览'}</button>
+        <button type="button" onClick={() => setPreview(!preview)}>{preview ? t('edit') : t('preview')}</button>
         <button type="button" disabled={busy || !title.trim() || !isNew && !dirty && page!.status === 'DRAFT'} onClick={() => void save()}>
-          {busy ? '处理中…' : '保存草稿'}
+          {busy ? t('processing') : t('save')}
         </button>
         <button type="button" disabled={busy || isNew || page!.status !== 'DRAFT' || dirty}
-          onClick={() => setConfirmPublish(true)}>确认发布</button>
+          onClick={() => setConfirmPublish(true)}>{t('publish')}</button>
       </div>
     </div>
 
     {error && <p className="error-banner" role="alert">{error}
-      {!isNew && <button onClick={() => void load()}>重新读取</button>}
+      {!isNew && <button onClick={() => void load()}>{t('reload')}</button>}
     </p>}
-    {duplicateId && <p><Link to={`/cms/pages/${duplicateId}`}>打开已有同名页面</Link></p>}
+    {duplicateId && <p><Link to={`/cms/pages/${duplicateId}`}>{t('openExisting')}</Link></p>}
     {notice && <p className="success-banner">{notice}</p>}
-    {dirty && <p className="warning-banner">有未保存的修改。请先保存草稿，再发布。</p>}
+    {dirty && <p className="warning-banner">{t('unsaved')}</p>}
     {page && page.legacySectionCount > 0 && <div className="warning-banner">
-      这个页面含有 {page.legacySectionCount} 个旧版内容块。转换为可视化页面会替换旧内容；历史发布版本会保留。
+      {locale === 'en' ? `This page contains ${page.legacySectionCount} legacy blocks. Converting it replaces those blocks; published versions remain in history.` : `这个页面含有 ${page.legacySectionCount} 个旧版内容块。转换为可视化页面会替换旧内容；历史发布版本会保留。`}
       <label><input type="checkbox" checked={replaceLegacy}
-        onChange={(event) => setReplaceLegacy(event.target.checked)} /> 我确认替换旧版内容块</label>
+        onChange={(event) => setReplaceLegacy(event.target.checked)} /> {t('legacyConfirm')}</label>
     </div>}
 
     <div className="panel content-metadata">
       <div className="form-grid">
-        <label>页面标题<input value={title} maxLength={200} onChange={(event) => changeTitle(event.target.value)} /></label>
-        {isNew && <label>页面地址 /dynamic/<input value={slug} maxLength={120}
+        <label>{t('title')}<input value={title} maxLength={200} onChange={(event) => changeTitle(event.target.value)} /></label>
+        {isNew && <label>{t('slug')} /dynamic/<input value={slug} maxLength={120}
           onChange={(event) => {
             setSlugEdited(true)
             setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))
             setDirty(true)
           }} /></label>}
-        <label>主题<select value={theme} onChange={(event) => {
+        <label>{t('theme')}<select value={theme} onChange={(event) => {
           setTheme(event.target.value as BuilderTheme); setDirty(true)
-        }}>{themes.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
-        <label>上线时间（酒店时区）<input type="datetime-local" value={visibleFrom}
+        }}>{([['BUSINESS', 'business'], ['SPRING', 'spring'], ['NEW_YEAR', 'newYear']] as const).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
+        <label>{t('starts')}<input type="datetime-local" value={visibleFrom}
           onChange={(event) => { setVisibleFrom(event.target.value); setDirty(true) }} /></label>
-        <label>下线时间（酒店时区）<input type="datetime-local" value={visibleUntil}
+        <label>{t('ends')}<input type="datetime-local" value={visibleUntil}
           onChange={(event) => { setVisibleUntil(event.target.value); setDirty(true) }} /></label>
       </div>
-      <p>页面地址 /dynamic/{isNew ? slug : page!.slug}。地址由数据库保证唯一；若要更新同名内容，请编辑当前页面并发布新版本。</p>
+      <p>{locale === 'en' ? `Path /dynamic/${isNew ? slug : page!.slug}. Slugs are unique. Edit and publish the existing page to update its content.` : `页面地址 /dynamic/${isNew ? slug : page!.slug}。地址由数据库保证唯一；若要更新同名内容，请编辑当前页面并发布新版本。`}</p>
     </div>
 
     {preview ? <div className={`builder-preview theme-${theme.toLowerCase()}`}>
       <h1>{title}</h1>
       {blocks.map((block) => <BuilderBlockView block={block} key={block.id} />)}
-      {blocks.length === 0 && <p>页面还没有内容块。</p>}
+      {blocks.length === 0 && <p>{t('noBlocks')}</p>}
     </div> : <BuilderCanvas key={page?.version || 'new'} blocks={blocks} theme={theme} onChange={(next) => {
       if (JSON.stringify(next) !== JSON.stringify(blocks)) {
         setBlocks(next)
@@ -223,23 +227,23 @@ export function CmsPageDetailPage() {
       }
     }} />}
 
-    {confirmPublish && <div className="panel cms-publish-confirm" role="region" aria-label="发布确认">
-      <h3>确认发布此版本？</h3>
-      <p>发布会让新版本按设定时间取代旧版。旧版留在版本记录中，草稿修改此前不会影响线上。</p>
+    {confirmPublish && <div className="panel cms-publish-confirm" role="region" aria-label={t('publishConfirm')}>
+      <h3>{t('publishConfirm')}</h3>
+      <p>{t('publishExplanation')}</p>
       <div className="actions">
-        <button disabled={busy} onClick={() => void publish()}>确认发布 v{page?.version}</button>
-        <button disabled={busy} onClick={() => setConfirmPublish(false)}>返回编辑</button>
+        <button disabled={busy} onClick={() => void publish()}>{t('publish')} v{page?.version}</button>
+        <button disabled={busy} onClick={() => setConfirmPublish(false)}>{t('edit')}</button>
       </div>
     </div>}
 
     <div className="panel">
-      <h3>版本与发布记录</h3>
+      <h3>{t('versions')}</h3>
       <ul>{versions.map((item) => <li key={item.id}>
-        v{item.version} · {item.status} · {item.title}
-        {item.publishedAt && ` · 发布于 ${item.publishedAt}`}
+        v{item.version} · {statusLabel(item.status)} · {item.title}
+        {item.publishedAt && ` · ${t('publishedAt')} ${formatHotelDateTime(item.publishedAt, locale)}`}
       </li>)}</ul>
       {hasPublished && <button className="danger-button" disabled={busy}
-        onClick={() => void unpublish()}>撤回所有已发布版本</button>}
+        onClick={() => void unpublish()}>{t('unpublish')}</button>}
     </div>
   </section>
 }

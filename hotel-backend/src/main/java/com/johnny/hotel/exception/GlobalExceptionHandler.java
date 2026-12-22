@@ -18,7 +18,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public org.springframework.http.ResponseEntity<Result<Void>> handleBusinessException(BusinessException e) {
         int status = e.getCode() >= 400 && e.getCode() <= 599 ? e.getCode() : 400;
-        return org.springframework.http.ResponseEntity.status(status).body(Result.error(status, e.getMessage()));
+        return org.springframework.http.ResponseEntity.status(status)
+                .body(Result.error(status, e.getMessage(),
+                        e.getErrorCode() != null ? e.getErrorCode() : BusinessErrorCatalog.codeFor(e.getMessage())));
     }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)

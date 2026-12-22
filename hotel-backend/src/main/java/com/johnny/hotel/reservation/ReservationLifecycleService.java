@@ -216,7 +216,7 @@ public class ReservationLifecycleService {
         var s=deposits.lockSettlement(settlementId);
         require(s!=null&&s.getAccountId().equals(a.getId())&&"REFUND".equals(s.getKind()),"Refund obligation not found");
         if(s.getStatus()==1){require(ref.equals(s.getExternalReference()),"External refund was already confirmed differently");return s;}
-        throw new BusinessException(409,
+        throw new BusinessException(409, "REFUND_EXTERNAL_PROOF_REQUIRED",
                 "External reference alone cannot prove a refund. Use a verified channel-specific settlement workflow");
     }
 

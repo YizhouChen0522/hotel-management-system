@@ -7,11 +7,17 @@ import { ClientApiError } from "@/lib/api/client-fetch";
 import type { WalletAccount } from "@/types/financial";
 import { accountApi } from "./account-api";
 import { currency } from "./format";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { customerError } from "@/i18n/errors";
 
 export function AccountOverview() {
+  const { locale, t } = useLocale();
   const { session, logout } = useAuth();
   const [wallet, setWallet] = useState<WalletAccount | null>(null);
   const [error, setError] = useState("");
+  const walletStatus = wallet?.status === 'ACTIVE' ? t('account.walletActive')
+    : wallet?.status === 'FROZEN' ? t('account.walletFrozen')
+      : wallet?.status === 'CLOSED' ? t('account.walletClosed') : '';
 
   useEffect(() => {
     if (!session) return;
@@ -19,49 +25,49 @@ export function AccountOverview() {
       .then(setWallet)
       .catch((reason: unknown) => {
         if (reason instanceof ClientApiError && reason.status === 401) logout();
-        setError(reason instanceof Error ? reason.message : "账户摘要加载失败");
+        setError(customerError(reason, locale, t('account.error')));
       });
-  }, [session, logout]);
+  }, [session, logout, t, locale]);
 
   return (
     <section className="account-shell">
       <header className="account-heading">
         <div>
           <p className="eyebrow">CUSTOMER ACCOUNT</p>
-          <h1>欢迎回来，{session?.user.realName || session?.user.username}</h1>
+          <h1>{t('account.welcome')}, {session?.user.realName || session?.user.username}</h1>
           <p>{session?.user.email}</p>
         </div>
-        <button className="button-secondary" onClick={logout}>退出登录</button>
+        <button className="button-secondary" onClick={logout}>{t('nav.logout')}</button>
       </header>
 
       {error && <p className="form-error">{error}</p>}
       <div className="account-cards">
         <Link href="/wallet" className="account-card featured">
           <span>Wallet</span>
-          <strong>{wallet ? currency(wallet.balance, wallet.currency) : "正在读取…"}</strong>
-          <small>{wallet ? `状态：${wallet.status}` : "查看余额与充值申请"}</small>
+          <strong>{wallet ? currency(wallet.balance, wallet.currency, locale) : t('account.loading')}</strong>
+          <small>{wallet ? `${t('account.status')}: ${walletStatus}` : t('account.walletHint')}</small>
         </Link>
         <Link href="/bookings" className="account-card">
           <span>Reservations</span>
-          <strong>我的预订</strong>
-          <small>查看申请、订金和入住关联</small>
+          <strong>{t('nav.bookings')}</strong>
+          <small>{t('account.bookingHint')}</small>
         </Link>
         <Link href="/folios" className="account-card">
           <span>Bills</span>
-          <strong>住宿账单</strong>
-          <small>Folio 明细、支付与退款</small>
+          <strong>{t('account.bills')}</strong>
+          <small>{t('account.billHint')}</small>
         </Link>
         <Link href="/invoices" className="account-card">
           <span>Invoices</span>
-          <strong>正式发票</strong>
-          <small>查看已开具的不可变快照</small>
+          <strong>{t('account.invoices')}</strong>
+          <small>{t('account.invoiceHint')}</small>
         </Link>
       </div>
 
       <dl className="profile-strip">
-        <div><dt>用户名</dt><dd>{session?.user.username}</dd></div>
-        <div><dt>电话</dt><dd>{session?.user.phone || "未填写"}</dd></div>
-        <div><dt>账户状态</dt><dd>{session?.user.status === 1 ? "正常" : "受限"}</dd></div>
+        <div><dt>{t('account.username')}</dt><dd>{session?.user.username}</dd></div>
+        <div><dt>{t('account.phone')}</dt><dd>{session?.user.phone || t('account.notProvided')}</dd></div>
+        <div><dt>{t('account.accountStatus')}</dt><dd>{session?.user.status === 1 ? t('account.active') : t('account.restricted')}</dd></div>
       </dl>
     </section>
   );

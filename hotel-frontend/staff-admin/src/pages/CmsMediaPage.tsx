@@ -1,3 +1,5 @@
+import { useLocale } from '../i18n/useLocale'
+import { remainingPageText } from '../i18n/remaining-page-copy'
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 import { useEffect, useState, type FormEvent } from 'react'
 import { archiveMedia, listMedia, uploadMedia } from '../features/cms/cms-api'
@@ -12,6 +14,8 @@ const formatSize = (bytes: number) => {
 }
 
 export function CmsMediaPage() {
+  const { locale } = useLocale()
+  const l = (value: string) => remainingPageText(locale, value)
   const [items, setItems] = useState<CmsMedia[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -28,7 +32,7 @@ export function CmsMediaPage() {
       setItems(response.items)
       setTotal(response.total)
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : '加载失败')
+      setError(loadError instanceof Error ? loadError.message : l('加载失败'))
     } finally {
       setBusy(false)
     }
@@ -42,7 +46,7 @@ export function CmsMediaPage() {
     event.preventDefault()
     const input = event.currentTarget.elements.namedItem('file') as HTMLInputElement
     if (!input.files?.[0]) {
-      setError('请选择文件')
+      setError(l('请选择文件'))
       return
     }
 
@@ -53,7 +57,7 @@ export function CmsMediaPage() {
       input.value = ''
       await load()
     } catch (uploadError) {
-      setError(uploadError instanceof ApiError ? uploadError.message : '上传失败')
+      setError(uploadError instanceof ApiError ? uploadError.message : l('上传失败'))
     } finally {
       setBusy(false)
     }
@@ -67,7 +71,7 @@ export function CmsMediaPage() {
       setPendingArchiveId(null)
       await load()
     } catch (archiveError) {
-      setError(archiveError instanceof Error ? archiveError.message : '归档失败')
+      setError(archiveError instanceof Error ? archiveError.message : l('归档失败'))
     } finally {
       setBusy(false)
     }
@@ -78,14 +82,14 @@ export function CmsMediaPage() {
       <div className="page-heading">
         <div>
           <p className="kicker">PUBLIC WEBSITE</p>
-          <h2>媒体库</h2>
-          <p>先上传素材，再在 Promotion、Section 或 Scene 中按 Media ID 选择。</p>
+          <h2>{l('媒体库')}</h2>
+          <p>{l('先上传素材，再在 Promotion、Section 或 Scene 中按 Media ID 选择。')}</p>
         </div>
       </div>
 
       <form className="panel form-grid" onSubmit={submit}>
         <label>
-          素材类型
+          {l('素材类型')}
           <select value={type} onChange={(event) => setType(event.target.value as MediaType)}>
             <option>IMAGE</option>
             <option>VIDEO</option>
@@ -93,7 +97,7 @@ export function CmsMediaPage() {
           </select>
         </label>
         <label>
-          本地文件
+          {l('本地文件')}
           <input
             name="file"
             type="file"
@@ -106,14 +110,14 @@ export function CmsMediaPage() {
             }
           />
         </label>
-        <button disabled={busy}>{busy ? '上传中…' : '上传素材'}</button>
+        <button disabled={busy}>{l(busy ? '上传中…' : '上传素材')}</button>
       </form>
 
       {error && <p className="error-banner">{error}</p>}
       {busy && !items.length ? (
-        <p className="state-card">加载中…</p>
+        <p className="state-card">{l('加载中…')}</p>
       ) : !items.length ? (
-        <p className="empty-state">暂无媒体。</p>
+        <p className="empty-state">{l('暂无媒体。')}</p>
       ) : (
         <div className="media-grid">
           {items.map((media) => (
@@ -130,17 +134,17 @@ export function CmsMediaPage() {
               <p>{formatSize(media.sizeBytes)} · {media.status}</p>
               {media.status === 'ACTIVE' && pendingArchiveId !== media.id && (
                 <button className="danger-button" onClick={() => setPendingArchiveId(media.id)}>
-                  归档素材
+                  {l('归档素材')}
                 </button>
               )}
               {pendingArchiveId === media.id && (
                 <div className="inline-confirm" role="alert">
-                  <p>已发布内容引用的媒体无法归档。确认归档这项素材？</p>
+                  <p>{l('已发布内容引用的媒体无法归档。确认归档这项素材？')}</p>
                   <button disabled={busy} onClick={() => void confirmArchive(media.id)}>
-                    确认归档
+                    {l('确认归档')}
                   </button>
                   <button disabled={busy} onClick={() => setPendingArchiveId(null)}>
-                    取消
+                    {l('取消')}
                   </button>
                 </div>
               )}
@@ -151,11 +155,11 @@ export function CmsMediaPage() {
 
       <div className="pager">
         <button disabled={page === 1} onClick={() => setPage((current) => current - 1)}>
-          上一页
+          {l('上一页')}
         </button>
-        <span>第 {page} 页 · 共 {total} 条</span>
+        <span>{locale === 'en' ? `Page ${page} · ${total} items` : `第 ${page} 页 · 共 ${total} 条`}</span>
         <button disabled={page * 20 >= total} onClick={() => setPage((current) => current + 1)}>
-          下一页
+          {l('下一页')}
         </button>
       </div>
     </section>

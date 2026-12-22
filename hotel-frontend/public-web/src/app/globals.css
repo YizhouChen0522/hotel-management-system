@@ -63,3 +63,21 @@
 }
 
 
+.locale-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+.locale-switcher button {
+  border: 1px solid currentColor;
+  border-radius: .3rem;
+  padding: .35rem .55rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.locale-switcher button[aria-pressed="true"] {
+  background: #315b4e;
+  border-color: #315b4e;
+  color: white;
+}

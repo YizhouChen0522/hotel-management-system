@@ -5,6 +5,10 @@ import { MediaPicker } from './MediaPicker'
 import { BlockOrderControls } from './BlockOrderControls'
 import { resolveApiUrl } from '../../lib/api/client'
 import { readSession } from '../../lib/auth/session'
+import { useLocale } from '../../i18n/useLocale'
+import { builderText, useBuilderText } from './builder-messages'
+import { puckDictionary } from './puck-dictionary'
+import type { Locale } from '../../i18n/locale'
 import type { BuilderBlock, BuilderTheme } from '../../types/cms-builder'
 import './builder.css'
 
@@ -19,21 +23,24 @@ type ImageProps = StyleProps & { mediaId: number; alt: string; caption: string }
 type VideoProps = StyleProps & { mediaId: number; caption: string }
 type BlockProps = StyleProps & { text: string; mediaId: number; alt: string; caption: string }
 
-const styleFields = {
-  fontFamily: { type: 'select', options: [{ label: '无衬线', value: 'SANS' }, { label: '衬线', value: 'SERIF' }] },
+function styleFields(locale: Locale) {
+  const t = (key: Parameters<typeof builderText>[1]) => builderText(locale, key)
+  return {
+  fontFamily: { type: 'select', options: [{ label: t('sans'), value: 'SANS' }, { label: t('serif'), value: 'SERIF' }] },
   fontSize: { type: 'select', options: [
-    { label: '小', value: 'SMALL' }, { label: '普通', value: 'NORMAL' },
-    { label: '大', value: 'LARGE' }, { label: '主标题', value: 'HERO' },
+    { label: t('small'), value: 'SMALL' }, { label: t('normal'), value: 'NORMAL' },
+    { label: t('large'), value: 'LARGE' }, { label: t('hero'), value: 'HERO' },
   ] },
   color: { type: 'select', options: [
-    { label: '默认', value: 'DEFAULT' }, { label: '柔和', value: 'MUTED' },
-    { label: '强调', value: 'ACCENT' },
+    { label: t('default'), value: 'DEFAULT' }, { label: t('muted'), value: 'MUTED' },
+    { label: t('accent'), value: 'ACCENT' },
   ] },
   alignment: { type: 'select', options: [
-    { label: '左对齐', value: 'LEFT' }, { label: '居中', value: 'CENTER' },
-    { label: '右对齐', value: 'RIGHT' },
+    { label: t('left'), value: 'LEFT' }, { label: t('center'), value: 'CENTER' },
+    { label: t('right'), value: 'RIGHT' },
   ] },
 } as const
+}
 
 const defaults: BlockProps = {
   text: '', mediaId: 0, alt: '', caption: '',
@@ -41,6 +48,7 @@ const defaults: BlockProps = {
 }
 
 function ProtectedMedia({ id, type, alt }: { id: number; type: 'IMAGE' | 'VIDEO'; alt: string }) {
+  const t = useBuilderText()
   const [source, setSource] = useState('')
   useEffect(() => {
     if (!id) return
@@ -50,7 +58,7 @@ function ProtectedMedia({ id, type, alt }: { id: number; type: 'IMAGE' | 'VIDEO'
     fetch(resolveApiUrl(`/api/admin/cms/builder/media/${id}/preview`), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     }).then((response) => {
-      if (!response.ok) throw new Error('媒体预览不可用')
+      if (!response.ok) throw new Error('Media preview unavailable')
       return response.blob()
     }).then((blob) => {
       objectUrl = URL.createObjectURL(blob)
@@ -62,8 +70,8 @@ function ProtectedMedia({ id, type, alt }: { id: number; type: 'IMAGE' | 'VIDEO'
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [id])
-  if (!id) return <p className="builder-media-placeholder">从右侧选择素材</p>
-  if (!source) return <p className="builder-media-placeholder">正在加载素材…</p>
+  if (!id) return <p className="builder-media-placeholder">{t('chooseMedia')}</p>
+  if (!source) return <p className="builder-media-placeholder">{t('loadingMedia')}</p>
   return type === 'IMAGE'
     ? <img className="builder-image" src={source} alt={alt} />
     : <video className="builder-video" src={source} controls />
@@ -87,7 +95,8 @@ export function BuilderBlockView({ block }: { block: BuilderBlock }) {
   </div>
 }
 
-function createConfig(): Config<{ Text: TextProps; Image: ImageProps; Video: VideoProps }> {
+function createConfig(locale: Locale): Config<{ Text: TextProps; Image: ImageProps; Video: VideoProps }> {
+  const t = (key: Parameters<typeof builderText>[1]) => builderText(locale, key)
   const mediaField = (type: 'IMAGE' | 'VIDEO') => ({
     type: 'custom' as const,
     render: ({ value, onChange }: { value: number; onChange: (value: number) => void }) =>
@@ -100,23 +109,23 @@ function createConfig(): Config<{ Text: TextProps; Image: ImageProps; Video: Vid
     },
     components: {
       Text: {
-        label: '文字', defaultProps: { ...defaults, text: '输入正文' },
-        fields: { text: { type: 'textarea' }, ...styleFields },
+        label: t('text'), defaultProps: { ...defaults, text: '' },
+        fields: { text: { type: 'textarea', label: t('enterBody') }, ...styleFields(locale) },
         render: (props) => <div className={blockClass({ ...defaults, ...props })}><p className="builder-text">{props.text}</p></div>,
       },
       Image: {
-        label: '图片', defaultProps: { ...defaults },
+        label: t('image'), defaultProps: { ...defaults },
         fields: { mediaId: mediaField('IMAGE'), alt: { type: 'text' },
-          caption: { type: 'text' }, ...styleFields },
+          caption: { type: 'text' }, ...styleFields(locale) },
         render: (props) => <div className={blockClass({ ...defaults, ...props })}>
           <ProtectedMedia id={props.mediaId} type="IMAGE" alt={props.alt} />
           {props.caption && <p className="builder-caption">{props.caption}</p>}
         </div>,
       },
       Video: {
-        label: '视频', defaultProps: { ...defaults },
+        label: t('video'), defaultProps: { ...defaults },
         fields: { mediaId: mediaField('VIDEO'), caption: { type: 'text' },
-          ...styleFields },
+          ...styleFields(locale) },
         render: (props) => <div className={blockClass({ ...defaults, ...props })}>
           <ProtectedMedia id={props.mediaId} type="VIDEO" alt="" />
           {props.caption && <p className="builder-caption">{props.caption}</p>}
@@ -163,12 +172,15 @@ export function BuilderCanvas({ blocks, theme, onChange }: {
   theme: BuilderTheme
   onChange: (blocks: BuilderBlock[]) => void
 }) {
-  const config = useMemo(() => createConfig(), [])
+  const { locale } = useLocale()
+  const t = useBuilderText()
+  const config = useMemo(() => createConfig(locale), [locale])
   const data = useMemo(() => toData(blocks), [blocks])
   return <div className={`builder-editor theme-${theme.toLowerCase()}`}>
     <BlockOrderControls blocks={blocks} onChange={onChange} />
-    <Puck key={blocks.map((block) => block.id).join('|')} config={config} data={data}
+    <Puck key={`${locale}:${blocks.map((block) => block.id).join('|')}`} config={config} data={data}
       iframe={{ enabled: false }}
+      dictionary={puckDictionary(locale)}
       renderHeaderActions={({ dispatch, state }) => <div className="builder-insert-actions">
         {(['Text', 'Image', 'Video'] as const).map((type) => <button
           key={type}
@@ -179,7 +191,7 @@ export function BuilderCanvas({ blocks, theme, onChange }: {
             destinationZone: 'root:default-zone',
             destinationIndex: state.data.content.length,
           })}
-        >添加{type === 'Text' ? '文字' : type === 'Image' ? '图片' : '视频'}</button>)}
+        >{t('add')} {t(type === 'Text' ? 'text' : type === 'Image' ? 'image' : 'video')}</button>)}
       </div>}
       onChange={(next) => onChange(fromData(next))} />
   </div>

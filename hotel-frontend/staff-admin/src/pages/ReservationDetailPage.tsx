@@ -34,8 +34,13 @@ import {
   getStayByBooking,
 } from '../features/stay/stay-api'
 import type { Room as AssignedRoom } from '../types/reservation'
+import { useLocale } from '../i18n/useLocale'
+import { useReservationDetailText, type ReservationDetailMessageKey } from '../features/reservation/detail-messages'
+import type { Locale } from '../i18n/locale'
 
 export function ReservationDetailPage() {
+  const { locale } = useLocale()
+  const t = useReservationDetailText()
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const [booking, setBooking] = useState<Reservation | null>(null)
@@ -56,7 +61,7 @@ export function ReservationDetailPage() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<ReservationDetailMessageKey | null>(null)
   const [confirmAction, setConfirmAction] = useState<'reject' | 'cancel' | 'assign' | 'checkin' | null>(null)
 
   const load = useCallback(async () => {
@@ -93,27 +98,27 @@ export function ReservationDetailPage() {
       setExistingStayId(stayResult.status === 'fulfilled' ? stayResult.value.items[0]?.id ?? null : null)
       setStayReadError(stayResult.status === 'rejected')
     } catch (cause) {
-      setError(message(cause))
+      setError(message(cause, t))
     } finally {
       setLoading(false)
     }
-  }, [id])
+  }, [id, t])
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0)
     return () => window.clearTimeout(timer)
   }, [load])
 
-  async function run(action: () => Promise<Reservation>, success: string) {
+  async function run(action: () => Promise<Reservation>, success: ReservationDetailMessageKey) {
     setBusy(true)
     setError('')
-    setNotice('')
+    setNotice(null)
     try {
       await action()
       setNotice(success)
       await load()
     } catch (cause) {
-      setError(message(cause))
+      setError(message(cause, t))
     } finally {
       setBusy(false)
     }
@@ -122,16 +127,16 @@ export function ReservationDetailPage() {
   async function registerGuest(request: AddBookingGuestRequest): Promise<boolean> {
     setBusy(true)
     setError('')
-    setNotice('')
+      setNotice(null)
     try {
       await addBookingGuest(id, request)
       setGuests(await getBookingGuests(id))
-      setNotice('住客已登记，请复核资料后办理入住。')
+      setNotice('guestRegistered')
       return true
     } catch (cause) {
       setError(cause instanceof ApiError && cause.status === 409
-        ? `住客登记状态已变化：${cause.message}`
-        : message(cause))
+        ? `${t('guestChanged')}: ${cause.message}`
+        : message(cause, t))
       try {
         setGuests(await getBookingGuests(id))
       } catch {
@@ -143,7 +148,7 @@ export function ReservationDetailPage() {
     }
   }
 
-  function confirmReservationAction(action: () => Promise<Reservation>, success: string) {
+  function confirmReservationAction(action: () => Promise<Reservation>, success: ReservationDetailMessageKey) {
     setConfirmAction(null)
     void run(action, success)
   }
@@ -156,32 +161,32 @@ export function ReservationDetailPage() {
   async function checkIn() {
     setBusy(true)
     setError('')
-    setNotice('')
+    setNotice(null)
     try {
       await confirmGuestRegistration(id)
       const stay = await checkInReservation(id)
       navigate(`/stays/${stay.id}`, { replace: true })
     } catch (cause) {
-      setError(message(cause))
+      setError(message(cause, t))
       await load()
     } finally {
       setBusy(false)
     }
   }
 
-  if (!Number.isInteger(id) || id <= 0) return <p className="error-banner">预订 ID 无效</p>
-  if (loading && !booking) return <p className="state-card">正在读取预订详情…</p>
-  if (!booking) return <p className="error-banner">{error || '预订不存在'}</p>
+  if (!Number.isInteger(id) || id <= 0) return <p className="error-banner">{t('invalidId')}</p>
+  if (loading && !booking) return <p className="state-card">{t('loading')}</p>
+  if (!booking) return <p className="error-banner">{error || t('missing')}</p>
 
   const selectedRoom = Number(roomId)
   const assignedOptionMissing = booking.reservedRoomId != null && !rooms.some((room) => room.id === booking.reservedRoomId)
   const primaryGuest = guests.find((entry) => entry.role === 'PRIMARY')?.guest
   const approvalBlocker = roomReadError
-    ? '可分配房间读取失败，请刷新后重试。'
+    ? t('roomReadFailed')
     : stayReadError
-      ? '关联住宿读取失败，请刷新后重试。'
+      ? t('stayReadFailed')
     : !selectedRoom
-      ? rooms.length === 0 ? '当前没有可分配房间，请先检查库存与房态。' : '请先选择具体房间。'
+      ? rooms.length === 0 ? t('noRooms') : t('chooseSpecificRoom')
       : null
   const checkInBlocker = checkInBlockReason(
     booking,
@@ -190,57 +195,59 @@ export function ReservationDetailPage() {
     hotelDate,
     guestReadError,
     stayReadError,
+    locale,
+    t,
   )
   const checkInReady = checkInBlocker == null
 
   return (
     <section>
-      <Link className="back-link" to="/reservations">← 返回预订列表</Link>
+      <Link className="back-link" to="/reservations">← {t('back')}</Link>
       <div className="page-heading">
         <div>
           <p className="kicker">RESERVATION #{booking.id}</p>
-          <h2>{booking.bookerName || '未登记订房人'}</h2>
-          <p>{booking.roomTypeName} · {booking.checkInDate} 至 {booking.checkOutDate}</p>
+          <h2>{booking.bookerName || t('bookerUnknown')}</h2>
+          <p>{booking.roomTypeName} · {booking.checkInDate} {t('to')} {booking.checkOutDate}</p>
         </div>
-        <span className={`status-badge status-${booking.status}`}>{reservationStatus(booking.status)}</span>
+        <span className={`status-badge status-${booking.status}`}>{reservationStatus(booking.status, locale)}</span>
       </div>
 
       {error && <p className="error-banner">{error}</p>}
-      {notice && <p className="success-banner">{notice}</p>}
+      {notice && <p className="success-banner">{t(notice)}</p>}
 
       <div className="summary-grid">
-        <article className="summary-card"><span>合同金额</span><strong>{money(booking.totalPrice)}</strong><small>以后端已接受报价为准</small></article>
-        <article className="summary-card"><span>已收订金</span><strong>{money(deposit?.received || 0)}</strong><small>{booking.reservationSource === 'WALK_IN' ? 'Walk-in 无预订订金' : `可用 ${money(deposit?.available || 0)}`}</small></article>
-        <article className="summary-card"><span>具体房间</span><strong>{booking.reservedRoomNumber || '待分配'}</strong><small>{assignedRoom ? roomStatus(assignedRoom.status) : `Room ID ${booking.reservedRoomId || '—'}`}</small></article>
-        <article className="summary-card"><span>来源</span><strong>{booking.reservationSource}</strong><small>{dateTime(booking.createTime)}</small></article>
+        <article className="summary-card"><span>{t('contractAmount')}</span><strong>{money(booking.totalPrice, 'CNY', locale)}</strong><small>{t('acceptedQuote')}</small></article>
+        <article className="summary-card"><span>{t('depositReceived')}</span><strong>{money(deposit?.received || 0, 'CNY', locale)}</strong><small>{booking.reservationSource === 'WALK_IN' ? t('walkInNoDeposit') : `${t('available')} ${money(deposit?.available || 0, 'CNY', locale)}`}</small></article>
+        <article className="summary-card"><span>{t('room')}</span><strong>{booking.reservedRoomNumber || t('unassigned')}</strong><small>{assignedRoom ? roomStatus(assignedRoom.status, locale) : `Room ID ${booking.reservedRoomId || '—'}`}</small></article>
+        <article className="summary-card"><span>{t('source')}</span><strong>{booking.reservationSource}</strong><small>{dateTime(booking.createTime, locale)}</small></article>
       </div>
 
       <div className="detail-columns">
         <article className="panel">
-          <div className="panel-heading"><div><h3>合同与订房人</h3><p>原始 Reservation 合同信息</p></div></div>
+          <div className="panel-heading"><div><h3>{t('contractBooker')}</h3><p>{t('contractIntro')}</p></div></div>
           <dl className="detail-list">
             <div><dt>Booking ID</dt><dd>#{booking.id}</dd></div>
-            <div><dt>订房人</dt><dd>{booking.bookerName || '—'}</dd></div>
-            <div><dt>联系信息</dt><dd>{booking.bookerEmail || booking.bookerPhone || '—'}</dd></div>
-            <div><dt>房型</dt><dd>{booking.roomTypeName} (#{booking.roomTypeId})</dd></div>
-            <div><dt>日期</dt><dd>{booking.checkInDate} → {booking.checkOutDate}</dd></div>
-            <div><dt>住客数</dt><dd>{booking.guestCount}</dd></div>
-            <div><dt>更新时间</dt><dd>{dateTime(booking.updateTime)}</dd></div>
+            <div><dt>{t('booker')}</dt><dd>{booking.bookerName || '—'}</dd></div>
+            <div><dt>{t('contact')}</dt><dd>{booking.bookerEmail || booking.bookerPhone || '—'}</dd></div>
+            <div><dt>{t('roomType')}</dt><dd>{booking.roomTypeName} (#{booking.roomTypeId})</dd></div>
+            <div><dt>{t('dates')}</dt><dd>{booking.checkInDate} → {booking.checkOutDate}</dd></div>
+            <div><dt>{t('guests')}</dt><dd>{booking.guestCount}</dd></div>
+            <div><dt>{t('updated')}</dt><dd>{dateTime(booking.updateTime, locale)}</dd></div>
           </dl>
         </article>
 
         <article className="panel">
-          <div className="panel-heading"><div><h3>实际住客资料</h3><p>来自 Booking Guest 登记</p></div></div>
-          {guests.length === 0 ? <p className="empty-state">尚未登记住客。</p> : guests.map((entry) => (
+          <div className="panel-heading"><div><h3>{t('guestProfiles')}</h3><p>{t('guestProfilesIntro')}</p></div></div>
+          {guests.length === 0 ? <p className="empty-state">{t('noGuests')}</p> : guests.map((entry) => (
             <div className="guest-row" key={entry.relationId}>
-              <div><strong>{entry.guest.firstName} {entry.guest.lastName}</strong><small>{entry.role} · {entry.guest.nationality || '国籍未填'}</small></div>
-              <span>{entry.guest.documentType || '证件未填'}</span>
+              <div><strong>{entry.guest.firstName} {entry.guest.lastName}</strong><small>{entry.role} · {entry.guest.nationality || t('nationalityMissing')}</small></div>
+              <span>{entry.guest.documentType || t('documentMissing')}</span>
             </div>
           ))}
         </article>
       </div>
 
-      {stayReadError && <p className="warning-banner">关联 Stay 状态读取失败，暂不显示预订操作；请刷新后重试。</p>}
+      {stayReadError && <p className="warning-banner">{t('stayReadWarning')}</p>}
       {(booking.status === 0 || booking.status === 1) && !existingStayId && !stayReadError && (
         <BookingGuestRegistration
           registeredCount={guests.length}
@@ -252,39 +259,39 @@ export function ReservationDetailPage() {
       )}
 
       <article className="panel">
-        <div className="panel-heading"><div><h3>价格快照</h3><p>已锁定的 BookingPriceVersion，不重新调用当前价格。</p></div><strong>{price?.version ? `${price.version.currency} ${price.version.totalPrice}` : '暂无快照'}</strong></div>
+        <div className="panel-heading"><div><h3>{t('snapshot')}</h3><p>{t('snapshotIntro')}</p></div><strong>{price?.version ? `${price.version.currency} ${price.version.totalPrice}` : t('noSnapshot')}</strong></div>
         <div className="nightly-grid">
-          {price?.nightlyRates.map((night) => <div key={night.id}><span>{night.stayDate}</span><strong>{money(night.rateAmount, price.version?.currency || 'CNY')}</strong><small>{night.rateSource}</small></div>)}
+          {price?.nightlyRates.map((night) => <div key={night.id}><span>{night.stayDate}</span><strong>{money(night.rateAmount, price.version?.currency || 'CNY', locale)}</strong><small>{night.rateSource}</small></div>)}
         </div>
       </article>
 
       <div className="detail-columns">
         <article className="panel">
-          <div className="panel-heading"><div><h3>订金与付款</h3><p>Reservation Deposit Ledger</p></div></div>
+          <div className="panel-heading"><div><h3>{t('depositPayments')}</h3><p>Reservation Deposit Ledger</p></div></div>
           {booking.reservationSource === 'WALK_IN' ? (
-            <p className="empty-state">Walk-in 没有入住前预订订金；入住后的实际收付款请到 Stay Folio 查看。</p>
+            <p className="empty-state">{t('walkInFolio')}</p>
           ) : (
             <>
               <dl className="detail-list compact">
-                <div><dt>已收</dt><dd>{money(deposit?.received || 0)}</dd></div>
-                <div><dt>已退款</dt><dd>{money((deposit?.refunded || 0) + (deposit?.externalRefunded || 0))}</dd></div>
-                <div><dt>待退款</dt><dd>{money(deposit?.pendingRefund || 0)}</dd></div>
-                <div><dt>已转 Stay Folio</dt><dd>{money(deposit?.transferred || 0)}</dd></div>
+                <div><dt>{t('received')}</dt><dd>{money(deposit?.received || 0, 'CNY', locale)}</dd></div>
+                <div><dt>{t('refunded')}</dt><dd>{money((deposit?.refunded || 0) + (deposit?.externalRefunded || 0), 'CNY', locale)}</dd></div>
+                <div><dt>{t('pendingRefund')}</dt><dd>{money(deposit?.pendingRefund || 0, 'CNY', locale)}</dd></div>
+                <div><dt>{t('transferred')}</dt><dd>{money(deposit?.transferred || 0, 'CNY', locale)}</dd></div>
               </dl>
-              {payments.map((payment) => <div className="record-row" key={payment.id}><span>{payment.paymentMethod}</span><strong>{money(payment.amount)}</strong><small>{dateTime(payment.receivedTime)}</small></div>)}
-              {refunds.map((refund) => <div className="record-row" key={refund.id}><span>退款 · 状态 {refund.status}</span><strong>{money(refund.amount, refund.currency)}</strong><small>{refund.reason}</small></div>)}
+              {payments.map((payment) => <div className="record-row" key={payment.id}><span>{payment.paymentMethod}</span><strong>{money(payment.amount, 'CNY', locale)}</strong><small>{dateTime(payment.receivedTime, locale)}</small></div>)}
+              {refunds.map((refund) => <div className="record-row" key={refund.id}><span>{t('refundStatus')} {refund.status}</span><strong>{money(refund.amount, refund.currency, locale)}</strong><small>{refund.reason}</small></div>)}
             </>
           )}
         </article>
 
         <article className="panel">
-          <div className="panel-heading"><div><h3>取消政策</h3><p>Booking 创建时绑定的版本，不读取当前政策覆盖历史。</p></div></div>
+          <div className="panel-heading"><div><h3>{t('cancellationPolicy')}</h3><p>{t('policyIntro')}</p></div></div>
           {booking.cancellationPolicy ? (
             <>
               <p><strong>{booking.cancellationPolicy.policy.name}</strong> · v{booking.cancellationPolicy.policy.versionNo}</p>
-              {booking.cancellationPolicy.bands.map((band) => <div className="policy-row" key={band.id}><span>提前 {band.minLeadDays}{band.maxLeadDays == null ? '+' : `–${band.maxLeadDays}`} 天</span><strong>退 {band.refundPercent}%</strong></div>)}
+              {booking.cancellationPolicy.bands.map((band) => <div className="policy-row" key={band.id}><span>{t('leadDays')} {band.minLeadDays}{band.maxLeadDays == null ? '+' : `–${band.maxLeadDays}`} {t('days')}</span><strong>{t('refundPercent')} {band.refundPercent}%</strong></div>)}
             </>
-          ) : <p className="empty-state">Legacy reservation：没有绑定取消政策。</p>}
+          ) : <p className="empty-state">{t('noPolicy')}</p>}
         </article>
       </div>
 
@@ -292,86 +299,85 @@ export function ReservationDetailPage() {
         <article className="action-panel">
           <div>
             <p className="kicker">ROOM CONTROL</p>
-            <h3>{booking.status === 0 ? '确认预订并分配房间' : '重新分配房间'}</h3>
-            <p>列表已经按房型、日期冲突和可售状态过滤。最终并发校验仍由后端事务完成。</p>
+            <h3>{booking.status === 0 ? t('approveAssign') : t('reassign')}</h3>
+            <p>{t('roomHint')}</p>
           </div>
           <label>
-            可分配房间
+            {t('eligibleRoom')}
             <select value={roomId} onChange={(event) => setRoomId(event.target.value)}>
-              <option value="">请选择 Room ID / 房号</option>
-              {assignedOptionMissing && <option value={booking.reservedRoomId!}>当前房间 {booking.reservedRoomNumber}</option>}
-              {rooms.map((room) => <option value={room.id} key={room.id}>#{room.id} · 房号 {room.roomNumber} · {room.floor} 层</option>)}
+              <option value="">{t('chooseRoom')}</option>
+              {assignedOptionMissing && <option value={booking.reservedRoomId!}>{t('currentRoom')} {booking.reservedRoomNumber}</option>}
+              {rooms.map((room) => <option value={room.id} key={room.id}>#{room.id} · {t('roomNumber')} {room.roomNumber} · {room.floor} {t('floor')}</option>)}
             </select>
           </label>
-          {booking.status === 1 && <label>调整原因<input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={200} /></label>}
+          {booking.status === 1 && <label>{t('reassignmentReason')}<input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={200} /></label>}
           <div className="actions">
             {booking.status === 0 ? (
               <>
-                <button className="primary-button" disabled={busy || approvalBlocker != null} onClick={() => void run(() => approveReservation(id, selectedRoom), '预订已确认，房间已分配。')}>确认并分房</button>
-                <button className="danger-button" disabled={busy} onClick={() => setConfirmAction('reject')}>拒绝申请</button>
+                <button className="primary-button" disabled={busy || approvalBlocker != null} onClick={() => void run(() => approveReservation(id, selectedRoom), 'approved')}>{t('approve')}</button>
+                <button className="danger-button" disabled={busy} onClick={() => setConfirmAction('reject')}>{t('reject')}</button>
               </>
             ) : (
               <>
-                <button className="primary-button" disabled={busy || !selectedRoom || selectedRoom === booking.reservedRoomId} onClick={() => setConfirmAction('assign')}>更新房间分配</button>
+                <button className="primary-button" disabled={busy || !selectedRoom || selectedRoom === booking.reservedRoomId} onClick={() => setConfirmAction('assign')}>{t('updateRoom')}</button>
                 {booking.reservationSource === 'STAFF_DIRECT' && !existingStayId && (
                   <button className="danger-button" disabled={busy} onClick={() => setConfirmAction('cancel')}>
-                    酒店取消预订
+                    {t('hotelCancel')}
                   </button>
                 )}
               </>
             )}
           </div>
           {confirmAction === 'cancel' && (
-            <div className="inline-confirm" role="group" aria-label="酒店取消预订确认">
+            <div className="inline-confirm" role="group" aria-label={t('cancelConfirm')}>
               <p>
-                确认取消这笔尚未入住的 STAFF_DIRECT 预订？后端会核对订单与 Stay 状态、释放合法库存，
-                并为可退订金建立原渠道退款义务。实际退款须由财务通过正式流程处理。
+                {t('cancelExplanation')}
               </p>
-              <button type="button" onClick={() => setConfirmAction(null)}>返回</button>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t('backAction')}</button>
               <button
                 type="button"
                 className="danger-button"
                 disabled={busy}
                 onClick={() => confirmReservationAction(
                   () => cancelStaffDirectReservation(id),
-                  '预订已取消；如有待退订金，请到财务工作台处理。',
+                  'cancelled',
                 )}
               >
-                确认酒店取消
+                {t('confirmHotelCancel')}
               </button>
             </div>
           )}
           {confirmAction === 'reject' && (
-            <div className="inline-confirm" role="group" aria-label="拒绝预订确认">
-              <p>确认拒绝该预订？后端将同时建立待处理的原渠道退款义务，实际退款仍需由另一名授权员工完成。</p>
-              <button type="button" onClick={() => setConfirmAction(null)}>取消</button>
+            <div className="inline-confirm" role="group" aria-label={t('rejectConfirm')}>
+              <p>{t('rejectExplanation')}</p>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t('cancel')}</button>
               <button
                 type="button"
                 className="danger-button"
                 disabled={busy}
-                onClick={() => confirmReservationAction(() => declineReservation(id), '预订已拒绝。')}
+                onClick={() => confirmReservationAction(() => declineReservation(id), 'rejected')}
               >
-                确认执行
+                {t('confirm')}
               </button>
             </div>
           )}
           {confirmAction === 'assign' && (
-            <div className="inline-confirm" role="group" aria-label="更新房间分配确认">
-              <p>确认把该预订调整到所选 Room ID？</p>
-              <button type="button" onClick={() => setConfirmAction(null)}>取消</button>
+            <div className="inline-confirm" role="group" aria-label={t('updateConfirm')}>
+              <p>{t('updateExplanation')}</p>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t('cancel')}</button>
               <button
                 type="button"
                 className="primary-button"
                 disabled={busy || !selectedRoom}
-                onClick={() => confirmReservationAction(() => assignRoom(id, selectedRoom, reason), '房间分配已更新。')}
+                onClick={() => confirmReservationAction(() => assignRoom(id, selectedRoom, reason), 'roomUpdated')}
               >
-                确认执行
+                {t('confirm')}
               </button>
             </div>
           )}
-          {booking.status === 0 && approvalBlocker && <p className="warning-banner">暂不能确认：{approvalBlocker}</p>}
+          {booking.status === 0 && approvalBlocker && <p className="warning-banner">{t('cannotApprove')}: {approvalBlocker}</p>}
           {booking.status === 1 && booking.reservationSource !== 'STAFF_DIRECT' && !existingStayId &&
-            <p className="workflow-note">此预订不属于员工直订。取消须由有权的客户或正式业务入口办理。</p>}
+            <p className="workflow-note">{t('staffOnlyCancel')}</p>}
         </article>
       )}
 
@@ -379,8 +385,8 @@ export function ReservationDetailPage() {
         <article className="action-panel">
           <div>
             <p className="kicker">DEPOSIT RECONCILIATION</p>
-            <h3>补建历史拒绝的退款义务</h3>
-            <p>此预订已拒绝，但订金仍有可用余额。后端会重新核验原收款记录、币种及既有退款事实，不会直接标记退款成功。</p>
+            <h3>{t('reconcile')}</h3>
+            <p>{t('reconcileIntro')}</p>
           </div>
           <button
             type="button"
@@ -388,22 +394,22 @@ export function ReservationDetailPage() {
             disabled={busy}
             onClick={() => setConfirmAction('reject')}
           >
-            核验并补建义务
+            {t('reconcileAction')}
           </button>
           {confirmAction === 'reject' && (
-            <div className="inline-confirm" role="group" aria-label="补建退款义务确认">
-              <p>确认核验历史拒绝并补建待处理退款义务？实际退款仍需走原渠道的正式流程。</p>
-              <button type="button" onClick={() => setConfirmAction(null)}>取消</button>
+            <div className="inline-confirm" role="group" aria-label={t('reconcileConfirm')}>
+              <p>{t('reconcileExplanation')}</p>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t('cancel')}</button>
               <button
                 type="button"
                 className="danger-button"
                 disabled={busy}
                 onClick={() => confirmReservationAction(
                   () => declineReservation(id),
-                  '历史拒绝的退款义务已核验并建立。',
+                  'reconciled',
                 )}
               >
-                确认执行
+                {t('confirm')}
               </button>
             </div>
           )}
@@ -414,50 +420,52 @@ export function ReservationDetailPage() {
         <article className="action-panel checkin-panel">
           <div>
             <p className="kicker">ARRIVAL</p>
-            <h3>办理入住</h3>
-            <p>将先确认正式 Guest Registration，再由后端原子创建 Stay、实际住客、房间分配和 Folio，并转入 Reservation Deposit。</p>
+            <h3>{t('checkIn')}</h3>
+            <p>{t('checkInIntro')}</p>
           </div>
           <dl className="detail-list compact">
-            <div><dt>计划入住</dt><dd>{booking.checkInDate}</dd></div>
-            <div><dt>计划离店</dt><dd>{booking.checkOutDate}</dd></div>
-            <div><dt>房间</dt><dd>{booking.reservedRoomNumber} · {assignedRoom ? roomStatus(assignedRoom.status) : '房态读取中'}</dd></div>
-            <div><dt>住客</dt><dd>{guests.length} / 合同 {booking.guestCount}</dd></div>
-            <div><dt>可用订金</dt><dd>{money(deposit?.available || 0)}</dd></div>
+            <div><dt>{t('plannedArrival')}</dt><dd>{booking.checkInDate}</dd></div>
+            <div><dt>{t('plannedDeparture')}</dt><dd>{booking.checkOutDate}</dd></div>
+            <div><dt>{t('room')}</dt><dd>{booking.reservedRoomNumber} · {assignedRoom ? roomStatus(assignedRoom.status, locale) : t('roomLoading')}</dd></div>
+            <div><dt>{t('guests')}</dt><dd>{guests.length} {t('contract')} {booking.guestCount}</dd></div>
+            <div><dt>{t('usableDeposit')}</dt><dd>{money(deposit?.available || 0, 'CNY', locale)}</dd></div>
           </dl>
           <div className="actions">
-            <button className="primary-button" disabled={busy || !checkInReady} onClick={() => setConfirmAction('checkin')}>确认登记并办理入住</button>
+            <button className="primary-button" disabled={busy || !checkInReady} onClick={() => setConfirmAction('checkin')}>{t('confirmGuestCheckIn')}</button>
           </div>
-          {checkInBlocker && <p className="warning-banner">暂不能入住：{checkInBlocker}</p>}
+          {checkInBlocker && <p className="warning-banner">{t('cannotCheckIn')}: {checkInBlocker}</p>}
           {confirmAction === 'checkin' && (
-            <div className="inline-confirm" role="group" aria-label="办理入住确认">
-              <p>确认住客资料、房间和订金均已复核，并办理入住？</p>
-              <button type="button" onClick={() => setConfirmAction(null)}>取消</button>
+            <div className="inline-confirm" role="group" aria-label={t('checkInConfirm')}>
+              <p>{t('checkInExplanation')}</p>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t('cancel')}</button>
               <button
                 type="button"
                 className="primary-button"
                 disabled={busy || !checkInReady}
                 onClick={confirmCheckIn}
               >
-                确认执行
+                {t('confirm')}
               </button>
             </div>
           )}
-          {assignedRoom && ![1, 2].includes(assignedRoom.status) && <p className="warning-banner">当前房态不允许入住：{roomStatus(assignedRoom.status)}</p>}
+          {assignedRoom && ![1, 2].includes(assignedRoom.status) && <p className="warning-banner">{t('roomCannotCheckIn')}: {roomStatus(assignedRoom.status, locale)}</p>}
         </article>
       )}
 
       {existingStayId && (
         <article className="success-banner linked-stay">
-          该 Reservation 已形成实际住宿，不能再从预订页重新分房或取消。
-          请在 Stay 中使用正式换房或退房流程。<Link to={`/stays/${existingStayId}`}>打开 Stay #{existingStayId}</Link>
+          {t('linkedStay')} <Link to={`/stays/${existingStayId}`}>{t('openStay')} #{existingStayId}</Link>
         </article>
       )}
     </section>
   )
 }
 
-function roomStatus(status: number) {
-  return ({ 0: 'DISABLED', 1: 'AVAILABLE', 2: 'BOOKED', 3: 'MAINTENANCE', 4: 'OCCUPIED' } as Record<number, string>)[status] || `状态 ${status}`
+function roomStatus(status: number, locale: Locale) {
+  const states = locale === 'en'
+    ? { 0: 'Disabled', 1: 'Available', 2: 'Booked', 3: 'Maintenance', 4: 'Occupied' }
+    : { 0: '已停用', 1: '可售', 2: '已预订', 3: '维修中', 4: '入住中' }
+  return (states as Record<number, string>)[status] || `${locale === 'en' ? 'Status' : '状态'} ${status}`
 }
 
 function checkInBlockReason(
@@ -467,33 +475,39 @@ function checkInBlockReason(
   hotelDate: string | null,
   guestReadError: boolean,
   stayReadError: boolean,
+  locale: Locale,
+  t: ReturnType<typeof useReservationDetailText>,
 ): string | null {
-  if (stayReadError) return '关联住宿读取失败，请刷新后重试。'
-  if (guestReadError) return '住客登记读取失败，请刷新后重试。'
+  if (stayReadError) return t('stayReadFailed')
+  if (guestReadError) return t('guestReadFailed')
   const primary = guests.find((entry) => entry.role === 'PRIMARY')?.guest
-  if (!primary) return '尚未登记主要住客，请先完成住客登记。'
+  if (!primary) return t('noPrimary')
   if (!primary.firstName || !primary.lastName || !primary.nationality
     || !primary.documentType || !primary.documentNumber) {
-    return '主要住客资料不完整，请补齐姓名、国籍和证件信息。'
+    return t('primaryIncomplete')
   }
-  if (guests.length > booking.guestCount) return '已登记住客超过合同人数，请先核对住客资料。'
-  if (!booking.reservedRoomId) return '尚未分配具体房间，请先完成分房。'
-  if (!assignedRoom) return '已分配房间读取失败，请刷新后重试。'
+  if (guests.length > booking.guestCount) return t('tooManyGuests')
+  if (!booking.reservedRoomId) return t('noAssignedRoom')
+  if (!assignedRoom) return t('assignedRoomFailed')
   if (![1, 2].includes(assignedRoom.status)) {
-    return `当前房态为 ${roomStatus(assignedRoom.status)}，请先处理房态。`
+    return locale === 'en'
+      ? `Room status is ${roomStatus(assignedRoom.status, locale)}. Resolve the room status first.`
+      : `当前房态为 ${roomStatus(assignedRoom.status, locale)}，请先处理房态。`
   }
-  if (!hotelDate) return '酒店日期读取失败，请刷新后重试。'
+  if (!hotelDate) return t('hotelDateFailed')
   if (hotelDate !== booking.checkInDate) {
-    return `计划入住日为 ${booking.checkInDate}，酒店今日为 ${hotelDate}；请核对日期规则。`
+    return locale === 'en'
+      ? `Planned arrival is ${booking.checkInDate}; hotel date is ${hotelDate}. Review the check-in date rule.`
+      : `计划入住日为 ${booking.checkInDate}，酒店今日为 ${hotelDate}；请核对日期规则。`
   }
   return null
 }
 
-function message(cause: unknown) {
+function message(cause: unknown, t: ReturnType<typeof useReservationDetailText>) {
   if (cause instanceof ApiError) {
-    if (cause.status === 409) return `库存或状态刚刚发生变化：${cause.message}`
-    if (cause.status === 403) return '你没有执行该操作的权限。'
-    if (cause.status === 404) return '该预订或关联资源不存在。'
+    if (cause.status === 409) return `${t('changed')}: ${cause.message}`
+    if (cause.status === 403) return t('noPermission')
+    if (cause.status === 404) return t('resourceMissing')
   }
-  return cause instanceof Error ? cause.message : '请求失败'
+  return cause instanceof Error ? cause.message : t('requestFailed')
 }

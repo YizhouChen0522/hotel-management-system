@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import type { DynamicBlock } from "@/features/cms/public-cms";
+import { useLocale } from "@/i18n/LocaleProvider";
 
 export function DynamicBlocks({ blocks }: { blocks: DynamicBlock[] }) {
+  const { t } = useLocale();
   const [expanded, setExpanded] = useState<string | null>(null);
   return <>
     {blocks.map((block) => {
@@ -12,7 +14,7 @@ export function DynamicBlocks({ blocks }: { blocks: DynamicBlock[] }) {
         {block.type === "TEXT" && <p className="dynamic-text">{block.text}</p>}
         {block.type === "IMAGE" && block.mediaUrl && <>
           <button type="button" className="dynamic-image-button"
-            onClick={() => setExpanded(block.mediaUrl)} aria-label={`放大图片：${block.alt || block.caption || "图片"}`}>
+            onClick={() => setExpanded(block.mediaUrl)} aria-label={`${t('cms.zoomImage')}: ${block.alt || block.caption || t('cms.image')}`}>
             {/* CMS media is served through the authenticated-safe public media endpoint. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={block.mediaUrl} alt={block.alt || ""} />
@@ -25,11 +27,11 @@ export function DynamicBlocks({ blocks }: { blocks: DynamicBlock[] }) {
         </>}
       </section>;
     })}
-    {expanded && <div className="dynamic-lightbox" role="dialog" aria-label="图片预览"
+    {expanded && <div className="dynamic-lightbox" role="dialog" aria-label={t('cms.imagePreview')}
       onClick={() => setExpanded(null)}>
-      <button type="button" onClick={() => setExpanded(null)} aria-label="关闭图片预览">×</button>
+      <button type="button" onClick={() => setExpanded(null)} aria-label={t('cms.closePreview')}>×</button>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={expanded} alt="放大预览" />
+      <img src={expanded} alt={t('cms.previewAlt')} />
     </div>}
   </>;
 }

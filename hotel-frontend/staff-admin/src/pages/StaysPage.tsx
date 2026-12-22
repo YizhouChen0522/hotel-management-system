@@ -11,6 +11,8 @@ import { dateTime } from '../features/reservation/format'
 import { stayStatus } from '../features/stay/format'
 import type { PageResult } from '../types/reservation'
 import type { Stay, StayListRow } from '../types/stay'
+import { useLocale } from '../i18n/useLocale'
+import { useStayListText } from '../features/stay/stay-list-messages'
 
 const empty: PageResult<Stay> = {
   items: [],
@@ -22,6 +24,8 @@ const empty: PageResult<Stay> = {
 }
 
 export function StaysPage() {
+  const { locale } = useLocale()
+  const t = useStayListText()
   const [result, setResult] = useState(empty)
   const [rows, setRows] = useState<StayListRow[]>([])
   const [status, setStatus] = useState('1')
@@ -55,11 +59,11 @@ export function StaysPage() {
       setResult(pageResult)
       setRows(hydrated)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '住宿列表加载失败')
+      setError(locale === 'en' ? t('loadFailed') : cause instanceof Error ? cause.message : t('loadFailed'))
     } finally {
       setLoading(false)
     }
-  }, [status])
+  }, [status, locale, t])
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(1), 0)
@@ -71,14 +75,14 @@ export function StaysPage() {
       <div className="page-heading">
         <div>
           <p className="kicker">IN-HOUSE OPERATIONS</p>
-          <h2>住宿管理</h2>
-          <p>查看在住房、实际住客、房间分配和退房状态。</p>
+          <h2>{t('heading')}</h2>
+          <p>{t('intro')}</p>
         </div>
       </div>
 
       <div className="filter-bar">
         <label>
-          Stay 状态
+          {t('status')}
           <select
             value={status}
             onChange={(event) => {
@@ -87,9 +91,9 @@ export function StaysPage() {
               void load(1, value)
             }}
           >
-            <option value="">全部</option>
-            <option value="1">在住</option>
-            <option value="2">已退房</option>
+            <option value="">{t('all')}</option>
+            <option value="1">{t('inHouse')}</option>
+            <option value="2">{t('checkedOut')}</option>
           </select>
         </label>
       </div>
@@ -100,27 +104,27 @@ export function StaysPage() {
           <div className="responsive-table">
             <table className="mobile-record-table">
               <thead>
-                <tr><th>住宿</th><th>住客 / 订房人</th><th>房间</th><th>计划日期</th><th>实际时间</th><th>状态</th><th /></tr>
+                <tr><th>{t('stay')}</th><th>{t('guestBooker')}</th><th>{t('room')}</th><th>{t('planned')}</th><th>{t('actual')}</th><th>{t('status')}</th><th /></tr>
               </thead>
               <tbody>
                 {rows.map(({ stay, booking, room }) => (
                   <tr key={stay.id}>
-                    <td data-label="住宿"><strong>Stay #{stay.id}</strong><small>Booking #{stay.bookingId}</small></td>
-                    <td data-label="住客 / 订房人"><strong>{booking?.bookerName || `Guest #${stay.primaryGuestId}`}</strong><small>{booking?.bookerEmail || '实际住客见详情'}</small></td>
-                    <td data-label="房间"><strong>{room ? `房间 ${room.roomNumber}` : '房间资料不可用'}</strong><small>{room?.roomTypeName || ''}</small></td>
-                    <td data-label="计划日期">{booking ? <><strong>{booking.checkInDate}</strong><small>至 {booking.checkOutDate}</small></> : '—'}</td>
-                    <td data-label="实际时间"><strong>{dateTime(stay.actualCheckInTime)}</strong><small>{stay.actualCheckOutTime ? `离店 ${dateTime(stay.actualCheckOutTime)}` : '尚未退房'}</small></td>
-                    <td data-label="状态"><span className={`stay-badge stay-${stay.status}`}>{stayStatus(stay.status)}</span></td>
-                    <td className="record-action"><Link className="text-link" to={`/stays/${stay.id}`}>查看住宿</Link></td>
+                    <td data-label={t('stay')}><strong>Stay #{stay.id}</strong><small>Booking #{stay.bookingId}</small></td>
+                    <td data-label={t('guestBooker')}><strong>{booking?.bookerName || `Guest #${stay.primaryGuestId}`}</strong><small>{booking?.bookerEmail || t('detailGuest')}</small></td>
+                    <td data-label={t('room')}><strong>{room ? `${t('room')} ${room.roomNumber}` : t('roomUnavailable')}</strong><small>{room?.roomTypeName || ''}</small></td>
+                    <td data-label={t('planned')}>{booking ? <><strong>{booking.checkInDate}</strong><small>{t('to')} {booking.checkOutDate}</small></> : '—'}</td>
+                    <td data-label={t('actual')}><strong>{dateTime(stay.actualCheckInTime, locale)}</strong><small>{stay.actualCheckOutTime ? `${t('departure')} ${dateTime(stay.actualCheckOutTime, locale)}` : t('notCheckedOut')}</small></td>
+                    <td data-label={t('status')}><span className={`stay-badge stay-${stay.status}`}>{stayStatus(stay.status, locale)}</span></td>
+                    <td className="record-action"><Link className="text-link" to={`/stays/${stay.id}`}>{t('view')}</Link></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="pager">
-            <button disabled={result.page <= 1 || loading} onClick={() => void load(result.page - 1)}>上一页</button>
-            <span>第 {result.page} 页 · 共 {result.total} 条</span>
-            <button disabled={!result.hasNext || loading} onClick={() => void load(result.page + 1)}>下一页</button>
+            <button disabled={result.page <= 1 || loading} onClick={() => void load(result.page - 1)}>{t('previous')}</button>
+            <span>{t('page')} {result.page} · {t('total')} {result.total} {t('records')}</span>
+            <button disabled={!result.hasNext || loading} onClick={() => void load(result.page + 1)}>{t('next')}</button>
           </div>
         </div>
       )}

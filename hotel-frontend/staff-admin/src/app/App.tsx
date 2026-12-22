@@ -1,4 +1,5 @@
 import { RouterProvider } from 'react-router-dom'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import { router } from './router'
-export function App() { return <AuthProvider><RouterProvider router={router} /></AuthProvider> }
+import { LocaleProvider } from '../i18n/LocaleProvider'
+export function App() { return <LocaleProvider><AuthProvider><RouterProvider router={router} /></AuthProvider></LocaleProvider> }

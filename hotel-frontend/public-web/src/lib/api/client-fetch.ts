@@ -1,10 +1,13 @@
 import type { ApiResult } from "@/types/booking";
+import { businessErrorText } from '@/i18n/business-errors';
+import { parseLocale } from '@/i18n/locale';
 
 export class ClientApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
     readonly code: number,
+    readonly errorCode: string | null = null,
   ) {
     super(message);
   }
@@ -28,7 +31,13 @@ export async function clientApi<T>(
     // A gateway/network error may not use the backend Result envelope.
   }
   if (!response.ok || !result || result.code !== 200) {
-    throw new ClientApiError(result?.message || `请求失败 (${response.status})`, response.status, result?.code || response.status);
+    const locale = typeof document === 'undefined'
+      ? 'zh-CN'
+      : parseLocale(document.cookie.match(/(?:^|;\s*)hotel\.locale=([^;]*)/)?.[1]);
+    const message = businessErrorText(result?.errorCode, locale)
+      || result?.message
+      || (locale === 'en' ? `Request failed (${response.status})` : `请求失败 (${response.status})`);
+    throw new ClientApiError(message, response.status, result?.code || response.status, result?.errorCode);
   }
   return result.data;
 }

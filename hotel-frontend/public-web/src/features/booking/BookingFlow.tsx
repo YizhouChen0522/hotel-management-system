@@ -7,6 +7,9 @@ import { bookingApi } from "@/features/booking/booking-api";
 import { money } from "@/features/booking/format";
 import { ClientApiError, requestKey } from "@/lib/api/client-fetch";
 import type { Availability, Booking, CheckoutSession, PaymentAttempt, PublicQuote, RoomType } from "@/types/booking";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { paymentState } from "@/i18n/status";
+import { customerError } from "@/i18n/errors";
 
 type Search = { roomTypeId: string; checkInDate: string; checkOutDate: string; guestCount: number };
 
@@ -17,6 +20,7 @@ const addDays = (date: string, offset: number) => {
 };
 
 export function BookingFlow() {
+  const { locale, t } = useLocale();
   const { session, logout } = useAuth();
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
   const [hotelDate, setHotelDate] = useState("");
@@ -41,18 +45,18 @@ export function BookingFlow() {
         checkInDate: value.checkInDate || addDays(context.hotelDate, 1),
         checkOutDate: value.checkOutDate || addDays(context.hotelDate, 2),
       }));
-    }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "酒店日期加载失败"));
+    }).catch(() => setError(t('booking.dateError')));
     bookingApi.roomTypes().then((items) => {
       setRoomTypes(items);
       const requested = new URLSearchParams(location.search).get("roomTypeId");
       const validRequested = items.some((item) => String(item.id) === requested) ? requested : null;
       setSearch((value) => ({ ...value, roomTypeId: value.roomTypeId || validRequested || String(items[0]?.id || "") }));
-    }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "房型加载失败"));
-  }, []);
+    }).catch(() => setError(t('booking.roomError')));
+  }, [t]);
 
   const handleError = (reason: unknown) => {
     if (reason instanceof ClientApiError && reason.status === 401) logout();
-    setError(reason instanceof Error ? reason.message : "请求失败，请稍后重试");
+    setError(customerError(reason, locale, reason instanceof Error ? reason.message : t('booking.requestError')));
   };
 
   async function searchRooms(event: FormEvent) {
@@ -60,8 +64,8 @@ export function BookingFlow() {
     setBusy(true); setError(""); setQuote(null); setAvailability(null); setCheckout(null); setAttempt(null);
     try {
       const roomTypeId = Number(search.roomTypeId);
-      if (!roomTypeId || search.checkInDate >= search.checkOutDate) throw new Error("请选择有效的入住和离店日期");
-      if (selected && search.guestCount > selected.capacity) throw new Error(`该房型最多入住 ${selected.capacity} 人`);
+      if (!roomTypeId || search.checkInDate >= search.checkOutDate) throw new Error(t('booking.invalidDates'));
+      if (selected && search.guestCount > selected.capacity) throw new Error(`${t('booking.overCapacity')} ${selected.capacity}`);
       const [stock, priced] = await Promise.all([
         bookingApi.availability(roomTypeId, search.checkInDate, search.checkOutDate),
         bookingApi.quote(roomTypeId, search.checkInDate, search.checkOutDate),
@@ -108,39 +112,39 @@ export function BookingFlow() {
   }
 
   if (booking) return <section className="booking-panel confirmation-panel">
-    <p className="eyebrow">RESERVATION RECEIVED</p><h1>预订已创建</h1>
-    <p>预订号 <strong>#{booking.id}</strong>，金额 {money(booking.totalPrice)}。酒店将按当前 Reservation 状态继续处理。</p>
-    <div className="form-actions"><Link className="button-primary" href={`/bookings/${booking.id}`}>查看预订详情</Link><Link className="button-secondary" href="/bookings">我的预订</Link></div>
+    <p className="eyebrow">RESERVATION RECEIVED</p><h1>{t('booking.created')}</h1>
+    <p>{t('booking.number')} <strong>#{booking.id}</strong> · {t('booking.amount')} {money(booking.totalPrice, 'CNY', locale)}. {t('booking.nextStep')}</p>
+    <div className="form-actions"><Link className="button-primary" href={`/bookings/${booking.id}`}>{t('booking.details')}</Link><Link className="button-secondary" href="/bookings">{t('nav.bookings')}</Link></div>
   </section>;
 
   return <div className="booking-grid">
     <form className="booking-panel" onSubmit={searchRooms}>
-      <p className="eyebrow">PLAN YOUR STAY</p><h1>查找住宿</h1>
+      <p className="eyebrow">PLAN YOUR STAY</p><h1>{t('booking.find')}</h1>
       <div className="form-grid">
-        <label>房型<select value={search.roomTypeId} onChange={(e) => setSearch({ ...search, roomTypeId: e.target.value })} required>{roomTypes.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></label>
-        <label>住客人数<input type="number" min={1} max={selected?.capacity || 20} value={search.guestCount} onChange={(e) => setSearch({ ...search, guestCount: Number(e.target.value) })}/></label>
-        <label>入住日期<input type="date" min={hotelDate} value={search.checkInDate} onChange={(e) => setSearch({ ...search, checkInDate: e.target.value })} required disabled={!hotelDate}/></label>
-        <label>离店日期<input type="date" min={search.checkInDate} value={search.checkOutDate} onChange={(e) => setSearch({ ...search, checkOutDate: e.target.value })}/></label>
+        <label>{t('booking.roomType')}<select value={search.roomTypeId} onChange={(e) => setSearch({ ...search, roomTypeId: e.target.value })} required>{roomTypes.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></label>
+        <label>{t('booking.guests')}<input type="number" min={1} max={selected?.capacity || 20} value={search.guestCount} onChange={(e) => setSearch({ ...search, guestCount: Number(e.target.value) })}/></label>
+        <label>{t('booking.arrival')}<input type="date" min={hotelDate} value={search.checkInDate} onChange={(e) => setSearch({ ...search, checkInDate: e.target.value })} required disabled={!hotelDate}/></label>
+        <label>{t('booking.departure')}<input type="date" min={search.checkInDate} value={search.checkOutDate} onChange={(e) => setSearch({ ...search, checkOutDate: e.target.value })}/></label>
       </div>
-      <button className="button-primary" disabled={busy || !search.roomTypeId}>{busy ? "查询中…" : "查询房态与价格"}</button>
-      {selected && <p className="form-help">{selected.description || ""} · 最多 {selected.capacity} 人</p>}
+      <button className="button-primary" disabled={busy || !search.roomTypeId}>{busy ? t('booking.searching') : t('booking.search')}</button>
+      {selected && <p className="form-help">{selected.description || ""} · {t('booking.maxGuests')} {selected.capacity}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
     </form>
 
     <section className="booking-panel quote-panel">
-      <p className="eyebrow">SERVER QUOTE</p><h2>价格确认</h2>
-      {!quote && <p className="quiet-empty compact">选择日期与房型后，由酒店服务器返回实时房态和报价。</p>}
+      <p className="eyebrow">SERVER QUOTE</p><h2>{t('booking.quote')}</h2>
+      {!quote && <p className="quiet-empty compact">{t('booking.quoteEmpty')}</p>}
       {quote && availability && <>
-        <div className={availability.available ? "availability available" : "availability unavailable"}>{availability.available ? `尚有 ${availability.availableRoomCount} 间可订` : "当前日期已无可售房间"}</div>
-        <dl className="quote-lines">{quote.nightlyRates.map((night) => <div key={night.date}><dt>{night.date}</dt><dd>{money(night.price)}</dd></div>)}<div className="quote-total"><dt>{quote.nights} 晚合计</dt><dd>{money(quote.totalPrice)}</dd></div></dl>
-        <p className="form-help">最终接受金额和取消政策会在创建支付会话时由后端重新冻结。库存变化可能导致提交失败。</p>
+        <div className={availability.available ? "availability available" : "availability unavailable"}>{availability.available ? `${availability.availableRoomCount} ${t('booking.available')}` : t('booking.unavailable')}</div>
+        <dl className="quote-lines">{quote.nightlyRates.map((night) => <div key={night.date}><dt>{night.date}</dt><dd>{money(night.price, 'CNY', locale)}</dd></div>)}<div className="quote-total"><dt>{quote.nights} {t('booking.nightsTotal')}</dt><dd>{money(quote.totalPrice, 'CNY', locale)}</dd></div></dl>
+        <p className="form-help">{t('booking.quoteNotice')}</p>
         {availability.available && !attempt && <div className="payment-options">
-          <button className="button-primary" type="button" disabled={busy} onClick={payWithProvider}>通过支付服务商支付全额订金</button>
-          <button className="button-secondary" type="button" disabled={busy} onClick={payWithWallet}>使用账户钱包支付全额订金</button>
+          <button className="button-primary" type="button" disabled={busy} onClick={payWithProvider}>{t('booking.providerPayment')}</button>
+          <button className="button-secondary" type="button" disabled={busy} onClick={payWithWallet}>{t('booking.walletPayment')}</button>
         </div>}
       </>}
-      {checkout && <div className="payment-state"><strong>支付会话 #{checkout.id}</strong><span>冻结金额 {money(checkout.quotedTotal, checkout.currency)}</span><span>有效期至 {checkout.expiresAt.replace("T", " ")}</span></div>}
-      {attempt && <div className="payment-state"><strong>支付状态：{attempt.status}</strong><span>履约状态：{attempt.fulfillmentStatus}</span><span>商户支付号：{attempt.merchantPaymentNo}</span><button className="button-secondary" type="button" disabled={busy} onClick={refreshPayment}>刷新后端支付结果</button><small>开发 MOCK 仅接受服务端签名 webhook；前端回调不会被当作支付成功。</small></div>}
+      {checkout && <div className="payment-state"><strong>{t('booking.checkoutSession')} #{checkout.id}</strong><span>{t('booking.lockedAmount')} {money(checkout.quotedTotal, checkout.currency, locale)}</span><span>{t('booking.expires')} {checkout.expiresAt.replace("T", " ")}</span></div>}
+      {attempt && <div className="payment-state"><strong>{t('booking.paymentStatus')}: {paymentState(attempt.status, locale)}</strong><span>{t('booking.fulfillmentStatus')}: {paymentState(attempt.fulfillmentStatus, locale)}</span><span>{t('booking.merchantPayment')}: {attempt.merchantPaymentNo}</span><button className="button-secondary" type="button" disabled={busy} onClick={refreshPayment}>{t('booking.refreshPayment')}</button><small>{t('booking.mockNotice')}</small></div>}
     </section>
   </div>;
 }

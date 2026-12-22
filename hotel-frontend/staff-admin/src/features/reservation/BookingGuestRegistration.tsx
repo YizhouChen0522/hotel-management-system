@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import type { AddBookingGuestRequest } from '../../types/reservation'
+import { useLocale } from '../../i18n/useLocale'
 
 interface Props {
   registeredCount: number
@@ -26,6 +27,7 @@ export function BookingGuestRegistration({
   disabled,
   onRegister,
 }: Props) {
+  const { t } = useLocale()
   const [profile, setProfile] = useState(emptyProfile)
   const [submitting, setSubmitting] = useState(false)
   const submitLock = useRef(false)
@@ -66,49 +68,49 @@ export function BookingGuestRegistration({
     <article className="panel guest-registration">
       <div className="panel-heading">
         <div>
-          <h3>登记住客</h3>
-          <p>使用酒店的正式住客资料办理入住。</p>
+          <h3>{t('guest.heading')}</h3>
+          <p>{t('guest.intro')}</p>
         </div>
         <strong>{registeredCount} / {guestCount}</strong>
       </div>
       {isFull ? (
-        <p className="workflow-note">已达到此预订的住客人数上限。</p>
+        <p className="workflow-note">{t('guest.full')}</p>
       ) : (
         <form className="form-grid" onSubmit={(event) => void submit(event)}>
           <p className="wide guest-role-note">
-            本次登记：{isPrimary ? '主要住客（每笔预订一位）' : '同行住客'}
+            {t('guest.registering')}: {isPrimary ? t('guest.primary') : t('guest.accompanying')}
           </p>
           <label>
-            名 *
+            {t('guest.firstName')} *
             <input required maxLength={80} value={profile.firstName} onChange={(event) => update('firstName', event.target.value)} />
           </label>
           <label>
-            姓 *
+            {t('guest.lastName')} *
             <input required maxLength={80} value={profile.lastName} onChange={(event) => update('lastName', event.target.value)} />
           </label>
           <label>
-            电话
+            {t('guest.phone')}
             <input type="tel" maxLength={30} value={profile.phone} onChange={(event) => update('phone', event.target.value)} />
           </label>
           <label>
-            邮箱
+            {t('guest.email')}
             <input type="email" maxLength={120} value={profile.email} onChange={(event) => update('email', event.target.value)} />
           </label>
           <label>
-            国籍 {isPrimary ? '*' : ''}
+            {t('guest.nationality')} {isPrimary ? '*' : ''}
             <input required={isPrimary} maxLength={80} value={profile.nationality} onChange={(event) => update('nationality', event.target.value)} />
           </label>
           <label>
-            证件类型 {isPrimary ? '*' : ''}
+            {t('guest.documentType')} {isPrimary ? '*' : ''}
             <input required={isPrimary} maxLength={40} value={profile.documentType} onChange={(event) => update('documentType', event.target.value)} />
           </label>
           <label className="wide">
-            证件号码 {isPrimary ? '*' : ''}
+            {t('guest.documentNumber')} {isPrimary ? '*' : ''}
             <input required={isPrimary} maxLength={100} value={profile.documentNumber} onChange={(event) => update('documentNumber', event.target.value)} />
           </label>
           <div className="wide actions">
             <button className="primary-button" type="submit" disabled={disabled || submitting}>
-              {submitting ? '登记中…' : '保存住客登记'}
+              {submitting ? t('guest.saving') : t('guest.save')}
             </button>
           </div>
         </form>

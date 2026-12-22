@@ -1,11 +1,6 @@
 import type { DragEvent } from 'react'
 import type { BuilderBlock } from '../../types/cms-builder'
-
-const labels: Record<BuilderBlock['type'], string> = {
-  TEXT: '文字',
-  IMAGE: '图片',
-  VIDEO: '视频',
-}
+import { useBuilderText } from './builder-messages'
 
 type Props = {
   blocks: BuilderBlock[]
@@ -13,6 +8,8 @@ type Props = {
 }
 
 export function BlockOrderControls({ blocks, onChange }: Props) {
+  const t = useBuilderText()
+  const label = (type: BuilderBlock['type']) => t(type === 'TEXT' ? 'text' : type === 'IMAGE' ? 'image' : 'video')
   function move(sourceId: string, targetId: string) {
     const sourceIndex = blocks.findIndex((block) => block.id === sourceId)
     const targetIndex = blocks.findIndex((block) => block.id === targetId)
@@ -36,8 +33,8 @@ export function BlockOrderControls({ blocks, onChange }: Props) {
 
   if (blocks.length < 2) return null
 
-  return <section className="builder-order-controls" aria-label="区块顺序">
-    <p>区块顺序：拖动行排序，或使用上移、下移按钮。</p>
+  return <section className="builder-order-controls" aria-label={t('order')}>
+    <p>{t('orderHelp')}</p>
     <ol>
       {blocks.map((block, index) => <li
         key={block.id}
@@ -46,13 +43,13 @@ export function BlockOrderControls({ blocks, onChange }: Props) {
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => drop(event, block.id)}
       >
-        <span className="builder-order-label">{index + 1}. {labels[block.type]}</span>
+        <span className="builder-order-label">{index + 1}. {label(block.type)}</span>
         <button type="button" disabled={index === 0}
           onClick={() => move(block.id, blocks[index - 1].id)}
-          aria-label={`上移${labels[block.type]}区块`}>↑</button>
+          aria-label={`${t('up')} ${label(block.type)} ${t('block')}`}>↑</button>
         <button type="button" disabled={index === blocks.length - 1}
           onClick={() => move(block.id, blocks[index + 1].id)}
-          aria-label={`下移${labels[block.type]}区块`}>↓</button>
+          aria-label={`${t('down')} ${label(block.type)} ${t('block')}`}>↓</button>
       </li>)}
     </ol>
   </section>

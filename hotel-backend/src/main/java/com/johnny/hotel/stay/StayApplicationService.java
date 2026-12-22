@@ -76,9 +76,8 @@ public class StayApplicationService {
          * 5 REJECTED
          */
         if (booking.getStatus() != BookingStatus.APPROVED.getCode()) {
-            throw new BusinessException(
-                    "Only approved bookings can be checked in"
-            );
+            throw new BusinessException(400, "CHECKIN_BOOKING_NOT_APPROVED",
+                    "Only approved bookings can be checked in");
         }
 
         stayAccess.employee(currentUserId);

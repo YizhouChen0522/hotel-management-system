@@ -1,3 +1,5 @@
+import { useLocale } from '../../i18n/useLocale'
+import { remainingPageText } from '../../i18n/remaining-page-copy'
 import { useState, type FormEvent } from 'react'
 import type { CmsSection, SectionWriteRequest } from '../../types/cms'
 import { MediaPicker } from './MediaPicker'
@@ -43,6 +45,8 @@ export function SectionEditor({
   onSave: (request: SectionWriteRequest) => Promise<void>
   onCancel: () => void
 }) {
+  const { locale } = useLocale()
+  const l = (value: string) => remainingPageText(locale, value)
   const initial = objectPayload(section?.payload)
   const [sectionType, setType] = useState(section?.sectionType || 'TEXT')
   const [title, setTitle] = useState(text(initial.title))
@@ -103,7 +107,7 @@ export function SectionEditor({
         expectedVersion: section?.version ?? 0,
       })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '保存失败')
+      setError(cause instanceof Error ? cause.message : l('保存失败'))
     } finally {
       setBusy(false)
     }
@@ -113,16 +117,16 @@ export function SectionEditor({
     <form className="panel block-editor" onSubmit={submit}>
       <div className="panel-heading">
         <div>
-          <h3>{section ? '编辑内容块' : '添加内容块'}</h3>
-          <p>选择内容类型并填写访客实际会看到的内容。</p>
+          <h3>{l(section ? '编辑内容块' : '添加内容块')}</h3>
+          <p>{l('选择内容类型并填写访客实际会看到的内容。')}</p>
         </div>
         <button type="button" className="text-button" onClick={() => setAdvanced(!advanced)}>
-          {advanced ? '返回普通编辑' : '高级 JSON'}
+          {l(advanced ? '返回普通编辑' : '高级 JSON')}
         </button>
       </div>
 
       <label>
-        内容类型
+        {l('内容类型')}
         <select value={sectionType} disabled={Boolean(section)} onChange={(event) => setType(event.target.value)}>
           {types.map(([value, name]) => <option value={value} key={value}>{name}</option>)}
         </select>
@@ -130,38 +134,38 @@ export function SectionEditor({
 
       {advanced ? (
         <label>
-          结构化内容
+          {l('结构化内容')}
           <textarea rows={10} required value={raw} onChange={(event) => setRaw(event.target.value)} />
         </label>
       ) : (
         <>
           {['VIDEO', 'GALLERY', 'PROMOTION_LIST'].includes(sectionType) && (
             <label>
-              标题
+              {l('标题')}
               <input value={title} onChange={(event) => setTitle(event.target.value)} />
             </label>
           )}
           {(sectionType === 'TEXT' || sectionType === 'CTA' || hero) && (
             <>
               <label>
-                标题
+                {l('标题')}
                 <input value={title} onChange={(event) => setTitle(event.target.value)} />
               </label>
               <label>
-                {sectionType === 'TEXT' ? '正文' : '说明'}
+                {l(sectionType === 'TEXT' ? '正文' : '说明')}
                 <textarea rows={6} value={body} onChange={(event) => setBody(event.target.value)} />
               </label>
             </>
           )}
           {sectionType === 'CTA' && (
             <div className="form-grid compact-grid">
-              <label>按钮文字<input value={label} onChange={(event) => setLabel(event.target.value)} /></label>
-              <label>链接地址<input placeholder="/booking" value={href} onChange={(event) => setHref(event.target.value)} /></label>
+              <label>{l('按钮文字')}<input value={label} onChange={(event) => setLabel(event.target.value)} /></label>
+              <label>{l('链接地址')}<input placeholder="/booking" value={href} onChange={(event) => setHref(event.target.value)} /></label>
             </div>
           )}
           {(needsImage || needsVideo || hero) && (
             <>
-              <label>选择{needsVideo ? '视频' : hero ? '图片或视频' : '图片'}</label>
+              <label>{locale === 'en' ? 'Choose ' : '选择'}{l(needsVideo ? '视频' : hero ? '图片或视频' : '图片')}</label>
               <MediaPicker
                 allowed={needsVideo ? ['VIDEO'] : hero ? ['IMAGE', 'VIDEO'] : ['IMAGE']}
                 multiple={sectionType === 'GALLERY'}
@@ -172,8 +176,8 @@ export function SectionEditor({
           )}
           {sectionType === 'IMAGE' && (
             <div className="form-grid compact-grid">
-              <label>图片说明<input value={caption} onChange={(event) => setCaption(event.target.value)} /></label>
-              <label>无障碍描述<input value={alt} onChange={(event) => setAlt(event.target.value)} /></label>
+              <label>{l('图片说明')}<input value={caption} onChange={(event) => setCaption(event.target.value)} /></label>
+              <label>{l('无障碍描述')}<input value={alt} onChange={(event) => setAlt(event.target.value)} /></label>
             </div>
           )}
         </>
@@ -181,8 +185,8 @@ export function SectionEditor({
 
       {error && <p className="error">{error}</p>}
       <div className="actions">
-        <button disabled={busy}>{busy ? '保存中…' : '保存内容块'}</button>
-        <button type="button" onClick={onCancel}>取消</button>
+        <button disabled={busy}>{l(busy ? '保存中…' : '保存内容块')}</button>
+        <button type="button" onClick={onCancel}>{l('取消')}</button>
       </div>
     </form>
   )

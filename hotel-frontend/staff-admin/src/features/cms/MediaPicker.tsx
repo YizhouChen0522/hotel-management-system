@@ -3,6 +3,8 @@ import { listMedia, uploadMedia } from './cms-api'
 import { resolveApiUrl } from '../../lib/api/client'
 import { readSession } from '../../lib/auth/session'
 import type { CmsMedia, MediaType } from '../../types/cms'
+import { useLocale } from '../../i18n/useLocale'
+import { useBuilderText } from './builder-messages'
 
 type Props = {
   allowed: MediaType[]
@@ -12,6 +14,8 @@ type Props = {
 }
 
 export function MediaPicker({ allowed, multiple = false, value, onChange }: Props) {
+  const { locale } = useLocale()
+  const t = useBuilderText()
   const [items, setItems] = useState<CmsMedia[]>([])
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -25,9 +29,9 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
       setItems(response.items.filter((item) => item.status === 'ACTIVE' && allowedTypes.includes(item.assetType)))
       setError('')
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '媒体加载失败')
+      setError(locale === 'en' ? t('mediaLoadFailed') : cause instanceof Error ? cause.message : t('mediaLoadFailed'))
     }
-  }, [allowedTypes])
+  }, [allowedTypes, locale, t])
 
   useEffect(() => {
     let active = true
@@ -38,12 +42,12 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
         setError('')
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : '媒体加载失败')
+        if (active) setError(locale === 'en' ? t('mediaLoadFailed') : cause instanceof Error ? cause.message : t('mediaLoadFailed'))
       })
     return () => {
       active = false
     }
-  }, [allowedTypes])
+  }, [allowedTypes, locale, t])
 
   async function upload(file: File) {
     const assetType = allowed[0]
@@ -54,7 +58,7 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
       await load()
       onChange(multiple ? [...value, media.id] : [media.id])
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '上传失败')
+      setError(locale === 'en' ? t('uploadFailed') : cause instanceof Error ? cause.message : t('uploadFailed'))
     } finally {
       setUploading(false)
     }
@@ -87,9 +91,9 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
           </button>
         ))}
       </div>
-      {!items.length && <p className="empty-state">还没有可用素材，可在这里直接上传。</p>}
+      {!items.length && <p className="empty-state">{t('noMedia')}</p>}
       <label className="compact-upload">
-        {uploading ? '上传中…' : '上传新素材'}
+        {uploading ? t('uploading') : t('upload')}
         <input
           type="file"
           disabled={uploading}
@@ -106,6 +110,7 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
 }
 
 export function CmsMediaThumbnail({ media }: { media: CmsMedia }) {
+  const t = useBuilderText()
   const [source, setSource] = useState('')
   useEffect(() => {
     if (media.status !== 'ACTIVE') return
@@ -127,11 +132,13 @@ export function CmsMediaThumbnail({ media }: { media: CmsMedia }) {
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [media.id, media.status])
-  if (media.status !== 'ACTIVE') return <span>已归档素材</span>
-  return source ? <img src={source} alt={media.originalFilename} /> : <span>图片加载中</span>
+  if (media.status !== 'ACTIVE') return <span>{t('archived')}</span>
+  return source ? <img src={source} alt={media.originalFilename} /> : <span>{t('loadingImage')}</span>
 }
 
 export function CmsMediaVideo({ media }: { media: CmsMedia }) {
+  const { locale } = useLocale()
+  const t = useBuilderText()
   const [source, setSource] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -149,20 +156,20 @@ export function CmsMediaVideo({ media }: { media: CmsMedia }) {
       const response = await fetch(resolveApiUrl(`/api/admin/cms/builder/media/${media.id}/preview`), {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
-      if (!response.ok) throw new Error('视频预览不可用')
+      if (!response.ok) throw new Error(t('videoUnavailable'))
       setSource(URL.createObjectURL(await response.blob()))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '视频预览不可用')
+      setError(locale === 'en' ? t('videoUnavailable') : cause instanceof Error ? cause.message : t('videoUnavailable'))
     } finally {
       setLoading(false)
     }
   }
 
-  if (media.status !== 'ACTIVE') return <div className="media-placeholder">已归档素材</div>
+  if (media.status !== 'ACTIVE') return <div className="media-placeholder">{t('archived')}</div>
   return <div>
     {source ? <video className="media-preview" src={source} controls preload="metadata" />
       : <button type="button" onClick={() => void loadPreview()} disabled={loading}>
-        {loading ? '正在加载视频…' : '播放预览'}
+        {loading ? t('loadingVideo') : t('play')}
       </button>}
     {error && <p className="error">{error}</p>}
   </div>

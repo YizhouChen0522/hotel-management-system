@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import type { PublicNavigation } from "@/types/cms";
 import { AuthGate } from "@/components/auth/AuthGate";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
 
 function href(i: PublicNavigation) {
     if (i.targetType === 'EXTERNAL_URL') return i.targetValue || '#';
@@ -22,6 +24,7 @@ export function Header({
     const [open, setOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const { session, logout } = useAuth();
+    const { t } = useLocale();
 
     useEffect(() => {
         const onScroll = () => setScrolled(scrollY > 40);
@@ -41,17 +44,17 @@ export function Header({
                 <button
                     className="menu-toggle"
                     onClick={() => setOpen(!open)}
-                    aria-label="打开导航"
+                    aria-label={t('nav.menu')}
                 >
                     ☰
                 </button>
 
                 <nav className={open ? 'main-nav open' : 'main-nav'}>
-                    <Link className="nav-link" href="/rooms">房型</Link>
-                    <Link className="nav-link" href="/hotel">酒店</Link>
-                    <Link className="nav-link" href="/activities">活动</Link>
-                    <Link className="nav-link" href="/promotions">促销</Link>
-                    <Link className="nav-link" href="/dynamic">动态</Link>
+                    <Link className="nav-link" href="/rooms">{t('nav.rooms')}</Link>
+                    <Link className="nav-link" href="/hotel">{t('nav.hotel')}</Link>
+                    <Link className="nav-link" href="/activities">{t('nav.activities')}</Link>
+                    <Link className="nav-link" href="/promotions">{t('nav.promotions')}</Link>
+                    <Link className="nav-link" href="/dynamic">{t('nav.dynamic')}</Link>
 
                     {navigation.map(i =>
                         i.targetType === 'BOOKING' || i.targetType === 'CUSTOMER_ACCOUNT' ? (
@@ -77,20 +80,20 @@ export function Header({
                         )
                     )}
 
-                    <Link className="nav-link locale" href="/?locale=en">中 / EN</Link>
+                    <LocaleSwitcher />
 
                     {session ? (
                         <>
-                            <Link className="nav-link" href="/bookings">我的预订</Link>
+                            <Link className="nav-link" href="/bookings">{t('nav.bookings')}</Link>
                             <Link className="nav-link" href="/account">
                                 {session.user.realName || session.user.username}
                             </Link>
-                            <button className="nav-link" onClick={logout}>退出</button>
+                            <button className="nav-link" onClick={logout}>{t('nav.logout')}</button>
                         </>
                     ) : (
                         <>
-                            <Link className="nav-link" href="/login">登录</Link>
-                            <Link className="nav-pill" href="/register">注册</Link>
+                            <Link className="nav-link" href="/login">{t('nav.login')}</Link>
+                            <Link className="nav-pill" href="/register">{t('nav.register')}</Link>
                         </>
                     )}
                 </nav>

@@ -2,6 +2,7 @@ export interface ApiResult<T> {
   code: number;
   message: string;
   data: T;
+  errorCode?: string | null;
 }
 
 export interface PageResult<T> {
