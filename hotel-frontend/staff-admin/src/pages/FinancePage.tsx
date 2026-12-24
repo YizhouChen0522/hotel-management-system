@@ -3,20 +3,18 @@ import { i18next } from '../i18n/instance'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getExceptions, getOverview, getSettlements, type Overview, type Page, type Settlement } from '../features/finance/finance-api'
+import { getExceptions, getOverview, getSettlements, type FinanceExceptionRow, type Overview, type Page, type Settlement } from '../features/finance/finance-api'
 import { dateTime, money } from '../features/reservation/format'
 import { useLocale } from '../i18n/useLocale'
-import { financeDirectionLabel, financeSourceLabel, financeStatusLabel, settlementKindLabel } from '../i18n/business-labels'
+import { financeDirectionLabel, financeExceptionReasonLabel, financeSourceLabel, financeStatusLabel, settlementKindLabel } from '../i18n/business-labels'
 
-
-type FinanceException = { sourceType: string; sourceId: number; reason: string; status: string }
 
 export function FinancePage() {
   const { locale } = useLocale()
   const t = useTranslation('features.finance.finance_messages').t
   const [overview, setOverview] = useState<Overview | null>(null)
   const [settlements, setSettlements] = useState<Page<Settlement> | null>(null)
-  const [exceptions, setExceptions] = useState<Page<FinanceException> | null>(null)
+  const [exceptions, setExceptions] = useState<Page<FinanceExceptionRow> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
@@ -80,7 +78,7 @@ export function FinancePage() {
             {item.sourceType === 'GATEWAY_SETTLEMENT_BATCH'
               ? <Link to={`/finance/gateway-settlements/${item.sourceId}`}>{financeSourceLabel(item.sourceType, locale)} #{item.sourceId}</Link>
               : <strong>{financeSourceLabel(item.sourceType, locale)} #{item.sourceId}</strong>}
-            <span>{financeStatusLabel(item.status, locale)}</span><small>{item.reason}</small>
+            <span>{financeStatusLabel(item.status, locale)}</span><small>{financeExceptionReasonLabel(item, locale)}</small>
           </div>) : <p className="notice">{t("pair.noExceptions")}</p>}
         </article>
       </div>

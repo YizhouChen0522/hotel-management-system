@@ -57,14 +57,14 @@ public class ReservationLifecycleService {
     @Transactional public ReservationCancellation cancel(Long bookingId,Long actor,String initiator,String explanation){
         var roles=access.activeRoles(actor);
         require(Set.of("CUSTOMER","HOTEL").contains(initiator),"Invalid cancellation initiator");
-        var b=bookings.selectByIdForUpdate(bookingId);if(b==null)throw new BusinessException(404,"Reservation not found");
+        var b=bookings.selectByIdForUpdate(bookingId);if(b==null)throw new BusinessException(404,"BOOKING_NOT_FOUND","Reservation not found");
         boolean customer=roles.equals(Set.of("CUSTOMER"));
-        if(customer){if(!actor.equals(b.getUserId()))throw new BusinessException(404,"Reservation not found");require("CUSTOMER".equals(initiator),"Customer cannot act for the hotel");}
+        if(customer){if(!actor.equals(b.getUserId()))throw new BusinessException(404,"BOOKING_NOT_FOUND","Reservation not found");require("CUSTOMER".equals(initiator),"Customer cannot act for the hotel");}
         else hotel(actor);
         var prior=facts.cancellation(bookingId);
         if(prior!=null){require(prior.getInitiator().equals(initiator),"Cancellation was already recorded with another initiator");return prior;}
-        require(b.getStatus()==BookingStatus.PENDING.getCode()||b.getStatus()==BookingStatus.APPROVED.getCode(),"Only pending or approved reservations can be cancelled");
-        require(stays.lockByBooking(bookingId)==null,"Reservation already converted to a Stay");
+        require(b.getStatus()==BookingStatus.PENDING.getCode()||b.getStatus()==BookingStatus.APPROVED.getCode(),"BOOKING_CANCELLATION_STATE","Only pending or approved reservations can be cancelled");
+        require(stays.lockByBooking(bookingId)==null,"BOOKING_ALREADY_CHECKED_IN","Reservation already converted to a Stay");
         String why=reason(explanation);
         release(b);
         var a=account(b);
@@ -79,7 +79,7 @@ public class ReservationLifecycleService {
             var target=(money==null?BigDecimal.ZERO:money.received()).multiply(percent).divide(new BigDecimal("100"),2,RoundingMode.HALF_UP);
             BigDecimal already=money==null?BigDecimal.ZERO:money.refunded().add(money.externalRefunded()).add(money.pendingRefund());
             refund=target.subtract(already).max(BigDecimal.ZERO).min(available).setScale(2);
-        }else require(available.signum()==0,"Legacy reservation with deposit requires an explicit cancellation policy decision");
+        }else require(available.signum()==0,"BOOKING_CANCELLATION_POLICY_REQUIRED","Legacy reservation with deposit requires an explicit cancellation policy decision");
         var forfeit=available.subtract(refund).setScale(2);
         var businessDate=businessDates.postingDate();
         if(a!=null){settle(a,b,"REFUND",refund,actor,"cancel-refund:"+bookingId,businessDate);settle(a,b,"FORFEIT",forfeit,actor,"cancel-forfeit:"+bookingId,businessDate);}
@@ -118,6 +118,7 @@ public class ReservationLifecycleService {
         BigDecimal refundable = balance == null ? BigDecimal.ZERO.setScale(2) : balance.available();
         if (balance != null) {
             require(balance.pendingRefund().signum() == 0,
+                    "BOOKING_PENDING_DEPOSIT_REFUND",
                     "Resolve existing deposit refund requests before rejecting the reservation");
         }
         if (refundable.signum() > 0) {
@@ -127,6 +128,7 @@ public class ReservationLifecycleService {
                             && receipts.get(0).getAmount().compareTo(refundable) >= 0
                             && Set.of("WALLET", "CASH", "MOCK")
                                     .contains(receipts.get(0).getPaymentMethod()),
+                    "DEPOSIT_SOURCE_UNVERIFIED",
                     "Original deposit source cannot be assigned to a supported refund channel");
             requireRejectSource(booking, deposit, receipts.get(0));
             settle(deposit, booking, "REFUND", refundable, actor,
@@ -162,6 +164,7 @@ public class ReservationLifecycleService {
             require(wallet != null && wallet.getCurrency().equals(deposit.getCurrency())
                             && debit != null && debit.getWalletId().equals(wallet.getId())
                             && debit.getAmount().compareTo(receipt.getAmount().negate()) == 0,
+                    "DEPOSIT_WALLET_PAYMENT_UNVERIFIED",
                     "Original wallet deposit payment cannot be verified");
             return;
         }
@@ -180,6 +183,7 @@ public class ReservationLifecycleService {
                             && attempt.getProviderPaymentId() != null
                             && attempt.getAmount().compareTo(receipt.getAmount()) == 0
                             && attempt.getCurrency().equals(deposit.getCurrency()),
+                    "DEPOSIT_PROVIDER_PAYMENT_UNVERIFIED",
                     "Original trusted provider deposit payment cannot be verified");
         }
     }
@@ -225,16 +229,18 @@ public class ReservationLifecycleService {
         var roles = access.activeRoles(actor);
         require(!roles.contains("HR_ADMIN") && !roles.contains("CUSTOMER")
                 && roles.stream().anyMatch(Set.of("FINANCE", "MANAGER", "OWNER", "SUPER_ADMIN")::contains),
+                "REFUND_FINANCE_AUTHORITY",
                 "Wallet settlement requires finance authority");
         var booking = bookings.selectByIdForUpdate(bookingId);
         require(booking != null && booking.getUserId() != null, "Customer booking not found");
         require(ReservationRefundAuthority.hasRecordedExit(booking, facts.cancellation(bookingId)),
+                "REFUND_CANCELLATION_REQUIRED",
                 "Refund requires a recorded reservation cancellation");
         var deposit = account(booking);
         require(deposit != null, "Deposit account not found");
         var settlement = deposits.lockSettlement(settlementId);
         require(settlement != null && settlement.getAccountId().equals(deposit.getId())
-                && "REFUND".equals(settlement.getKind()), "Refund obligation not found");
+                && "REFUND".equals(settlement.getKind()), "REFUND_OBLIGATION_MISSING", "Refund obligation not found");
         if (settlement.getStatus() == 1) {
             var prior = deposits.refundBySettlement(settlementId);
             var credit = prior == null ? null : wallets.bySource("DEPOSIT_REFUND", prior.getId());
@@ -293,12 +299,13 @@ public class ReservationLifecycleService {
         var booking = bookings.selectByIdForUpdate(bookingId);
         require(booking != null, "Booking not found");
         require(ReservationRefundAuthority.hasRecordedExit(booking, facts.cancellation(bookingId)),
+                "REFUND_CANCELLATION_REQUIRED",
                 "Refund requires a recorded reservation cancellation");
         var deposit = account(booking);
         require(deposit != null, "Deposit account not found");
         var settlement = deposits.lockSettlement(settlementId);
         require(settlement != null && settlement.getAccountId().equals(deposit.getId())
-                && "REFUND".equals(settlement.getKind()), "Refund obligation not found");
+                && "REFUND".equals(settlement.getKind()), "REFUND_OBLIGATION_MISSING", "Refund obligation not found");
         if (settlement.getStatus() == 1) {
             var movement = cashierFacts.lockMovementBySource("DEPOSIT_SETTLEMENT_CASH", settlementId);
             require(movement != null

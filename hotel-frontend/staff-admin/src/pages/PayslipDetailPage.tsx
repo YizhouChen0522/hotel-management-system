@@ -6,7 +6,8 @@ import { useAuth } from '../features/auth/auth-context'
 import { addAdjustment, getPayment, getPayslip, getPeriod, listAdjustments, payCash, payslipStatus, type PayrollAdjustment, type PayrollPayment, type PayrollPeriod, type Payslip } from '../features/payroll/payroll-api'
 import { useCashPostingReadiness } from '../features/finance/use-cash-posting-readiness'
 import { dateTime, money } from '../features/reservation/format'
-import { payTypeLabel, payrollAdjustmentLabel, payrollDirectionLabel } from '../i18n/business-labels'
+import { payTypeLabel, payrollAdjustmentLabel, payrollBlockedReasonLabel, payrollDirectionLabel } from '../i18n/business-labels'
+import { displayError } from '../i18n/error-display'
 
 export function PayslipDetailPage() {
   const { locale } = useLocale()
@@ -52,10 +53,10 @@ export function PayslipDetailPage() {
           setError('')
         }
       })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : l("copy.could.not.load.payslip")) })
+      .catch((cause: unknown) => { if (active) setError(displayError(cause, l("copy.could.not.load.payslip"), locale)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [id, reload, session?.roles, l])
+  }, [id, reload, session?.roles, l, locale])
 
   async function saveAdjustment(event: FormEvent) {
     event.preventDefault()
@@ -68,7 +69,7 @@ export function PayslipDetailPage() {
       setAdjustmentKey(crypto.randomUUID())
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l("copy.payroll.adjustment.failed"))
+      setError(displayError(cause, l("copy.payroll.adjustment.failed"), locale))
     } finally {
       setBusy(false)
     }
@@ -85,7 +86,7 @@ export function PayslipDetailPage() {
       setConfirmPay(false)
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l("copy.cash.payout.failed"))
+      setError(displayError(cause, l("copy.cash.payout.failed"), locale))
     } finally {
       setBusy(false)
     }
@@ -100,7 +101,7 @@ export function PayslipDetailPage() {
     {notice && <p className="notice" role="status">{notice}</p>}
     {loading ? <p>{l("copy.loading.payslip")}</p> : slip && <>
       <div className="page-heading"><div><h1>{l("copy.payslip")}{slip.id}</h1><p>{l("copy.employee")}{slip.employeeId} · {l(payslipStatus[slip.status] || String(slip.status))}</p></div><button onClick={() => setReload((value) => value + 1)}>{l("copy.refresh")}</button></div>
-      {slip.blockedReason && <p className="error-banner">{l("copy.calculation.blocked")}{slip.blockedReason}</p>}
+      {slip.blockedReason && <p className="error-banner">{l("copy.calculation.blocked")}{payrollBlockedReasonLabel(slip.blockedReason, locale)}</p>}
       {slip.sourceChangeDetected && <p className="warning-banner">{l("copy.payroll.sourceChangedBlocker")}</p>}
       <div className="form-grid">
         <p>{l("copy.pay.type")}{slip.payType ? payTypeLabel(slip.payType, locale) : l("copy.pending")} · {l("copy.rate.snapshot")}{slip.rateSnapshot === null ? '—' : money(slip.rateSnapshot, slip.currency, locale)}</p>

@@ -57,7 +57,8 @@ export interface TaskDetail {
     }>
     records: Array<{
       id: number; recordType: number; actorUserId: number
-      detail: string | null; createTime: string
+      detail: string | null; detailCode?: string | null
+      detailParams?: Record<string, unknown> | null; createTime: string
     }>
   }
   context: {

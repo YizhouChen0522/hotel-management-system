@@ -38,7 +38,7 @@ public class AuthController {
     @GetMapping("/me")
     public Result<UserVO> getCurrentUser(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
-            return Result.error(401, "Not logged in");
+            return Result.error(401, "Not logged in", "AUTH_UNAUTHORIZED");
         }
         String email = authentication.getName();
         UserVO user = sysUserService.getUserByEmail(email);

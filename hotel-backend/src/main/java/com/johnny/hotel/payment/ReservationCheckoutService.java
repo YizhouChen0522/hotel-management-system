@@ -24,8 +24,8 @@ public class ReservationCheckoutService {
 
     @Transactional
     public ReservationCheckoutSession create(PaymentRequests.Checkout request,Long customerId){
-        require(request.getCheckOutDate().isAfter(request.getCheckInDate()),"Check-out date must be after check-in date");
-        require(!request.getCheckInDate().isBefore(LocalDate.now(clock)),"Historical bookings are not supported");
+        require(request.getCheckOutDate().isAfter(request.getCheckInDate()),"BOOKING_DATES_INVALID","Check-out date must be after check-in date");
+        require(!request.getCheckInDate().isBefore(LocalDate.now(clock)),"BOOKING_HISTORICAL_UNSUPPORTED","Historical bookings are not supported");
         require(ttlMinutes>0&&ttlMinutes<=1440,"Checkout TTL configuration is invalid");
         one(db.ensureCheckoutLock(customerId,request.getRequestKey()));
         require(request.getRequestKey().equals(db.lockCheckoutKey(customerId,request.getRequestKey())),"Checkout request lock failed");
@@ -33,7 +33,7 @@ public class ReservationCheckoutService {
         if(existing!=null){same(existing,request);return existing;}
         var roomType=roomTypes.selectById(request.getRoomTypeId());
         require(roomType!=null&&roomType.getStatus()== RoomTypeStatus.ENABLED.getCode(),"Room type does not exist or is disabled");
-        require(request.getGuestCount()<=roomType.getCapacity(),"Guest count exceeds room type capacity");
+        require(request.getGuestCount()<=roomType.getCapacity(),"BOOKING_GUEST_CAPACITY_EXCEEDED","Guest count exceeds room type capacity",java.util.Map.of("maxGuests",roomType.getCapacity()));
         var quote=pricing.quoteRoomType(request.getRoomTypeId(),request.getCheckInDate(),request.getCheckOutDate());
         var policy=policies.defaultForBooking(true);
         var session=ReservationCheckoutSession.builder().customerUserId(customerId).roomTypeId(request.getRoomTypeId())
@@ -46,6 +46,6 @@ public class ReservationCheckoutService {
                 .dynamicPolicyId(n.getDynamicPolicyId()).manualOverrideId(n.getManualOverrideId()).build())));
         return db.lockCheckout(session.getId());
     }
-    public ReservationCheckoutSession get(Long id,Long customerId){var value=db.checkout(id);if(value==null||!customerId.equals(value.getCustomerUserId()))throw new BusinessException(404,"Checkout session not found");return value;}
+    public ReservationCheckoutSession get(Long id,Long customerId){var value=db.checkout(id);if(value==null||!customerId.equals(value.getCustomerUserId()))throw new BusinessException(404,"CHECKOUT_NOT_FOUND","Checkout session not found");return value;}
     private void same(ReservationCheckoutSession x,PaymentRequests.Checkout r){require(x.getRoomTypeId().equals(r.getRoomTypeId())&&x.getGuestCount().equals(r.getGuestCount())&&x.getCheckInDate().equals(r.getCheckInDate())&&x.getCheckOutDate().equals(r.getCheckOutDate()),"Request key already represents another checkout");}
 }

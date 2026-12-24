@@ -48,14 +48,14 @@ public class CheckoutFinalizer {
         var roomLedger = ExpenseRules.checkout(booking,folio.getId(),expenses.selectByFolioForUpdate(folio.getId()),withoutExtras,com.johnny.hotel.stay.StayPlan.end(booking,adjustments));
         StayLedgerRules.validate(booking, rates, segments, changes, roomLedger,adjustments,extensionRates);
         Folio summary = financial.recalculateSummary(folio.getId());
-        require(refunds.forFolio(folio.getId()).stream().noneMatch(r->r.getStatus()==com.johnny.hotel.enums.RefundStatus.PENDING.getCode()),"Pending refunds must be resolved before checkout");
+        require(refunds.forFolio(folio.getId()).stream().noneMatch(r->r.getStatus()==com.johnny.hotel.enums.RefundStatus.PENDING.getCode()),"CHECKOUT_PENDING_REFUND","Pending refunds must be resolved before checkout");
         depositTransfers.validateHistory(folio);
         walletSettlement.validateHistory(booking,folio.getId());
         if(summary.getBalanceAmount().signum()>0 && walletSettlement.contribute(booking,summary,actor)) {
             summary=financial.recalculateSummary(folio.getId());
             if(summary.getBalanceAmount().signum()>0)return false;
         }
-        require(summary.getBalanceAmount().signum() == 0 && Integer.valueOf(com.johnny.hotel.enums.FolioStatus.COMPLETED.getCode()).equals(summary.getStatus()), "Outstanding debt or credit must be resolved before checkout");
+        require(summary.getBalanceAmount().signum() == 0 && Integer.valueOf(com.johnny.hotel.enums.FolioStatus.COMPLETED.getCode()).equals(summary.getStatus()), "CHECKOUT_BALANCE_UNSETTLED", "Outstanding debt or credit must be resolved before checkout");
         one(folios.close(folio.getId(), now));
         return true;
     }

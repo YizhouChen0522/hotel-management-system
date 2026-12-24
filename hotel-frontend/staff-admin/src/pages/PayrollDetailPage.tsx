@@ -1,6 +1,7 @@
 import { i18next } from '../i18n/instance'
 import { useLocale } from '../i18n/useLocale'
-import { payrollEventLabel } from '../i18n/business-labels'
+import { payrollBlockedReasonLabel, payrollEventLabel } from '../i18n/business-labels'
+import { displayError } from '../i18n/error-display'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../features/auth/auth-context'
@@ -34,10 +35,10 @@ export function PayrollDetailPage() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(cause instanceof Error ? cause.message : i18next.t('copy.could.not.load.payroll.run', {
+          setError(displayError(cause, i18next.t('copy.could.not.load.payroll.run', {
             ns: 'i18n.remaining_page_copy',
             lng: locale,
-          }))
+          }), locale))
         }
       })
       .finally(() => { if (active) setLoading(false) })
@@ -53,7 +54,7 @@ export function PayrollDetailPage() {
       setConfirm(null)
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l("copy.payroll.action.failed"))
+      setError(displayError(cause, l("copy.payroll.action.failed"), locale))
     } finally {
       setBusy(false)
     }
@@ -73,7 +74,7 @@ export function PayrollDetailPage() {
       {confirm && <div className="warning-banner"><p>{l("copy.confirm")}{l(confirm === 'calculate' ? "copy.calculate" : confirm === 'approve' ? "copy.approve" : "copy.close")}{l("copy.the.server.will.recheck.run.status.and.permissions")}</p><div className="actions"><button disabled={busy} onClick={() => void act()}>{l("copy.confirm.action")}</button><button disabled={busy} onClick={() => setConfirm(null)}>{l("copy.back")}</button></div></div>}
       <h2>{l("copy.payslips")}</h2>
       {!slips?.items.length ? <p className="notice">{l("copy.this.run.has.no.payslips.calculate.it.first")}</p> : <>
-        {slips.items.map((slip) => <div className="record-row" key={slip.id}><div><Link to={`/hr/payroll/payslips/${slip.id}`}><strong>{l("copy.payslip")}{slip.id} · {l("copy.employee")}{slip.employeeId}</strong></Link><p>{l(payslipStatus[slip.status] || String(slip.status))} · {l("copy.gross")} {money(slip.grossPay, slip.currency, locale)} · {l("copy.net")} {money(slip.netPay, slip.currency, locale)}</p>{slip.blockedReason && <p className="error-banner">{l("copy.blocked.label")}{slip.blockedReason}</p>}{slip.sourceChangeDetected && <p className="warning-banner">{l("copy.attendance.or.leave.changed.after.approval.manual.review.is.required")}</p>}</div></div>)}
+        {slips.items.map((slip) => <div className="record-row" key={slip.id}><div><Link to={`/hr/payroll/payslips/${slip.id}`}><strong>{l("copy.payslip")}{slip.id} · {l("copy.employee")}{slip.employeeId}</strong></Link><p>{l(payslipStatus[slip.status] || String(slip.status))} · {l("copy.gross")} {money(slip.grossPay, slip.currency, locale)} · {l("copy.net")} {money(slip.netPay, slip.currency, locale)}</p>{slip.blockedReason && <p className="error-banner">{l("copy.blocked.label")}{payrollBlockedReasonLabel(slip.blockedReason, locale)}</p>}{slip.sourceChangeDetected && <p className="warning-banner">{l("copy.attendance.or.leave.changed.after.approval.manual.review.is.required")}</p>}</div></div>)}
         <div className="pager"><span>{i18next.t('payroll.payslipsPage', { ns: 'common', lng: locale, count: slips.total, page: slips.page })}</span><button disabled={slipPage <= 1} onClick={() => setSlipPage(slipPage - 1)}>{l("copy.previous")}</button><button disabled={!slips.hasNext} onClick={() => setSlipPage(slipPage + 1)}>{l("copy.next")}</button></div>
       </>}
       <h2>{l("copy.action.history")}</h2>

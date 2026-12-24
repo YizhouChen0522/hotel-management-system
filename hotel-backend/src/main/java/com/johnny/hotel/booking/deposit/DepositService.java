@@ -41,7 +41,7 @@ public class DepositService {
     private Account lock(Long bookingId,Long actor) {
         var booking=bookings.selectByIdForUpdate(bookingId);
         boolean customer=access.isCustomer(actor);
-        if(booking==null || customer && !actor.equals(booking.getUserId())) throw new BusinessException(404,"Deposit account not found");
+        if(booking==null || customer && !actor.equals(booking.getUserId())) throw new BusinessException(404,"DEPOSIT_NOT_FOUND","Deposit account not found");
         require(!"WALK_IN".equals(booking.getReservationSource()),"Walk-in reservations do not use the Reservation Deposit Ledger");
         if(booking.getUserId()==null)billing.operational(actor);else access.read(actor,booking.getUserId());
         var account=deposits.byBooking(bookingId);
@@ -149,7 +149,7 @@ public class DepositService {
         if(old!=null){require(old.getAmount().compareTo(amount)==0&&"WALLET".equals(old.getPaymentMethod()),"Deposit request key already used");return old;}
         var walletIdentity=wallets.byUser(customerId);require(walletIdentity!=null&&account.getCurrency().equals(walletIdentity.getCurrency()),"Customer wallet or currency mismatch");
         var wallet=wallets.lock(walletIdentity.getId());
-        require(wallet.getBalance().compareTo(amount)>=0,"Insufficient wallet balance for full reservation deposit");
+        require(wallet.getBalance().compareTo(amount)>=0,"WALLET_INSUFFICIENT_BALANCE","Insufficient wallet balance for full reservation deposit");
         var postingDate=businessDates.postingDate();
         var receipt=DepositPayment.builder().accountId(account.getId()).amount(amount).paymentMethod("WALLET")
                 .requestKey(key).receivedBy(customerId).receivedTime(LocalDateTime.now(clock)).businessDate(postingDate).build();

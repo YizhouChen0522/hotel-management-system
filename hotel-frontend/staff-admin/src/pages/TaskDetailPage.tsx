@@ -5,7 +5,8 @@ import { acceptTask, getTaskDetail, updateTodo } from '../features/task-inbox/ta
 import { dateTime } from '../features/reservation/format'
 import { taskRecordType, taskStatus } from '../features/work-order/work-order-labels'
 import type { TaskDetail } from '../types/task-inbox'
-import { roleLabel, taskTypeLabel } from '../i18n/business-labels'
+import { roleLabel, taskRecordDetailLabel, taskTypeLabel } from '../i18n/business-labels'
+import { displayError } from '../i18n/error-display'
 import { useLocale } from '../i18n/useLocale'
 
 export function TaskDetailPage() {
@@ -26,11 +27,11 @@ export function TaskDetailPage() {
     getTaskDetail(id, controller.signal)
       .then((value) => { setDetail(value); setError('') })
       .catch((cause: unknown) => {
-        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : l("copy.could.not.load.task.details"))
+        if (!controller.signal.aborted) setError(displayError(cause, l("copy.could.not.load.task.details"), locale))
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [id, validId, reload, l])
+  }, [id, validId, reload, l, locale])
 
   async function run(action: 'accept' | 'block' | 'resume' | 'complete') {
     if (!detail || busy) return
@@ -43,7 +44,7 @@ export function TaskDetailPage() {
       setLoading(true)
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l("copy.task.action.failed"))
+      setError(displayError(cause, l("copy.task.action.failed"), locale))
     } finally {
       setBusy(false)
     }
@@ -100,7 +101,7 @@ export function TaskDetailPage() {
       </article>}
       <article className="panel"><h3>{l("copy.activity.history")}</h3>
         {detail.view.records.length ? [...detail.view.records].reverse().map((record) => <div className="record-row" key={record.id}>
-          <strong>{taskRecordType(record.recordType, locale)}</strong><span>{record.detail || l("copy.no.additional.details")}</span>
+          <strong>{taskRecordType(record.recordType, locale)}</strong><span>{taskRecordDetailLabel(record.detailCode, record.detailParams, record.detail, locale) || l("copy.no.additional.details")}</span>
           <small>{l("copy.employee")}{record.actorUserId} · {dateTime(record.createTime, locale)}</small>
         </div>) : <p className="notice">{l("copy.no.activity.recorded")}</p>}
       </article>

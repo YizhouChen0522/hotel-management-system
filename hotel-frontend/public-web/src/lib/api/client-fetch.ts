@@ -8,6 +8,7 @@ export class ClientApiError extends Error {
     readonly status: number,
     readonly code: number,
     readonly errorCode: string | null = null,
+    readonly errorParams: Record<string, unknown> | null = null,
   ) {
     super(message);
   }
@@ -34,10 +35,16 @@ export async function clientApi<T>(
     const locale = typeof document === 'undefined'
       ? 'zh-CN'
       : parseLocale(document.cookie.match(/(?:^|;\s*)hotel\.locale=([^;]*)/)?.[1]);
-    const message = businessErrorText(result?.errorCode, locale)
+    const message = businessErrorText(result?.errorCode, locale, result?.errorParams)
       || result?.message
       || (locale === 'en' ? `Request failed (${response.status})` : `请求失败 (${response.status})`);
-    throw new ClientApiError(message, response.status, result?.code || response.status, result?.errorCode);
+    throw new ClientApiError(
+      message,
+      response.status,
+      result?.code || response.status,
+      result?.errorCode,
+      result?.errorParams,
+    );
   }
   return result.data;
 }

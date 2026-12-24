@@ -43,13 +43,15 @@ public class StayCheckoutRules {
         }
         boolean chargedAfterCutoff = chargedAfterCutoffExtension(rows, ledger, now, end);
         require(now.toLocalDate().equals(end) || chargedAfterCutoff,
+                "CHECKOUT_ADJUSTMENT_REQUIRED",
                 "Explicit Early Checkout or Extension is required for this departure date");
         if(!early) {
             require(now.toLocalTime().isBefore(times.getLateCutoff()) || chargedAfterCutoff,
+                    "CHECKOUT_LATE_EXTENSION_REQUIRED",
                     "Late cutoff reached; explicit Extension is required");
             if(now.toLocalTime().isAfter(times.freeUntil()) && !chargedAfterCutoff) {
-                require(previousLate!=null,"Explicit Late Checkout adjustment is required");
-                var active=segments.stream().filter(s->s.getEndTime()==null).findFirst().orElseThrow(()->new com.johnny.hotel.exception.BusinessException("Active Stay assignment is missing"));
+                require(previousLate!=null,"CHECKOUT_LATE_ADJUSTMENT_REQUIRED","Explicit Late Checkout adjustment is required");
+                var active=segments.stream().filter(s->s.getEndTime()==null).findFirst().orElseThrow(()->com.johnny.hotel.exception.BusinessException.coded("CHECKOUT_ASSIGNMENT_MISSING","Active Stay assignment is missing"));
                 boolean conflict=!now.toLocalTime().isBefore(times.getNormalCheckin())&&!conflicts.arriving(active.getRoomId(),booking.getId(),end).isEmpty();
                 require(previousLate.getLockedRate()!=null&&(previousLate.getConflictBookingId()!=null)==conflict,"Late checkout conditions changed; explicitly reassess the adjustment");
             }

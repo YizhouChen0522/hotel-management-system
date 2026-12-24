@@ -4,7 +4,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/auth-context'
 import { apiFetch } from '../lib/api/client'
 import { LocaleSwitcher } from '../i18n/LocaleSwitcher'
-import { businessDateStatusLabel, roleLabel } from '../i18n/business-labels'
+import { businessDateStatusLabel, roleLabel, timeContextReasonLabel } from '../i18n/business-labels'
 
 type TimeContext = {
   zoneId: string
@@ -12,6 +12,8 @@ type TimeContext = {
   businessDate: string
   businessDateStatus: string
   reason: string | null
+  reasonCode?: string | null
+  reasonParams?: Record<string, unknown> | null
 }
 
 export function StaffLayout() {
@@ -79,7 +81,7 @@ export function StaffLayout() {
           {time ? <>
             <span>{t('layout.hotelDate')} {time.hotelDate} · {time.zoneId}</span>
             <span>{t('layout.businessDate')} {time.businessDate} · {businessDateStatusLabel(time.businessDateStatus, locale)}</span>
-            {time.reason && <span>{time.reason}</span>}
+            {(time.reasonCode || time.reason) && <span>{timeContextReasonLabel(time.reasonCode, time.reasonParams, time.reason, locale)}</span>}
           </> : <span>{timeError || t('layout.loadingTime')}</span>}
         </div>
         <main><Outlet /></main>

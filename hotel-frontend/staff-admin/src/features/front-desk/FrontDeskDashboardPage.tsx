@@ -5,7 +5,8 @@ import { ApiError } from '../../lib/api/client'
 import { getFrontDeskDashboard } from './front-desk-api'
 import { formatHotelDateTime, formatMoney } from '../../i18n/format'
 import { useLocale } from '../../i18n/useLocale'
-import { businessDateStatusLabel } from '../../i18n/business-labels'
+import { businessDateStatusLabel, checkoutAttentionLabel, timeContextReasonLabel } from '../../i18n/business-labels'
+import { displayError } from '../../i18n/error-display'
 import { reservationStatus } from '../reservation/format'
 import { roomStatusLabel } from './room-status'
 import type { Locale } from '../../i18n/locale'
@@ -57,9 +58,7 @@ function StayRow({ stay }: { stay: DashboardStay }) {
   const dt = useTranslation('features.front_desk.dashboard_messages').t
   const common = useTranslation('common').t
   const { locale } = useLocale()
-  const attention = stay.checkoutAttention.startsWith('Unconfirmed overdue occupancy')
-    ? dt("copy.overdueOccupancyAction")
-    : stay.checkoutAttention
+  const attention = checkoutAttentionLabel(stay.checkoutAttentionCode, stay.checkoutAttention, locale)
   return (
     <Link className="work-row" to={`/stays/${stay.stayId}`}>
       <div className="work-row-main">
@@ -68,7 +67,7 @@ function StayRow({ stay }: { stay: DashboardStay }) {
       </div>
       <div className="work-row-meta">
         <span>{common('label.folio')} {dt("copy.balance")} {amount(stay.folioBalance, locale)}</span>
-        <span className={stay.checkoutAttention.includes('Open Stay') ? '' : 'attention-text'}>{attention}</span>
+        <span className={stay.checkoutAttentionCode === 'READY_FOR_CHECKOUT_VALIDATION' || stay.checkoutAttention.includes('Open Stay') ? '' : 'attention-text'}>{attention}</span>
       </div>
     </Link>
   )
@@ -132,11 +131,11 @@ export function FrontDeskDashboardPage() {
         setDashboard(null)
         setError(cause instanceof ApiError && cause.status === 403
           ? dt("copy.you.do.not.have.permission.to.view.the.front.desk.dashboard")
-          : cause instanceof Error ? cause.message : dt("copy.could.not.load.the.dashboard"))
+          : displayError(cause, dt("copy.could.not.load.the.dashboard"), locale))
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [reload, dt])
+  }, [reload, dt, locale])
 
   const summary = dashboard?.summary
   const metrics = summary ? [
@@ -167,7 +166,7 @@ export function FrontDeskDashboardPage() {
       {dashboard && <>
         <p className="workflow-note">{dt("copy.business.date")} {dashboard.time.businessDate} · {dt("copy.hotel.date")} {dashboard.time.hotelDate} · {businessDateStatusLabel(dashboard.time.businessDateStatus, locale)}</p>
         {dashboard.time.businessDateStatus !== 'CURRENT' && (
-          <p className="warning-banner" role="alert">{dt("copy.hotel.time.status.needs.attention")}{dashboard.time.reason || businessDateStatusLabel(dashboard.time.businessDateStatus, locale)}</p>
+          <p className="warning-banner" role="alert">{dt("copy.hotel.time.status.needs.attention")}{timeContextReasonLabel(dashboard.time.reasonCode, dashboard.time.reasonParams, dashboard.time.reason, locale) || businessDateStatusLabel(dashboard.time.businessDateStatus, locale)}</p>
         )}
         <div className="today-summary">
           {metrics.map(([label, value, target]) => (

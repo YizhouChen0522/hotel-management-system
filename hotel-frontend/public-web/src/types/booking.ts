@@ -3,6 +3,7 @@ export interface ApiResult<T> {
   message: string;
   data: T;
   errorCode?: string | null;
+  errorParams?: Record<string, unknown> | null;
 }
 
 export interface PageResult<T> {

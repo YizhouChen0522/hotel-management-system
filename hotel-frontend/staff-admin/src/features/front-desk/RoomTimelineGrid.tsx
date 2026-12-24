@@ -1,24 +1,27 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { roomStatusLabel } from './room-status'
+import { timelineEventLabel } from '../../i18n/business-labels'
+import type { Locale } from '../../i18n/locale'
 import type { RoomTimeline, TimelineEvent } from '../../types/room-timeline'
 
 import { useLocale } from '../../i18n/useLocale'
 
 const legend = ['STAY', 'BOOKING', 'WORK_ORDER', 'UNAVAILABLE'] as const
 
-function EventChip({ event }: { event: TimelineEvent }) {
+function EventChip({ event, roomStatus, locale }: { event: TimelineEvent; roomStatus: number; locale: Locale }) {
   const className = `timeline-event timeline-${event.type.toLowerCase()}`
+  const text = timelineEventLabel(event, roomStatus, locale)
   if (event.stayId != null) {
-    return <Link className={className} to={`/stays/${event.stayId}`}>{event.label}</Link>
+    return <Link className={className} to={`/stays/${event.stayId}`}>{text}</Link>
   }
   if (event.bookingId != null) {
-    return <Link className={className} to={`/reservations/${event.bookingId}`}>{event.label}</Link>
+    return <Link className={className} to={`/reservations/${event.bookingId}`}>{text}</Link>
   }
   if (event.workOrderId != null) {
-    return <Link className={className} to={`/work-orders/${event.workOrderId}`}>{event.label}</Link>
+    return <Link className={className} to={`/work-orders/${event.workOrderId}`}>{text}</Link>
   }
-  return <span className={className}>{event.label}</span>
+  return <span className={className}>{text}</span>
 }
 
 export function RoomTimelineLegend() {
@@ -53,7 +56,7 @@ export function RoomTimelineGrid({ timeline }: { timeline: RoomTimeline }) {
         {room.dates.map((day) => <div className="timeline-day" key={day.date}
           aria-label={`${room.roomNumber} ${day.date}`}>
           {day.events.length === 0 ? <span className="timeline-no-record">{t("pair.noRecord")}</span>
-            : day.events.map((event, index) => <EventChip key={`${event.type}-${event.bookingId}-${event.stayId}-${event.workOrderId}-${index}`} event={event} />)}
+            : day.events.map((event, index) => <EventChip key={`${event.type}-${event.bookingId}-${event.stayId}-${event.workOrderId}-${index}`} event={event} roomStatus={room.roomStatus} locale={locale} />)}
         </div>)}
       </div>)}
     </div>

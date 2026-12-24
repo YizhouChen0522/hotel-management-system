@@ -16,12 +16,12 @@ public class PaymentAttemptService {
     @Transactional
     public PaymentAttempt create(Long checkoutId,PaymentRequests.Attempt request,Long customerId){
         var checkout=db.lockCheckout(checkoutId);
-        if(checkout==null||!customerId.equals(checkout.getCustomerUserId()))throw new BusinessException(404,"Checkout session not found");
+        if(checkout==null||!customerId.equals(checkout.getCustomerUserId()))throw new BusinessException(404,"CHECKOUT_NOT_FOUND","Checkout session not found");
         var old=db.attemptByKey(checkoutId,request.getRequestKey());
         String provider=request.getProvider().trim().toUpperCase();
         if(old!=null){require(old.getProvider().equals(provider),"Attempt request key already used for another provider");return old;}
         require("OPEN".equals(checkout.getStatus()),"Checkout session cannot start another payment");
-        require(!LocalDateTime.now(clock).isAfter(checkout.getExpiresAt()),"Checkout session has expired");
+        require(!LocalDateTime.now(clock).isAfter(checkout.getExpiresAt()),"CHECKOUT_EXPIRED","Checkout session has expired");
         var adapter=providers.require(provider);
         var attempt=PaymentAttempt.builder().checkoutSessionId(checkoutId).purpose("RESERVATION_DEPOSIT").provider(provider)
                 .requestKey(request.getRequestKey()).merchantPaymentNo("HPM"+UUID.randomUUID().toString().replace("-",""))
@@ -36,5 +36,5 @@ public class PaymentAttemptService {
         one(db.checkoutStatus(checkoutId,"OPEN","PAYMENT_PENDING"));
         return db.lockAttempt(attempt.getId());
     }
-    public PaymentAttempt get(Long id,Long customerId){var a=db.attempt(id);if(a==null)throw new BusinessException(404,"Payment attempt not found");var c=db.checkout(a.getCheckoutSessionId());if(c==null||!customerId.equals(c.getCustomerUserId()))throw new BusinessException(404,"Payment attempt not found");return a;}
+    public PaymentAttempt get(Long id,Long customerId){var a=db.attempt(id);if(a==null)throw new BusinessException(404,"PAYMENT_ATTEMPT_NOT_FOUND","Payment attempt not found");var c=db.checkout(a.getCheckoutSessionId());if(c==null||!customerId.equals(c.getCustomerUserId()))throw new BusinessException(404,"PAYMENT_ATTEMPT_NOT_FOUND","Payment attempt not found");return a;}
 }

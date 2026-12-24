@@ -23,9 +23,9 @@ public class FolioQueryService {
     public FolioVO byBookingForCustomer(Long bookingId, Long currentUserId) {
         access.currentCustomer(currentUserId);
         Folio folio = folios.selectByBookingIdForUpdate(bookingId);
-        if (folio == null) throw new BusinessException(404, "Folio not found");
+        if (folio == null) throw new BusinessException(404, "FOLIO_NOT_FOUND", "Folio not found");
         Booking booking = bookings.selectById(folio.getBookingId());
-        if (booking == null || !currentUserId.equals(booking.getUserId())) throw new BusinessException(404, "Folio not found");
+        if (booking == null || !currentUserId.equals(booking.getUserId())) throw new BusinessException(404, "FOLIO_NOT_FOUND", "Folio not found");
         return view(folio, null);
     }
     @Transactional
@@ -51,7 +51,7 @@ public class FolioQueryService {
     public FolioVO byStay(Long stayId) {
         stays.read(stayId);
         Folio folio=folios.selectByStayIdForUpdate(stayId);
-        if(folio==null)throw new BusinessException(404,"Folio not found");
+        if(folio==null)throw new BusinessException(404,"FOLIO_NOT_FOUND","Folio not found");
         return view(folio,null);
     }
     private FolioVO view(Folio f, Long customerId) {

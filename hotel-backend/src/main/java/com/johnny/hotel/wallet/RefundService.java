@@ -25,9 +25,9 @@ public class RefundService {
     private Account lock(Long id) { return lock(id, false, null); }
     private Account lock(Long id, boolean hideExistence, Long owner) {
         var f=folios.selectByIdForUpdate(id);
-        if(f==null) {if(hideExistence)throw new com.johnny.hotel.exception.BusinessException(404,"Refund resource not found");require(false,"Folio does not exist");}
+        if(f==null) {if(hideExistence)throw new com.johnny.hotel.exception.BusinessException(404,"REFUND_NOT_FOUND","Refund resource not found");require(false,"Folio does not exist");}
         var b=bookings.selectById(f.getBookingId());
-        if(b==null || hideExistence && !owner.equals(b.getUserId()))throw new com.johnny.hotel.exception.BusinessException(hideExistence?404:400,hideExistence?"Refund resource not found":"Booking does not exist");
+        if(b==null || hideExistence && !owner.equals(b.getUserId()))throw new com.johnny.hotel.exception.BusinessException(hideExistence?404:400,hideExistence?"REFUND_NOT_FOUND":null,hideExistence?"Refund resource not found":"Booking does not exist");
         require(b.getUserId()!=null && !"WALK_IN".equals(b.getReservationSource()),"Walk-in Folios do not support Wallet refunds");
         return new Account(f,b);
     }
@@ -59,7 +59,7 @@ public class RefundService {
         var summary=financial.recalculateSummary(a.folio().getId());var rows=refunds.forFolio(folioId);
         var existing=rows.stream().filter(r->r.getRequestKey().equals(key)).findFirst().orElse(null);
         if(existing!=null){require(existing.getAmount().compareTo(amount)==0 && existing.getReason().equals(reason),"Request key already used for another refund");return RefundVO.from(existing);}
-        open(a);require(summary.getBalanceAmount().negate().subtract(pending(rows)).compareTo(amount)>=0,"Insufficient unreserved Folio credit");
+        open(a);require(summary.getBalanceAmount().negate().subtract(pending(rows)).compareTo(amount)>=0,"FOLIO_CREDIT_INSUFFICIENT","Insufficient unreserved Folio credit");
         var w=wallet(a);
         var r=Refund.builder().folioId(folioId).bookingId(a.booking().getId()).userId(a.booking().getUserId()).walletId(w.getId()).currency(a.folio().getCurrency()).amount(amount)
                 .requestKey(key).reason(reason).requestedBy(actor).build();

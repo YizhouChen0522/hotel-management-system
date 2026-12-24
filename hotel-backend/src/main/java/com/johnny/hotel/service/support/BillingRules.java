@@ -14,6 +14,12 @@ public final class BillingRules {
     public static void require(boolean valid, String message) {
         if (!valid) throw new BusinessException(message);
     }
+    public static void require(boolean valid, String errorCode, String message) {
+        if (!valid) throw BusinessException.coded(errorCode, message);
+    }
+    public static void require(boolean valid, String errorCode, String message, Map<String, Object> errorParams) {
+        if (!valid) throw BusinessException.coded(errorCode, message, errorParams);
+    }
     public static void one(int rows) { require(rows == 1, "Concurrent change or missing record"); }
     public static BigDecimal money(BigDecimal value, int precision) {
         require(value != null, "Amount is required");

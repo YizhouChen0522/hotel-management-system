@@ -51,6 +51,7 @@ public final class FrontDeskViews {
         private Integer folioStatus;
         private Integer pendingRefundCount;
         private String checkoutAttention;
+        private String checkoutAttentionCode;
     }
 
     @Data

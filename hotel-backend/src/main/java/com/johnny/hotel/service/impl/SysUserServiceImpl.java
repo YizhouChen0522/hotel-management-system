@@ -103,13 +103,13 @@ public class SysUserServiceImpl implements SysUserService {
         SysUser existingUser = sysUserMapper.selectByUsername(request.getUsername());
 
         if (existingUser != null) {
-            throw new BusinessException("Username already exists");
+            throw BusinessException.coded("AUTH_USERNAME_EXISTS", "Username already exists");
         }
 
         SysUser existingEmailUser = sysUserMapper.selectByEmail(request.getEmail());
 
         if (existingEmailUser != null) {
-            throw new BusinessException("Email already exists");
+            throw BusinessException.coded("AUTH_EMAIL_EXISTS", "Email already exists");
         }
 
         SysRole customerRole = sysRoleMapper.selectByRoleCode("CUSTOMER");
@@ -153,13 +153,13 @@ public class SysUserServiceImpl implements SysUserService {
         SysUser user = sysUserMapper.selectByEmail(request.getEmail());
 
         if (user == null) {
-            throw new BusinessException("User doesn't exist");
+            throw BusinessException.coded("AUTH_INVALID_CREDENTIALS", "User doesn't exist");
         }
         if ("system_night_audit".equals(user.getUsername())) {
-            throw new BusinessException("System accounts cannot sign in");
+            throw BusinessException.coded("AUTH_SYSTEM_ACCOUNT_BLOCKED", "System accounts cannot sign in");
         }
         if (user.getStatus() == null || user.getStatus() != UserStatus.ACTIVE.getCode()) {
-            throw new BusinessException("Account is not active");
+            throw BusinessException.coded("AUTH_ACCOUNT_INACTIVE", "Account is not active");
         }
         boolean passwordMatches = passwordEncoder.matches(
                 request.getPassword(),
@@ -167,7 +167,7 @@ public class SysUserServiceImpl implements SysUserService {
         );
 
         if (!passwordMatches) {
-            throw new BusinessException("Invalid email or password");
+            throw BusinessException.coded("AUTH_INVALID_CREDENTIALS", "Invalid email or password");
         }
         List<SysRole> roleList = sysRoleMapper.selectRolesByUserId(user.getId());
 
@@ -175,8 +175,8 @@ public class SysUserServiceImpl implements SysUserService {
                 .map(SysRole::getRoleCode)
                 .toList();
         boolean customer=roles.size()==1&&roles.contains("CUSTOMER");
-        if(customerSurface&&!customer)throw new BusinessException("Customer account required");
-        if(!customerSurface&&customer)throw new BusinessException("Internal employee account required");
+        if(customerSurface&&!customer)throw BusinessException.coded("AUTH_CUSTOMER_ACCOUNT_REQUIRED","Customer account required");
+        if(!customerSurface&&customer)throw BusinessException.coded("AUTH_INTERNAL_ACCOUNT_REQUIRED","Internal employee account required");
 
         UserVO userVO = UserVO.builder()
                 .id(user.getId())
@@ -203,10 +203,10 @@ public class SysUserServiceImpl implements SysUserService {
     @Transactional
     public UserVO registerEmployee(RegisterEmployeeRequest request) {
         if (sysUserMapper.selectByUsername(request.getUsername() )!= null) {
-            throw new BusinessException("Username already exists");
+            throw BusinessException.coded("AUTH_USERNAME_EXISTS", "Username already exists");
         }
         if (sysUserMapper.selectByEmail(request.getEmail()) != null) {
-            throw new BusinessException("Email already exists");
+            throw BusinessException.coded("AUTH_EMAIL_EXISTS", "Email already exists");
         }
         SysRole role = sysRoleMapper.selectByRoleCode(request.getApplyRoleCode());
 

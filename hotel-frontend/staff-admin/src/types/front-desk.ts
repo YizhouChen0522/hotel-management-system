@@ -4,6 +4,8 @@ export interface HotelTimeContext {
   businessDate: string
   businessDateStatus: string
   reason: string | null
+  reasonCode?: string | null
+  reasonParams?: Record<string, unknown> | null
 }
 
 export interface FrontDeskSummary {
@@ -43,6 +45,7 @@ export interface DashboardStay {
   folioStatus: number | null
   pendingRefundCount: number
   checkoutAttention: string
+  checkoutAttentionCode?: string | null
 }
 
 export interface RoomBoardItem {

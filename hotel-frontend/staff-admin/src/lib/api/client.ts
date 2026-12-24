@@ -8,10 +8,14 @@ const BASE_URL = (import.meta.env.VITE_BACKEND_BASE_URL?.trim() || '').replace(/
 export class ApiError extends Error {
   readonly status: number
   readonly errorCode: string | null
-  constructor(message: string, status: number, errorCode?: string | null) {
-    super(businessErrorText(errorCode, readLocale()) || message)
+  readonly errorParams: Record<string, unknown> | null
+  readonly rawMessage: string
+  constructor(message: string, status: number, errorCode?: string | null, errorParams?: Record<string, unknown> | null) {
+    super(businessErrorText(errorCode, readLocale(), errorParams) || message)
     this.status = status
     this.errorCode = errorCode || null
+    this.errorParams = errorParams || null
+    this.rawMessage = message
   }
 }
 
@@ -28,7 +32,12 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   try { result = await response.json() as ApiResult<T> } catch { /* handled below */ }
   if (result?.code === 401) clearSession()
   if (!response.ok || !result || result.code !== 200) {
-    throw new ApiError(result?.message || 'Request failed', response.status || result?.code || 500, result?.errorCode)
+    throw new ApiError(
+      result?.message || 'Request failed',
+      response.status || result?.code || 500,
+      result?.errorCode,
+      result?.errorParams,
+    )
   }
   return result.data
 }

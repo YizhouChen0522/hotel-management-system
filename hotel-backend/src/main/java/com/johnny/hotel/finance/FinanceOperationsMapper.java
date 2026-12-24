@@ -57,21 +57,37 @@ import java.time.*;import java.util.*;
   SELECT 'PAYMENT_ATTEMPT' source_type,p.id source_id,
    CASE WHEN p.recovery_status='MANUAL_REVIEW' THEN 'PAYMENT_MANUAL_REVIEW' ELSE 'PAYMENT_FULFILLMENT_INCOMPLETE' END exception_type,
    COALESCE(p.last_recovery_error,p.failure_message,'Successful payment fulfillment is incomplete') reason,
-   CONCAT(p.status,'/',p.fulfillment_status) status,p.recognized_business_date business_date,p.completed_at occurred_at,p.updated_at
+   CONCAT(p.status,'/',p.fulfillment_status) status,p.recognized_business_date business_date,p.completed_at occurred_at,p.updated_at,
+   CASE WHEN p.recovery_status='MANUAL_REVIEW' THEN 'PAYMENT_MANUAL_REVIEW' ELSE 'PAYMENT_FULFILLMENT_INCOMPLETE' END reason_code,
+   COALESCE(p.last_recovery_error,p.failure_message) raw_reason_detail,
+   p.provider raw_param1,
+   p.merchant_payment_no raw_param2
   FROM payment_attempt p WHERE p.recovery_status='MANUAL_REVIEW' OR (p.status='SUCCEEDED' AND p.fulfillment_status<>'COMPLETED')
   UNION ALL
-  SELECT 'NIGHT_AUDIT_RUN',n.id,CONCAT('NIGHT_AUDIT_',n.status),COALESCE(n.last_error,b.reason),n.status,n.business_date,n.started_at,n.update_time
+  SELECT 'NIGHT_AUDIT_RUN',n.id,CONCAT('NIGHT_AUDIT_',n.status),COALESCE(n.last_error,b.reason),n.status,n.business_date,n.started_at,n.update_time,
+   CASE WHEN n.status='BLOCKED' THEN 'NIGHT_AUDIT_BLOCKED' ELSE 'NIGHT_AUDIT_FAILED' END,
+   COALESCE(b.reason,n.last_error),
+   b.blocker_type,
+   CONCAT('',b.object_id)
   FROM night_audit_run n LEFT JOIN night_audit_blocker b ON b.run_id=n.id AND b.active=1 WHERE n.status IN ('BLOCKED','FAILED')
   UNION ALL
   SELECT 'GATEWAY_SETTLEMENT_BATCH',s.id,CONCAT('SETTLEMENT_',s.reconciliation_status),
    CONCAT(s.provider,'/',s.provider_batch_id,': ',COALESCE(s.exception_reason,'Unresolved settlement reconciliation')),
-   CONCAT(s.status,'/',s.reconciliation_status),s.posting_business_date,s.provider_settled_at,s.update_time
+   CONCAT(s.status,'/',s.reconciliation_status),s.posting_business_date,s.provider_settled_at,s.update_time,
+   'GATEWAY_SETTLEMENT_EXCEPTION',
+   s.exception_reason,
+   s.provider,
+   s.provider_batch_id
   FROM gateway_settlement_batch s
   WHERE s.status='EXCEPTION' OR s.reconciliation_status IN ('MISSING','MISMATCH')
   UNION ALL
   SELECT 'CASH_HANDOVER',h.id,'CASH_HANDOVER_DISCREPANCY',
    CONCAT('Cash handover ',h.difference_type,' difference ',h.difference_amount),h.status,
-   ns.opening_business_date,h.create_time,h.update_time
+   ns.opening_business_date,h.create_time,h.update_time,
+   'CASH_HANDOVER_DISCREPANCY',
+   NULL,
+   h.difference_type,
+   CONCAT('',h.difference_amount)
   FROM cash_handover h JOIN cashier_shift ns ON ns.id=h.next_shift_id
   WHERE h.difference_amount<>0 AND h.status IN ('OPEN','REVIEW_REQUIRED')
  ) x ORDER BY updated_at DESC,source_type,source_id LIMIT #{offset},#{size}

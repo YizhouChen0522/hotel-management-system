@@ -85,12 +85,10 @@ public class StayApplicationService {
         guestService.validateForCheckIn(bookingId, currentUserId);
 
         if (booking.getReservedRoomId() == null) {
-            throw new BusinessException(
-                    "Booking does not have an assigned room"
-            );
+            throw BusinessException.coded("CHECKIN_ROOM_NOT_ASSIGNED", "Booking does not have an assigned room");
         }
 
-        require(LocalDate.now(clock).equals(booking.getCheckInDate()), "Check-in is supported only on the contracted arrival date");
+        require(LocalDate.now(clock).equals(booking.getCheckInDate()), "CHECKIN_ARRIVAL_DATE", "Check-in is supported only on the contracted arrival date");
         validateSnapshot(booking);
         BookingPriceVersion activePriceVersion =
                 bookingPriceVersionMapper
@@ -125,17 +123,13 @@ public class StayApplicationService {
         }
 
         if (room.getStatus() != RoomStatus.BOOKED.getCode() && room.getStatus() != RoomStatus.AVAILABLE.getCode()) {
-            throw new BusinessException(
-                    "Assigned room is not in booked status"
-            );
+            throw BusinessException.coded("CHECKIN_ROOM_STATUS", "Assigned room is not in booked status");
         }
 
         if (!room.getRoomTypeId()
                 .equals(booking.getRoomTypeId())) {
 
-            throw new BusinessException(
-                    "Assigned room type does not match booking room type"
-            );
+            throw BusinessException.coded("CHECKIN_ROOM_TYPE", "Assigned room type does not match booking room type");
         }
 
         LocalDateTime checkInTime =
@@ -143,7 +137,7 @@ public class StayApplicationService {
 
 
         var registration=guestMapper.registration(bookingId);
-        require(registration!=null && Boolean.TRUE.equals(registration.getRegistrationConfirmed()),"Guest registration is not confirmed");
+        require(registration!=null && Boolean.TRUE.equals(registration.getRegistrationConfirmed()),"CHECKIN_GUEST_REGISTRATION","Guest registration is not confirmed");
         var stay=Stay.builder().bookingId(bookingId).primaryGuestId(registration.getPrimaryGuestId()).registrationId(registration.getId()).status(StayStatus.IN_HOUSE.getCode())
                 .actualCheckInTime(checkInTime).checkedInBy(currentUserId).build();
         one(stays.insert(stay));

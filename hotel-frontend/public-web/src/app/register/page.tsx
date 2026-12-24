@@ -5,17 +5,21 @@ import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeReturnTo, useAuth } from "@/features/auth/AuthProvider";
 import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { customerError } from "@/i18n/errors";
 
 function RegisterForm() {
   const [form, setForm] = useState({ username: "", password: "", realName: "", phone: "", email: "" });
-  const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const [errorCause, setErrorCause] = useState<unknown>(null); const [busy, setBusy] = useState(false);
   const { register } = useAuth(); const router = useRouter(); const params = useSearchParams();
+  const { locale } = useLocale();
   const t = useTranslations('common');
   const returnTo = safeReturnTo(params.get("returnTo"));
+  const error = errorCause ? customerError(errorCause, locale, t('auth.registerFailed')) : "";
   async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError("");
+    event.preventDefault(); setBusy(true); setErrorCause(null);
     try { await register(form); router.replace(`/login?returnTo=${encodeURIComponent(returnTo)}`); }
-    catch { setError(t('auth.registerFailed')); }
+    catch (reason) { setErrorCause(reason); }
     finally { setBusy(false); }
   }
   const labels = { username: t('auth.username'), realName: t('auth.realName'), email: t('auth.email'), phone: t('auth.phone'), password: t('auth.password') };

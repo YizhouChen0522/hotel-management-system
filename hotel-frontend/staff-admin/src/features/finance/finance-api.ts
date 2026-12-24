@@ -78,13 +78,13 @@ export type FolioFinanceDetail = {
 }
 export type GatewayBatch = {
   id: number; provider: string; providerBatchId: string; currency: string
-  status: string; reconciliationStatus: string; exceptionReason: string | null
+  status: string; reconciliationStatus: string; exceptionReason: string | null; exceptionReasonCode?: string | null
   declaredGross: number; calculatedGross: number; postingBusinessDate: string
 }
 export type GatewayDetail = {
   batch: GatewayBatch
-  items: Array<{ id: number; sourceType: string; sourceId: number; status: string; exceptionReason: string | null; grossAmount: number }>
-  reconciliationHistory: Array<{ id: number; attemptNo: number; status: string; exceptionReason: string | null; createTime: string }>
+  items: Array<{ id: number; sourceType: string; sourceId: number; status: string; exceptionReason: string | null; exceptionReasonCode?: string | null; grossAmount: number }>
+  reconciliationHistory: Array<{ id: number; attemptNo: number; status: string; exceptionReason: string | null; exceptionReasonCode?: string | null; createTime: string }>
   payout: { id: number; status: string; amount: number } | null
 }
 
@@ -128,7 +128,11 @@ export const getRefunds = (status: string, type: string, page: number) => {
   return apiFetch<Page<RefundRow>>(`/api/staff/finance/refunds?${query}`)
 }
 export const getSettlements = () => apiFetch<Page<Settlement>>('/api/staff/finance/deposit-settlements/pending?page=1&pageSize=8')
-export const getExceptions = () => apiFetch<Page<{ sourceType: string; sourceId: number; reason: string; status: string }>>('/api/finance/operations/exceptions?page=1&pageSize=8')
+export type FinanceExceptionRow = {
+  sourceType: string; sourceId: number; reason: string; status: string
+  reasonCode?: string | null; reasonParams?: Record<string, unknown> | null
+}
+export const getExceptions = () => apiFetch<Page<FinanceExceptionRow>>('/api/finance/operations/exceptions?page=1&pageSize=8')
 export const processRefund = (refund: RefundRow, decision: 'confirm' | 'fail', reason: string, key: string) => {
   const base = refund.type === 'FOLIO_WALLET'
     ? `/api/folios/${refund.folioId}/refunds/${refund.id}`

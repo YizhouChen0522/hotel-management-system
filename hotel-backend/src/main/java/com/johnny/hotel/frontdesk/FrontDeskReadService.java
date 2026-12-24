@@ -65,19 +65,27 @@ public class FrontDeskReadService {
     private void addCheckoutAttention(FrontDeskViews.Stay stay, LocalDate businessDate,
                                       LocalDate hotelDate) {
         String attention;
+        String code;
         if (stay.getPlannedCheckout() != null && stay.getPlannedCheckout().isBefore(hotelDate)) {
+            code = "OVERDUE_UNCONFIRMED_OCCUPANCY";
             attention = "Unconfirmed overdue occupancy; contact the guest and arrange a confirmed one-night extension or lawful checkout";
         } else if (stay.getFolioBalance() == null) {
+            code = "FOLIO_MISSING";
             attention = "Folio missing; open Stay detail";
         } else if (stay.getPendingRefundCount() != null && stay.getPendingRefundCount() > 0) {
+            code = "PENDING_REFUND";
             attention = "Pending refund must be resolved";
         } else if (stay.getFolioBalance().compareTo(BigDecimal.ZERO) != 0) {
+            code = "FOLIO_BALANCE_UNSETTLED";
             attention = "Folio balance requires settlement";
         } else if (!businessDate.equals(stay.getPlannedCheckout())) {
+            code = "DEPARTURE_DATE_MISMATCH";
             attention = "Effective departure differs from Business Date";
         } else {
+            code = "READY_FOR_CHECKOUT_VALIDATION";
             attention = "Open Stay detail for final checkout validation";
         }
         stay.setCheckoutAttention(attention);
+        stay.setCheckoutAttentionCode(code);
     }
 }

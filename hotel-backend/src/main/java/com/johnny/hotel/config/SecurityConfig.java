@@ -70,7 +70,7 @@ public class SecurityConfig {
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             response.setCharacterEncoding("UTF-8");
 
-                            Result<Void> result = Result.error(401, "Unauthorized");
+                            Result<Void> result = Result.error(401, "Unauthorized", "AUTH_UNAUTHORIZED");
                             response.getWriter().write(objectMapper.writeValueAsString(result));
                         })
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
@@ -78,7 +78,7 @@ public class SecurityConfig {
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             response.setCharacterEncoding("UTF-8");
 
-                            Result<Void> result = Result.error(403, "Forbidden");
+                            Result<Void> result = Result.error(403, "Forbidden", "AUTH_FORBIDDEN");
                             response.getWriter().write(objectMapper.writeValueAsString(result));
                         })
                 )

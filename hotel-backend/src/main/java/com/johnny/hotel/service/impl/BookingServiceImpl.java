@@ -198,7 +198,7 @@ public class BookingServiceImpl implements BookingService {
             return toVO(existingPortal);
         }
         dates(request.getCheckInDate(), request.getCheckOutDate());
-        require(!request.getCheckInDate().isBefore(LocalDate.now(clock)), "Historical bookings are not supported");
+        require(!request.getCheckInDate().isBefore(LocalDate.now(clock)), "BOOKING_HISTORICAL_UNSUPPORTED", "Historical bookings are not supported");
         require(request.getGuestCount() != null && request.getGuestCount() > 0, "Guest count must be positive");
         RoomType roomType =
                 roomTypeMapper.selectById(request.getRoomTypeId());
@@ -216,8 +216,10 @@ public class BookingServiceImpl implements BookingService {
         }
 
         if (request.getGuestCount() > roomType.getCapacity()) {
-            throw new BusinessException(
-                    "Guest count exceeds room type capacity"
+            throw BusinessException.coded(
+                    "BOOKING_GUEST_CAPACITY_EXCEEDED",
+                    "Guest count exceeds room type capacity",
+                    java.util.Map.of("maxGuests", roomType.getCapacity())
             );
         }
 
@@ -348,7 +350,7 @@ public class BookingServiceImpl implements BookingService {
         if (booking == null) {
             throw new BusinessException("Booking does not exist");
         }
-        require(stays.byBooking(bookingId)==null,"Reservation already converted to a Stay");
+        require(stays.byBooking(bookingId)==null,"BOOKING_ALREADY_CHECKED_IN","Reservation already converted to a Stay");
         require(!booking.getCheckInDate().isBefore(LocalDate.now(clock)), "Expired arrivals cannot be assigned or repriced");
 
         if (booking.getStatus() != BookingStatus.PENDING.getCode()) {
@@ -373,7 +375,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         require(java.util.Set.of(RoomStatus.AVAILABLE.getCode(),RoomStatus.BOOKED.getCode(),RoomStatus.OCCUPIED.getCode()).contains(room.getStatus()), "Room is not available for reservation");
-        require(roomConflicts.overlapping(room.getId(),bookingId,booking.getCheckInDate(),booking.getCheckOutDate()).isEmpty(),"Room has an overlapping reservation or effective stay");
+        require(roomConflicts.overlapping(room.getId(),bookingId,booking.getCheckInDate(),booking.getCheckOutDate()).isEmpty(),"BOOKING_ROOM_OVERLAP","Room has an overlapping reservation or effective stay");
 
         if (!room.getRoomTypeId()
                 .equals(booking.getRoomTypeId())) {
@@ -527,7 +529,7 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingMapper.selectById(bookingId);
 
         if (booking == null || !currentUserId.equals(booking.getUserId())) {
-            throw new BusinessException(404, "Booking not found");
+            throw new BusinessException(404, "BOOKING_NOT_FOUND", "Booking not found");
         }
 
         return toVO(booking);
@@ -703,7 +705,7 @@ public class BookingServiceImpl implements BookingService {
         if (booking == null) {
             throw new BusinessException("Booking does not exist");
         }
-        require(stays.byBooking(bookingId)==null,"Reservation already converted to a Stay");
+        require(stays.byBooking(bookingId)==null,"BOOKING_ALREADY_CHECKED_IN","Reservation already converted to a Stay");
         require(!booking.getCheckInDate().isBefore(LocalDate.now(clock)), "Expired arrivals cannot be assigned or repriced");
 
         if (booking.getStatus() != BookingStatus.APPROVED.getCode()) {
@@ -830,7 +832,7 @@ public class BookingServiceImpl implements BookingService {
                     "Booking does not exist"
             );
         }
-        require(stays.byBooking(bookingId)==null,"Reservation already converted to a Stay");
+        require(stays.byBooking(bookingId)==null,"BOOKING_ALREADY_CHECKED_IN","Reservation already converted to a Stay");
         require(!booking.getCheckInDate().isBefore(LocalDate.now(clock)), "Expired arrivals cannot be assigned or repriced");
         validateSnapshot(booking);
 

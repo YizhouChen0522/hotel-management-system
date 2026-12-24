@@ -18,12 +18,13 @@ public class AuthRateLimitInterceptor implements HandlerInterceptor {
         if(operation==null)return true;
         AuthRateLimiter.Decision decision;
         try {decision=limiter.acquire(operation,request.getRemoteAddr());}
-        catch(RuntimeException e){return reject(response,503,"Authentication temporarily unavailable; retry shortly",1);}
-        if(!decision.allowed())return reject(response,429,"Too many authentication requests",decision.retryAfterSeconds());
+        catch(RuntimeException e){return reject(response,503,"Authentication temporarily unavailable; retry shortly","AUTH_SERVICE_UNAVAILABLE",1);}
+        if(!decision.allowed())return reject(response,429,"Too many authentication requests","AUTH_RATE_LIMITED",decision.retryAfterSeconds());
         return true; // Always continues the existing validation/authentication; never authenticates a caller.
     }
-    private boolean reject(HttpServletResponse response,int status,String message,long retry)throws Exception {
+    private boolean reject(HttpServletResponse response,int status,String message,String errorCode,long retry)throws Exception {
         response.setStatus(status);response.setContentType("application/json");response.setCharacterEncoding("UTF-8");response.setHeader("Retry-After",Long.toString(retry));
-        response.getWriter().write(mapper.writeValueAsString(Result.error(status,message)));return false;
+        var params = status == 429 ? java.util.Map.<String, Object>of("seconds", retry) : null;
+        response.getWriter().write(mapper.writeValueAsString(Result.error(status,message,errorCode,params)));return false;
     }
 }

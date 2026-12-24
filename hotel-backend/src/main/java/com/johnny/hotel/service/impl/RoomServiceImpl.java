@@ -179,7 +179,7 @@ public class RoomServiceImpl implements RoomService {
             throw new BusinessException("Room maintenance requires a READ_COMMITTED transaction");
         Room room=roomMapper.selectByIdForUpdate(id);
         RoomReleaseEligibility eligibility = evaluateRelease(room, id);
-        if (!eligibility.allowed()) throw new BusinessException(eligibility.reason());
+        if (!eligibility.allowed()) throw BusinessException.coded(eligibility.reasonCode(), eligibility.reason());
         requireOne(roomMapper.transitionStatus(id,RoomStatus.MAINTENANCE.getCode(),RoomStatus.AVAILABLE.getCode()));
     }
 
@@ -190,21 +190,21 @@ public class RoomServiceImpl implements RoomService {
     }
 
     private RoomReleaseEligibility evaluateRelease(Room room, Long id) {
-        if (room == null) return new RoomReleaseEligibility(false, "Room does not exist");
+        if (room == null) return new RoomReleaseEligibility(false, "Room does not exist", "ROOM_NOT_FOUND");
         if (room.getStatus() != RoomStatus.MAINTENANCE.getCode())
-            return new RoomReleaseEligibility(false, "Room must be in MAINTENANCE before release");
+            return new RoomReleaseEligibility(false, "Room must be in MAINTENANCE before release", "ROOM_RELEASE_STATUS");
         if (roomMapper.hasActualUse(id))
-            return new RoomReleaseEligibility(false, "An active stay or reservation still uses this room");
+            return new RoomReleaseEligibility(false, "An active stay or reservation still uses this room", "ROOM_RELEASE_OCCUPIED");
         if (roomWorkOrders.hasOpenBlockingOrder(id))
-            return new RoomReleaseEligibility(false, "Complete or cancel the blocking WorkOrder first");
+            return new RoomReleaseEligibility(false, "Complete or cancel the blocking WorkOrder first", "ROOM_RELEASE_WORK_ORDER");
         if (inspections.hasOpenRepair(id))
-            return new RoomReleaseEligibility(false, "Complete the open repair before release");
+            return new RoomReleaseEligibility(false, "Complete the open repair before release", "ROOM_RELEASE_REPAIR");
         if (inspections.hasUninspectedTurnover(id))
-            return new RoomReleaseEligibility(false, "Complete cleaning and inspection before release");
+            return new RoomReleaseEligibility(false, "Complete cleaning and inspection before release", "ROOM_RELEASE_CLEANING");
         Integer inspection = inspections.latestStatus(id);
         if (inspection != null && inspection != com.johnny.hotel.inspection.InspectionStatus.PASSED.getCode())
-            return new RoomReleaseEligibility(false, "The latest inspection must pass before release");
-        return new RoomReleaseEligibility(true, null);
+            return new RoomReleaseEligibility(false, "The latest inspection must pass before release", "ROOM_RELEASE_INSPECTION");
+        return new RoomReleaseEligibility(true, null, null);
     }
 
 }
