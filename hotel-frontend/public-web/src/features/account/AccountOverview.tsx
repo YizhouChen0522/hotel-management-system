@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from 'next-intl';
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -11,7 +12,8 @@ import { useLocale } from "@/i18n/LocaleProvider";
 import { customerError } from "@/i18n/errors";
 
 export function AccountOverview() {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
+  const t = useTranslations('common');
   const { session, logout } = useAuth();
   const [wallet, setWallet] = useState<WalletAccount | null>(null);
   const [error, setError] = useState("");
@@ -33,7 +35,7 @@ export function AccountOverview() {
     <section className="account-shell">
       <header className="account-heading">
         <div>
-          <p className="eyebrow">CUSTOMER ACCOUNT</p>
+          <p className="eyebrow">{t('decor.customerAccount')}</p>
           <h1>{t('account.welcome')}, {session?.user.realName || session?.user.username}</h1>
           <p>{session?.user.email}</p>
         </div>
@@ -43,22 +45,22 @@ export function AccountOverview() {
       {error && <p className="form-error">{error}</p>}
       <div className="account-cards">
         <Link href="/wallet" className="account-card featured">
-          <span>Wallet</span>
+          <span>{t('account.wallet')}</span>
           <strong>{wallet ? currency(wallet.balance, wallet.currency, locale) : t('account.loading')}</strong>
           <small>{wallet ? `${t('account.status')}: ${walletStatus}` : t('account.walletHint')}</small>
         </Link>
         <Link href="/bookings" className="account-card">
-          <span>Reservations</span>
+          <span>{t('nav.bookings')}</span>
           <strong>{t('nav.bookings')}</strong>
           <small>{t('account.bookingHint')}</small>
         </Link>
         <Link href="/folios" className="account-card">
-          <span>Bills</span>
+          <span>{t('account.bills')}</span>
           <strong>{t('account.bills')}</strong>
           <small>{t('account.billHint')}</small>
         </Link>
         <Link href="/invoices" className="account-card">
-          <span>Invoices</span>
+          <span>{t('account.invoices')}</span>
           <strong>{t('account.invoices')}</strong>
           <small>{t('account.invoiceHint')}</small>
         </Link>

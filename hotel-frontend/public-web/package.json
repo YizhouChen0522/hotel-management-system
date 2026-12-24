@@ -6,10 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "i18n:check": "node ../i18n-tools/check-resources.cjs && node ../i18n-tools/check-interpolation.cjs"
   },
   "dependencies": {
     "next": "16.3.7",
+    "next-intl": "4.17.4",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },

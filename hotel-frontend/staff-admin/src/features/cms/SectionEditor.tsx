@@ -1,18 +1,12 @@
+import { i18next } from '../../i18n/instance'
 import { useLocale } from '../../i18n/useLocale'
-import { remainingPageText } from '../../i18n/remaining-page-copy'
+import { displayError } from '../../i18n/error-display'
+
 import { useState, type FormEvent } from 'react'
 import type { CmsSection, SectionWriteRequest } from '../../types/cms'
 import { MediaPicker } from './MediaPicker'
 
-const types = [
-  ['TEXT', '正文'],
-  ['IMAGE', '单张图片'],
-  ['VIDEO', '视频'],
-  ['GALLERY', '图片画廊'],
-  ['CTA', '行动按钮'],
-  ['HERO', '头图 / 视频 Hero'],
-  ['PROMOTION_LIST', '促销列表'],
-] as const
+const types = ['TEXT', 'IMAGE', 'VIDEO', 'GALLERY', 'CTA', 'HERO', 'PROMOTION_LIST'] as const
 
 function objectPayload(raw?: string): Record<string, unknown> {
   try {
@@ -46,7 +40,7 @@ export function SectionEditor({
   onCancel: () => void
 }) {
   const { locale } = useLocale()
-  const l = (value: string) => remainingPageText(locale, value)
+  const l = (value: string) => i18next.t(value, { ns: 'i18n.remaining_page_copy', lng: locale })
   const initial = objectPayload(section?.payload)
   const [sectionType, setType] = useState(section?.sectionType || 'TEXT')
   const [title, setTitle] = useState(text(initial.title))
@@ -107,7 +101,7 @@ export function SectionEditor({
         expectedVersion: section?.version ?? 0,
       })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l('保存失败'))
+      setError(displayError(cause, l("copy.save.failed"), locale))
     } finally {
       setBusy(false)
     }
@@ -117,55 +111,65 @@ export function SectionEditor({
     <form className="panel block-editor" onSubmit={submit}>
       <div className="panel-heading">
         <div>
-          <h3>{l(section ? '编辑内容块' : '添加内容块')}</h3>
-          <p>{l('选择内容类型并填写访客实际会看到的内容。')}</p>
+          <h3>{l(section ? "copy.edit.content.block" : "copy.add.content.block")}</h3>
+          <p>{l("copy.choose.a.content.type.and.enter.what.visitors.will.see")}</p>
         </div>
         <button type="button" className="text-button" onClick={() => setAdvanced(!advanced)}>
-          {l(advanced ? '返回普通编辑' : '高级 JSON')}
+          {l(advanced ? "copy.back.to.normal.editor" : "copy.advanced.json")}
         </button>
       </div>
 
       <label>
-        {l('内容类型')}
+        {l("copy.content.type")}
         <select value={sectionType} disabled={Boolean(section)} onChange={(event) => setType(event.target.value)}>
-          {types.map(([value, name]) => <option value={value} key={value}>{name}</option>)}
+          {types.map((value) => (
+            <option value={value} key={value}>
+              {i18next.t(`cms.sectionType.${value}`, { ns: 'common', lng: locale })}
+            </option>
+          ))}
         </select>
       </label>
 
       {advanced ? (
         <label>
-          {l('结构化内容')}
+          {l("copy.structured.content")}
           <textarea rows={10} required value={raw} onChange={(event) => setRaw(event.target.value)} />
         </label>
       ) : (
         <>
           {['VIDEO', 'GALLERY', 'PROMOTION_LIST'].includes(sectionType) && (
             <label>
-              {l('标题')}
+              {l("copy.title")}
               <input value={title} onChange={(event) => setTitle(event.target.value)} />
             </label>
           )}
           {(sectionType === 'TEXT' || sectionType === 'CTA' || hero) && (
             <>
               <label>
-                {l('标题')}
+                {l("copy.title")}
                 <input value={title} onChange={(event) => setTitle(event.target.value)} />
               </label>
               <label>
-                {l(sectionType === 'TEXT' ? '正文' : '说明')}
+                {l(sectionType === 'TEXT' ? "copy.body.text" : "copy.caption")}
                 <textarea rows={6} value={body} onChange={(event) => setBody(event.target.value)} />
               </label>
             </>
           )}
           {sectionType === 'CTA' && (
             <div className="form-grid compact-grid">
-              <label>{l('按钮文字')}<input value={label} onChange={(event) => setLabel(event.target.value)} /></label>
-              <label>{l('链接地址')}<input placeholder="/booking" value={href} onChange={(event) => setHref(event.target.value)} /></label>
+              <label>{l("copy.button.text")}<input value={label} onChange={(event) => setLabel(event.target.value)} /></label>
+              <label>{l("copy.link.url")}<input placeholder="/booking" value={href} onChange={(event) => setHref(event.target.value)} /></label>
             </div>
           )}
           {(needsImage || needsVideo || hero) && (
             <>
-              <label>{locale === 'en' ? 'Choose ' : '选择'}{l(needsVideo ? '视频' : hero ? '图片或视频' : '图片')}</label>
+              <label>
+                {i18next.t('cms.chooseMedia', {
+                  ns: 'common',
+                  lng: locale,
+                  type: l(needsVideo ? "copy.video" : hero ? "copy.image.or.video" : "copy.image"),
+                })}
+              </label>
               <MediaPicker
                 allowed={needsVideo ? ['VIDEO'] : hero ? ['IMAGE', 'VIDEO'] : ['IMAGE']}
                 multiple={sectionType === 'GALLERY'}
@@ -176,8 +180,8 @@ export function SectionEditor({
           )}
           {sectionType === 'IMAGE' && (
             <div className="form-grid compact-grid">
-              <label>{l('图片说明')}<input value={caption} onChange={(event) => setCaption(event.target.value)} /></label>
-              <label>{l('无障碍描述')}<input value={alt} onChange={(event) => setAlt(event.target.value)} /></label>
+              <label>{l("copy.image.caption")}<input value={caption} onChange={(event) => setCaption(event.target.value)} /></label>
+              <label>{l("copy.alt.text")}<input value={alt} onChange={(event) => setAlt(event.target.value)} /></label>
             </div>
           )}
         </>
@@ -185,8 +189,8 @@ export function SectionEditor({
 
       {error && <p className="error">{error}</p>}
       <div className="actions">
-        <button disabled={busy}>{l(busy ? '保存中…' : '保存内容块')}</button>
-        <button type="button" onClick={onCancel}>{l('取消')}</button>
+        <button disabled={busy}>{l(busy ? "copy.saving" : "copy.save.content.block")}</button>
+        <button type="button" onClick={onCancel}>{l("copy.cancel")}</button>
       </div>
     </form>
   )

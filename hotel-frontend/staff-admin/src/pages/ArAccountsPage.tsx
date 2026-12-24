@@ -1,3 +1,4 @@
+import { i18next } from '../i18n/instance'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -8,8 +9,9 @@ import {
 } from '../features/finance/ar-expense-api'
 import type { Page } from '../features/finance/finance-api'
 import { money } from '../features/reservation/format'
-import { financeListText } from '../features/finance/finance-list-messages'
+
 import { useLocale } from '../i18n/useLocale'
+import { arAccountLabel, arAccountStatusLabel } from '../i18n/business-labels'
 
 const accountTypes = [
   'COMPANY', 'TRAVEL_AGENCY', 'OTA', 'GOVERNMENT', 'CONTRACT_ACCOUNT', 'OTHER',
@@ -17,7 +19,7 @@ const accountTypes = [
 
 export function ArAccountsPage() {
   const { locale } = useLocale()
-  const l = useCallback((value: string) => financeListText(locale, value), [locale])
+  const l = useCallback((value: string) => i18next.t(value, { ns: 'features.finance.finance_list_messages', lng: locale }), [locale])
   const navigate = useNavigate()
   const [status, setStatus] = useState('')
   const [accountType, setAccountType] = useState('')
@@ -45,7 +47,7 @@ export function ArAccountsPage() {
         }
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : l('AR 账户读取失败'))
+        if (active) setError(cause instanceof Error ? cause.message : l("copy.could.not.load.ar.accounts"))
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -72,7 +74,7 @@ export function ArAccountsPage() {
       })
       navigate(`/finance/ar/${created.account.id}`)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l('AR 账户创建失败'))
+      setError(cause instanceof Error ? cause.message : l("copy.could.not.create.ar.account"))
     } finally {
       setSaving(false)
     }
@@ -85,50 +87,50 @@ export function ArAccountsPage() {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">FINANCE · ACCOUNTS RECEIVABLE</p><h2>{l('应收账款')}</h2>
-        <p>{l('余额与流水来自 AR 后端账本；收款需先有可核实的实际资金事实。')}</p></div>
-      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l('刷新')}</button>
+      <div><p className="kicker">{i18next.t('decor.arAccounts', { ns: 'common' })}</p><h2>{l("copy.accounts.receivable")}</h2>
+        <p>{l("ar.verifiedCollectionGuidance")}</p></div>
+      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>
     <div className="actions">
       <button type="button" onClick={() => setCreating((value) => !value)}>
-        {l(creating ? '收起创建表单' : '新建 AR 账户')}
+        {l(creating ? "copy.close.creation.form" : "copy.new.ar.account")}
       </button>
     </div>
     {creating && <form className="panel form-grid" onSubmit={(event) => void create(event)}>
-      <h3>{l('新建应收账户')}</h3>
-      <label>{l('账户名称')}<input required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} /></label>
-      <label>{l('类型')}<select value={newType} onChange={(event) => setNewType(event.target.value)}>
-        {accountTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+      <h3>{l("copy.create.receivable.account")}</h3>
+      <label>{l("copy.account.name")}<input required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} /></label>
+      <label>{l("copy.type")}<select value={newType} onChange={(event) => setNewType(event.target.value)}>
+        {accountTypes.map((type) => <option key={type} value={type}>{arAccountLabel(type, locale)}</option>)}
       </select></label>
-      <label>{l('币种')}<input required maxLength={3} value={currency} onChange={(event) => setCurrency(event.target.value)} /></label>
-      <label>{l('授信上限（可选）')}<input type="number" min="0" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} /></label>
-      <label>{l('账期天数（可选）')}<input type="number" min="0" max="3650" value={terms} onChange={(event) => setTerms(event.target.value)} /></label>
-      <button type="submit" disabled={saving}>{l(saving ? '保存中…' : '创建账户')}</button>
+      <label>{l("copy.currency")}<input required maxLength={3} value={currency} onChange={(event) => setCurrency(event.target.value)} /></label>
+      <label>{l("copy.credit.limit.optional")}<input type="number" min="0" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} /></label>
+      <label>{l("copy.payment.terms.in.days.optional")}<input type="number" min="0" max="3650" value={terms} onChange={(event) => setTerms(event.target.value)} /></label>
+      <button type="submit" disabled={saving}>{l(saving ? "copy.saving" : "copy.create.account")}</button>
     </form>}
     <form className="filter-bar" onSubmit={applyFilters}>
-      <label>{l('状态')}<select value={status} onChange={(event) => setStatus(event.target.value)}>
-        <option value="">{l('全部')}</option><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option>
+      <label>{l("copy.status")}<select value={status} onChange={(event) => setStatus(event.target.value)}>
+        <option value="">{l("copy.all")}</option><option value="ACTIVE">{i18next.t('status.active', { ns: 'common' })}</option><option value="INACTIVE">{i18next.t('status.inactive', { ns: 'common' })}</option>
       </select></label>
-      <label>{l('类型')}<select value={accountType} onChange={(event) => setAccountType(event.target.value)}>
-        <option value="">{l('全部')}</option>{accountTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+      <label>{l("copy.type")}<select value={accountType} onChange={(event) => setAccountType(event.target.value)}>
+        <option value="">{l("copy.all")}</option>{accountTypes.map((type) => <option key={type} value={type}>{arAccountLabel(type, locale)}</option>)}
       </select></label>
-      <label>{l('名称或外部编号')}<input value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-      <button type="submit">{l('筛选')}</button>
+      <label>{l("copy.name.or.external.id")}<input value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+      <button type="submit">{l("copy.filter")}</button>
     </form>
     {error && <p className="error-banner" role="alert">{error}</p>}
-    {loading && <p className="notice">{l('正在读取 AR 账户…')}</p>}
+    {loading && <p className="notice">{l("copy.loading.ar.accounts")}</p>}
     {result && <>
-      <p className="notice">{locale === 'en' ? `${result.total} accounts · Page ${result.page}` : `共 ${result.total} 个账户 · 第 ${result.page} 页`}</p>
+      <p className="notice">{i18next.t('arAccounts.pageSummary', { ns: 'common', lng: locale, count: result.total, page: result.page })}</p>
       {result.items.length ? <div className="finance-refund-list">{result.items.map((account) =>
         <Link className="panel finance-refund-row" to={`/finance/ar/${account.id}`} key={account.id}>
           <strong>#{account.id} · {account.name}</strong>
-          <span>{account.accountType} · {account.status} · {account.currency}</span>
-          <span>{l('未收余额')} {money(account.outstanding, account.currency, locale)}</span>
-        </Link>)}</div> : <p className="notice">{l('没有符合条件的 AR 账户。')}</p>}
+          <span>{arAccountLabel(account.accountType, locale)} · {arAccountStatusLabel(account.status, locale)} · {account.currency}</span>
+          <span>{l("copy.outstanding.balance")} {money(account.outstanding, account.currency, locale)}</span>
+        </Link>)}</div> : <p className="notice">{l("copy.no.ar.accounts.match.these.filters")}</p>}
       <div className="pager">
-        <button type="button" disabled={filters.page === 1} onClick={() => movePage(filters.page - 1)}>{l('上一页')}</button>
+        <button type="button" disabled={filters.page === 1} onClick={() => movePage(filters.page - 1)}>{l("copy.previous")}</button>
         <span>{filters.page}</span>
-        <button type="button" disabled={!result.hasNext} onClick={() => movePage(filters.page + 1)}>{l('下一页')}</button>
+        <button type="button" disabled={!result.hasNext} onClick={() => movePage(filters.page + 1)}>{l("copy.next")}</button>
       </div>
     </>}
   </section>

@@ -1,3 +1,4 @@
+import { i18next } from '../i18n/instance'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getRoomBoard } from '../features/front-desk/front-desk-api'
@@ -7,7 +8,7 @@ import { roomStatus, taskStatus, workOrderPriority, workOrderStatus } from '../f
 import { ApiError } from '../lib/api/client'
 import type { RoomBoardItem } from '../types/front-desk'
 import type { WorkOrderFilters, WorkOrderPage } from '../types/work-order'
-import { workOrderListText, type WorkOrderListKey } from '../features/work-order/list-messages'
+import { type WorkOrderListKey } from '../i18n/keys'
 import { useLocale } from '../i18n/useLocale'
 
 function filterState(roomId: string): WorkOrderFilters {
@@ -22,7 +23,7 @@ export function WorkOrdersPage() {
 
 function WorkOrdersContent({ roomFromLink }: { roomFromLink: string }) {
   const { locale } = useLocale()
-  const t = useCallback((key: WorkOrderListKey) => workOrderListText(locale, key), [locale])
+  const t = useCallback((key: WorkOrderListKey) => i18next.t(key, { ns: 'features.work_order.list_messages', lng: locale }), [locale])
   const navigate = useNavigate()
   const [filters, setFilters] = useState<WorkOrderFilters>(() => filterState(roomFromLink))
   const [applied, setApplied] = useState<WorkOrderFilters>(() => filterState(roomFromLink))
@@ -49,8 +50,8 @@ function WorkOrdersContent({ roomFromLink }: { roomFromLink: string }) {
         if (controller.signal.aborted) return
         setResult(null)
         setError(cause instanceof ApiError && cause.status === 403
-          ? t('noAccess')
-          : cause instanceof Error ? cause.message : t('readFailed'))
+          ? t("pair.noAccess")
+          : cause instanceof Error ? cause.message : t("pair.readFailed"))
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
@@ -87,7 +88,7 @@ function WorkOrdersContent({ roomFromLink }: { roomFromLink: string }) {
       })
       navigate(`/work-orders/${created.id}`)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('createFailed'))
+      setError(cause instanceof Error ? cause.message : t("pair.createFailed"))
     } finally {
       setBusy(false)
     }
@@ -95,52 +96,52 @@ function WorkOrdersContent({ roomFromLink }: { roomFromLink: string }) {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">OPERATIONS · MAINTENANCE</p><h2>{t('title')}</h2><p>{t('intro')}</p></div>
+      <div><p className="kicker">{i18next.t('decor.maintenance', { ns: 'common' })}</p><h2>{t("pair.title")}</h2><p>{t("pair.intro")}</p></div>
       <div className="actions">
-        <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t('refresh')}</button>
-        <button type="button" className="primary-button" onClick={() => setCreating((value) => !value)}>{t(creating ? 'closeForm' : 'create')}</button>
+        <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t("pair.refresh")}</button>
+        <button type="button" className="primary-button" onClick={() => setCreating((value) => !value)}>{t(creating ? "pair.closeForm" : "pair.create")}</button>
       </div>
     </div>
     {error && <p className="error-banner" role="alert">{error}</p>}
     {creating && <form className="panel form-grid work-order-create" onSubmit={submitWorkOrder}>
-      <h3>{t('report')}</h3>
-      <label>{t('room')}<select required value={roomId} onChange={(event) => setRoomId(event.target.value)}>
-        <option value="">{t('chooseRoom')}</option>
+      <h3>{t("pair.report")}</h3>
+      <label>{t("pair.room")}<select required value={roomId} onChange={(event) => setRoomId(event.target.value)}>
+        <option value="">{t("pair.chooseRoom")}</option>
         {rooms.map((room) => <option key={room.roomId} value={room.roomId}>{room.roomNumber} · {room.roomTypeName} · {roomStatus(room.roomStatus, locale)}</option>)}
       </select></label>
-      <label>{t('priority')}<select value={severity} onChange={(event) => setSeverity(event.target.value)}>
-        <option value="LOW">{t('low')}</option><option value="MEDIUM">{t('medium')}</option><option value="HIGH">{t('high')}</option><option value="CRITICAL">{t('critical')}</option>
+      <label>{t("pair.priority")}<select value={severity} onChange={(event) => setSeverity(event.target.value)}>
+        <option value="LOW">{t("pair.low")}</option><option value="MEDIUM">{t("pair.medium")}</option><option value="HIGH">{t("pair.high")}</option><option value="CRITICAL">{t("pair.critical")}</option>
       </select></label>
-      <label className="wide">{t('issueTitle')}<input required maxLength={80} value={damageType} onChange={(event) => setDamageType(event.target.value)} placeholder={t('issueExample')} /></label>
-      <label className="wide">{t('description')}<textarea required maxLength={500} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
-      <label className="wide work-order-check"><input type="checkbox" checked={blocking} onChange={(event) => setBlocking(event.target.checked)} />{t('blocksRelease')}</label>
-      <div className="wide actions"><button type="submit" className="primary-button" disabled={busy || !roomId}>{t(busy ? 'submitting' : 'create')}</button></div>
+      <label className="wide">{t("pair.issueTitle")}<input required maxLength={80} value={damageType} onChange={(event) => setDamageType(event.target.value)} placeholder={t("pair.issueExample")} /></label>
+      <label className="wide">{t("pair.description")}<textarea required maxLength={500} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
+      <label className="wide work-order-check"><input type="checkbox" checked={blocking} onChange={(event) => setBlocking(event.target.checked)} />{t("pair.blocksRelease")}</label>
+      <div className="wide actions"><button type="submit" className="primary-button" disabled={busy || !roomId}>{t(busy ? "pair.submitting" : "pair.create")}</button></div>
     </form>}
     <form className="filter-bar" onSubmit={applyFilters}>
-      <label>{t('status')}<select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
-        <option value="">{t('all')}</option><option value="0">{t('pending')}</option><option value="1">{t('completed')}</option><option value="2">{t('cancelled')}</option>
+      <label>{t("pair.status")}<select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
+        <option value="">{t("pair.all")}</option><option value="0">{t("pair.pending")}</option><option value="1">{t("pair.completed")}</option><option value="2">{t("pair.cancelled")}</option>
       </select></label>
-      <label>{t('room')}<select value={filters.roomId} onChange={(event) => setFilters({ ...filters, roomId: event.target.value })}>
-        <option value="">{t('allRooms')}</option>{rooms.map((room) => <option key={room.roomId} value={room.roomId}>{room.roomNumber}</option>)}
+      <label>{t("pair.room")}<select value={filters.roomId} onChange={(event) => setFilters({ ...filters, roomId: event.target.value })}>
+        <option value="">{t("pair.allRooms")}</option>{rooms.map((room) => <option key={room.roomId} value={room.roomId}>{room.roomNumber}</option>)}
       </select></label>
-      <label>{t('priority')}<select value={filters.severity} onChange={(event) => setFilters({ ...filters, severity: event.target.value })}>
-        <option value="">{t('all')}</option><option value="0">{t('low')}</option><option value="1">{t('medium')}</option><option value="2">{t('high')}</option><option value="3">{t('critical')}</option>
+      <label>{t("pair.priority")}<select value={filters.severity} onChange={(event) => setFilters({ ...filters, severity: event.target.value })}>
+        <option value="">{t("pair.all")}</option><option value="0">{t("pair.low")}</option><option value="1">{t("pair.medium")}</option><option value="2">{t("pair.high")}</option><option value="3">{t("pair.critical")}</option>
       </select></label>
-      <label>{t('assigneeId')}<input type="number" min="1" value={filters.assigneeId} onChange={(event) => setFilters({ ...filters, assigneeId: event.target.value })} placeholder={t('userId')} /></label>
-      <label>{t('keyword')}<input maxLength={80} value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder={t('keywordHint')} /></label>
-      <button type="submit">{t('filter')}</button>
+      <label>{t("pair.assigneeId")}<input type="number" min="1" value={filters.assigneeId} onChange={(event) => setFilters({ ...filters, assigneeId: event.target.value })} placeholder={t("pair.userId")} /></label>
+      <label>{t("pair.keyword")}<input maxLength={80} value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder={t("pair.keywordHint")} /></label>
+      <button type="submit">{t("pair.filter")}</button>
     </form>
-    {loading && <p className="notice">{t(result ? 'refreshing' : 'loading')}</p>}
+    {loading && <p className="notice">{t(result ? "pair.refreshing" : "pair.loading")}</p>}
     {result && <>
-      <p className="room-board-count">{locale === 'en' ? `${result.total} work orders · Page ${result.page}` : `共 ${result.total} 条工单 · 第 ${result.page} 页`}</p>
-      {result.items.length === 0 ? <p className="notice">{t('empty')}</p> : <div className="work-order-list">
+      <p className="room-board-count">{i18next.t('list.workOrdersPage', { ns: 'common', lng: locale, count: result.total, page: result.page })}</p>
+      {result.items.length === 0 ? <p className="notice">{t("pair.empty")}</p> : <div className="work-order-list">
         {result.items.map((item) => <Link className="work-order-row" to={`/work-orders/${item.id}`} key={item.id}>
-          <div className="work-order-row-main"><strong>#{item.id} · {item.damageType}</strong><span>{t('room')} {item.roomNumber} · {item.roomTypeName}</span><span>{item.description}</span></div>
-          <div className="work-order-row-meta"><strong>{workOrderStatus(item.status, locale)} · {taskStatus(item.taskStatus, locale)}</strong><span>{t('priority')} {workOrderPriority(item.severity, locale)}{item.blocksRoomRelease ? ` · ${t('blocksRelease')}` : ''}</span><span>{t('assignee')} {item.assignees || t('unassigned')}</span><span>{t('created')} {dateTime(item.createTime, locale)} · {t('updated')} {dateTime(item.updateTime, locale)}</span></div>
+          <div className="work-order-row-main"><strong>#{item.id} · {item.damageType}</strong><span>{t("pair.room")} {item.roomNumber} · {item.roomTypeName}</span><span>{item.description}</span></div>
+          <div className="work-order-row-meta"><strong>{workOrderStatus(item.status, locale)} · {taskStatus(item.taskStatus, locale)}</strong><span>{t("pair.priority")} {workOrderPriority(item.severity, locale)}{item.blocksRoomRelease ? ` · ${t("pair.blocksRelease")}` : ''}</span><span>{t("pair.assignee")} {item.assignees || t("pair.unassigned")}</span><span>{t("pair.created")} {dateTime(item.createTime, locale)} · {t("pair.updated")} {dateTime(item.updateTime, locale)}</span></div>
         </Link>)}
       </div>}
-      <div className="pager"><button type="button" disabled={page <= 1} onClick={() => { setLoading(true); setPage((value) => value - 1) }}>{t('previous')}</button><span>{page}</span><button type="button" disabled={!result.hasNext} onClick={() => { setLoading(true); setPage((value) => value + 1) }}>{t('next')}</button></div>
+      <div className="pager"><button type="button" disabled={page <= 1} onClick={() => { setLoading(true); setPage((value) => value - 1) }}>{t("pair.previous")}</button><span>{page}</span><button type="button" disabled={!result.hasNext} onClick={() => { setLoading(true); setPage((value) => value + 1) }}>{t("pair.next")}</button></div>
     </>}
-    {!result && !loading && !error && <p className="notice">{t('noData')}</p>}
+    {!result && !loading && !error && <p className="notice">{t("pair.noData")}</p>}
   </section>
 }

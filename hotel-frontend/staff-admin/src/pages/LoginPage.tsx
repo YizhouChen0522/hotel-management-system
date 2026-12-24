@@ -1,12 +1,12 @@
+import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { login } from '../features/auth/auth-api'
 import { useAuth } from '../features/auth/auth-context'
-import { useLocale } from '../i18n/useLocale'
 import { LocaleSwitcher } from '../i18n/LocaleSwitcher'
 
 export function LoginPage() {
-  const { t } = useLocale()
+  const t = useTranslation('common').t
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
   const { setSession } = useAuth(); const navigate = useNavigate(); const location = useLocation()
   async function submit(event: FormEvent) { event.preventDefault(); setBusy(true); setError(''); try { setSession(await login({ email, password })); const from = (location.state as { from?: string } | null)?.from; navigate(from && from !== '/login' ? from : '/', { replace: true }) } catch { setError(t('login.error')) } finally { setBusy(false) } }

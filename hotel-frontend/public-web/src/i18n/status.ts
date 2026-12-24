@@ -1,31 +1,35 @@
-import type { Locale } from './locale';
+const knownStates = new Set(['UNKNOWN', 'CREATED', 'PENDING', 'PROCESSING', 'REQUIRES_ACTION', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'EXPIRED', 'COMPLETED', 'OPEN', 'ACTIVE', 'FROZEN', 'CLOSED', 'SUCCESS', 'REJECTED', 'CREDIT', 'DEBIT', 'REFUND', 'TOP_UP', 'CASH', 'CARD', 'WALLET']);
 
-const states: Record<string, [string, string]> = {
-  CREATED: ['已创建', 'Created'],
-  PENDING: ['待处理', 'Pending'],
-  PROCESSING: ['处理中', 'Processing'],
-  REQUIRES_ACTION: ['需要继续操作', 'Action required'],
-  SUCCEEDED: ['成功', 'Succeeded'],
-  FAILED: ['失败', 'Failed'],
-  CANCELLED: ['已取消', 'Cancelled'],
-  EXPIRED: ['已过期', 'Expired'],
-  COMPLETED: ['已完成', 'Completed'],
-  OPEN: ['进行中', 'Open'],
-  ACTIVE: ['可用', 'Active'],
-  FROZEN: ['已冻结', 'Frozen'],
-  CLOSED: ['已关闭', 'Closed'],
-  SUCCESS: ['成功', 'Successful'],
-  REJECTED: ['已拒绝', 'Rejected'],
-  CREDIT: ['入账', 'Credit'],
-  DEBIT: ['支出', 'Debit'],
-  REFUND: ['退款', 'Refund'],
-  TOP_UP: ['充值', 'Top-up'],
-  CASH: ['现金', 'Cash'],
-  CARD: ['银行卡', 'Card'],
-  WALLET: ['钱包', 'Wallet'],
-};
+export function paymentState(value: string, translate: (key: string) => string) {
+  if (knownStates.has(value)) return translate(`status.${value}`);
+  if (process.env.NODE_ENV !== 'production') console.warn(`Unmapped payment state: ${value}`);
+  return `${translate('status.UNKNOWN')} (${value})`;
+}
 
-export function paymentState(value: string, locale: Locale) {
-  const pair = states[value];
-  return pair ? pair[locale === 'en' ? 1 : 0] : value;
+const knownFolioItems = new Set([
+  'ROOM_CHARGE',
+  'SERVICE_CHARGE',
+  'DAMAGE_CHARGE',
+  'ADJUSTMENT',
+  'FOLIO_TRANSFER',
+]);
+
+export function folioItemLabel(value: string, translate: (key: string) => string) {
+  if (knownFolioItems.has(value)) return translate(`folioItem.${value}`);
+  if (process.env.NODE_ENV !== 'production') console.warn(`Unmapped folio item: ${value}`);
+  return `${translate('status.UNKNOWN')} (${value})`;
+}
+
+const knownWalletSources = new Set([
+  'DEPOSIT_REFUND',
+  'REFUND',
+  'PAYMENT',
+  'DEPOSIT_PAYMENT',
+  'TOP_UP_REQUEST',
+]);
+
+export function walletSourceLabel(value: string, translate: (key: string) => string) {
+  if (knownWalletSources.has(value)) return translate(`walletSource.${value}`);
+  if (process.env.NODE_ENV !== 'production') console.warn(`Unmapped wallet source: ${value}`);
+  return `${translate('status.UNKNOWN')} (${value})`;
 }

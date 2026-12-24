@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from 'next-intl';
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -20,7 +21,9 @@ const addDays = (date: string, offset: number) => {
 };
 
 export function BookingFlow() {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
+  const t = useTranslations('common');
+  const statusT = useTranslations('common');
   const { session, logout } = useAuth();
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
   const [hotelDate, setHotelDate] = useState("");
@@ -112,14 +115,14 @@ export function BookingFlow() {
   }
 
   if (booking) return <section className="booking-panel confirmation-panel">
-    <p className="eyebrow">RESERVATION RECEIVED</p><h1>{t('booking.created')}</h1>
+    <p className="eyebrow">{t('decor.reservationReceived')}</p><h1>{t('booking.created')}</h1>
     <p>{t('booking.number')} <strong>#{booking.id}</strong> · {t('booking.amount')} {money(booking.totalPrice, 'CNY', locale)}. {t('booking.nextStep')}</p>
     <div className="form-actions"><Link className="button-primary" href={`/bookings/${booking.id}`}>{t('booking.details')}</Link><Link className="button-secondary" href="/bookings">{t('nav.bookings')}</Link></div>
   </section>;
 
   return <div className="booking-grid">
     <form className="booking-panel" onSubmit={searchRooms}>
-      <p className="eyebrow">PLAN YOUR STAY</p><h1>{t('booking.find')}</h1>
+      <p className="eyebrow">{t('decor.planYourStay')}</p><h1>{t('booking.find')}</h1>
       <div className="form-grid">
         <label>{t('booking.roomType')}<select value={search.roomTypeId} onChange={(e) => setSearch({ ...search, roomTypeId: e.target.value })} required>{roomTypes.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></label>
         <label>{t('booking.guests')}<input type="number" min={1} max={selected?.capacity || 20} value={search.guestCount} onChange={(e) => setSearch({ ...search, guestCount: Number(e.target.value) })}/></label>
@@ -132,7 +135,7 @@ export function BookingFlow() {
     </form>
 
     <section className="booking-panel quote-panel">
-      <p className="eyebrow">SERVER QUOTE</p><h2>{t('booking.quote')}</h2>
+      <p className="eyebrow">{t('decor.serverQuote')}</p><h2>{t('booking.quote')}</h2>
       {!quote && <p className="quiet-empty compact">{t('booking.quoteEmpty')}</p>}
       {quote && availability && <>
         <div className={availability.available ? "availability available" : "availability unavailable"}>{availability.available ? `${availability.availableRoomCount} ${t('booking.available')}` : t('booking.unavailable')}</div>
@@ -144,7 +147,7 @@ export function BookingFlow() {
         </div>}
       </>}
       {checkout && <div className="payment-state"><strong>{t('booking.checkoutSession')} #{checkout.id}</strong><span>{t('booking.lockedAmount')} {money(checkout.quotedTotal, checkout.currency, locale)}</span><span>{t('booking.expires')} {checkout.expiresAt.replace("T", " ")}</span></div>}
-      {attempt && <div className="payment-state"><strong>{t('booking.paymentStatus')}: {paymentState(attempt.status, locale)}</strong><span>{t('booking.fulfillmentStatus')}: {paymentState(attempt.fulfillmentStatus, locale)}</span><span>{t('booking.merchantPayment')}: {attempt.merchantPaymentNo}</span><button className="button-secondary" type="button" disabled={busy} onClick={refreshPayment}>{t('booking.refreshPayment')}</button><small>{t('booking.mockNotice')}</small></div>}
+      {attempt && <div className="payment-state"><strong>{t('booking.paymentStatus')}: {paymentState(attempt.status, statusT)}</strong><span>{t('booking.fulfillmentStatus')}: {paymentState(attempt.fulfillmentStatus, statusT)}</span><span>{t('booking.merchantPayment')}: {attempt.merchantPaymentNo}</span><button className="button-secondary" type="button" disabled={busy} onClick={refreshPayment}>{t('booking.refreshPayment')}</button><small>{t('booking.mockNotice')}</small></div>}
     </section>
   </div>;
 }

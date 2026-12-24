@@ -1,3 +1,6 @@
+import { displayError } from '../i18n/error-display'
+import { i18next } from '../i18n/instance'
+import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusMessage } from '../components/StatusMessage'
@@ -5,7 +8,7 @@ import { listReservations } from '../features/reservation/reservation-api'
 import { money, reservationStatus } from '../features/reservation/format'
 import type { PageResult, Reservation } from '../types/reservation'
 import { useLocale } from '../i18n/useLocale'
-import { useReservationText } from '../features/reservation/reservation-messages'
+
 
 const empty: PageResult<Reservation> = {
   items: [],
@@ -18,7 +21,7 @@ const empty: PageResult<Reservation> = {
 
 export function ReservationsPage() {
   const { locale } = useLocale()
-  const t = useReservationText()
+  const t = useTranslation('features.reservation.reservation_messages').t
   const [result, setResult] = useState(empty)
   const [status, setStatus] = useState('')
   const [startDate, setStartDate] = useState('')
@@ -39,7 +42,7 @@ export function ReservationsPage() {
         endDate: filters.status === '' ? filters.endDate || undefined : undefined,
       }))
     } catch (cause) {
-      setError(locale === 'en' ? t('loadFailed') : cause instanceof Error ? cause.message : t('loadFailed'))
+      setError(displayError(cause, t("pair.loadFailed"), locale))
     } finally {
       setLoading(false)
     }
@@ -53,7 +56,7 @@ export function ReservationsPage() {
   function search(event: FormEvent) {
     event.preventDefault()
     if ((startDate && !endDate) || (!startDate && endDate)) {
-      setError(t('datePair'))
+      setError(t("pair.datePair"))
       return
     }
     setFilters({ status, startDate, endDate })
@@ -63,30 +66,30 @@ export function ReservationsPage() {
     <section>
       <div className="page-heading">
         <div>
-          <p className="kicker">FRONT DESK</p>
-          <h2>{t('heading')}</h2>
-          <p>{t('intro')}</p>
+          <p className="kicker">{i18next.t('decor.frontDesk', { ns: 'common' })}</p>
+          <h2>{t("pair.heading")}</h2>
+          <p>{t("pair.intro")}</p>
         </div>
       </div>
 
       <form className="filter-bar" onSubmit={search}>
         <label>
-          {t('status')}
+          {t("pair.status")}
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">{t('allStatuses')}</option>
+            <option value="">{t("pair.allStatuses")}</option>
             {[0, 1, 4, 5, 6].map((value) => <option key={value} value={value}>{reservationStatus(value, locale)}</option>)}
           </select>
         </label>
         <label>
-          {t('arrivalFrom')}
+          {t("pair.arrivalFrom")}
           <input type="date" value={startDate} disabled={status !== ''} onChange={(event) => setStartDate(event.target.value)} />
         </label>
         <label>
-          {t('arrivalTo')}
+          {t("pair.arrivalTo")}
           <input type="date" value={endDate} disabled={status !== ''} onChange={(event) => setEndDate(event.target.value)} />
         </label>
-        <button className="primary-button">{t('search')}</button>
-        <button type="button" onClick={() => { setStatus(''); setStartDate(''); setEndDate(''); setFilters({ status: '', startDate: '', endDate: '' }) }}>{t('reset')}</button>
+        <button className="primary-button">{t("pair.search")}</button>
+        <button type="button" onClick={() => { setStatus(''); setStartDate(''); setEndDate(''); setFilters({ status: '', startDate: '', endDate: '' }) }}>{t("pair.reset")}</button>
       </form>
 
       <StatusMessage loading={loading} error={error} empty={!loading && !error && result.items.length === 0} />
@@ -94,27 +97,27 @@ export function ReservationsPage() {
         <div className="table-card">
           <div className="responsive-table">
             <table className="mobile-record-table">
-              <thead><tr><th>{t('booking')}</th><th>{t('booker')}</th><th>{t('roomDates')}</th><th>{t('guests')}</th><th>{t('source')}</th><th>{t('amount')}</th><th>{t('status')}</th><th /></tr></thead>
+              <thead><tr><th>{t("pair.booking")}</th><th>{t("pair.booker")}</th><th>{t("pair.roomDates")}</th><th>{t("pair.guests")}</th><th>{t("pair.source")}</th><th>{t("pair.amount")}</th><th>{t("pair.status")}</th><th /></tr></thead>
               <tbody>
                 {result.items.map((booking) => (
                   <tr key={booking.id}>
-                    <td data-label={t('booking')}><strong>#{booking.id}</strong><small>{booking.reservedRoomNumber ? `${t('room')} ${booking.reservedRoomNumber}` : t('unassigned')}</small></td>
-                    <td data-label={t('booker')}><strong>{booking.bookerName || t('noName')}</strong><small>{booking.bookerEmail || `Guest #${booking.bookerGuestProfileId ?? '—'}`}</small></td>
-                    <td data-label={t('roomDates')}><strong>{booking.roomTypeName || `Room Type #${booking.roomTypeId}`}</strong><small>{booking.checkInDate} → {booking.checkOutDate}</small></td>
-                    <td data-label={t('guests')}>{booking.guestCount}</td>
-                    <td data-label={t('source')}>{booking.reservationSource}</td>
-                    <td data-label={t('amount')}>{money(booking.totalPrice, 'CNY', locale)}</td>
-                    <td data-label={t('status')}><span className={`status-badge status-${booking.status}`}>{reservationStatus(booking.status, locale)}</span></td>
-                    <td className="record-action"><Link className="text-link" to={`/reservations/${booking.id}`}>{t('action')}</Link></td>
+                    <td data-label={t("pair.booking")}><strong>#{booking.id}</strong><small>{booking.reservedRoomNumber ? `${t("pair.room")} ${booking.reservedRoomNumber}` : t("pair.unassigned")}</small></td>
+                    <td data-label={t("pair.booker")}><strong>{booking.bookerName || t("pair.noName")}</strong><small>{booking.bookerEmail || `Guest #${booking.bookerGuestProfileId ?? '—'}`}</small></td>
+                    <td data-label={t("pair.roomDates")}><strong>{booking.roomTypeName || `Room Type #${booking.roomTypeId}`}</strong><small>{booking.checkInDate} → {booking.checkOutDate}</small></td>
+                    <td data-label={t("pair.guests")}>{booking.guestCount}</td>
+                    <td data-label={t("pair.source")}>{booking.reservationSource}</td>
+                    <td data-label={t("pair.amount")}>{money(booking.totalPrice, 'CNY', locale)}</td>
+                    <td data-label={t("pair.status")}><span className={`status-badge status-${booking.status}`}>{reservationStatus(booking.status, locale)}</span></td>
+                    <td className="record-action"><Link className="text-link" to={`/reservations/${booking.id}`}>{t("pair.action")}</Link></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="pager">
-            <button disabled={result.page <= 1 || loading} onClick={() => void load(result.page - 1)}>{t('previous')}</button>
-            <span>{t('page')} {result.page} · {t('total')} {result.total} {t('records')}</span>
-            <button disabled={!result.hasNext || loading} onClick={() => void load(result.page + 1)}>{t('next')}</button>
+            <button disabled={result.page <= 1 || loading} onClick={() => void load(result.page - 1)}>{t("pair.previous")}</button>
+            <span>{t("pair.page")} {result.page} · {t("pair.total")} {result.total} {t("pair.records")}</span>
+            <button disabled={!result.hasNext || loading} onClick={() => void load(result.page + 1)}>{t("pair.next")}</button>
           </div>
         </div>
       )}

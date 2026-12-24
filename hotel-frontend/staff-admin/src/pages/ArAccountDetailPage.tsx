@@ -1,5 +1,6 @@
+import { i18next } from '../i18n/instance'
 import { useLocale } from '../i18n/useLocale'
-import { financeDetailText } from '../features/finance/finance-detail-copy'
+
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -13,10 +14,11 @@ import {
 import type { Page } from '../features/finance/finance-api'
 import { dateTime, money } from '../features/reservation/format'
 import { useCashPostingReadiness } from '../features/finance/use-cash-posting-readiness'
+import { arAccountLabel, arAccountStatusLabel, arEntryLabel, fundingSourceLabel } from '../i18n/business-labels'
 
 export function ArAccountDetailPage() {
   const { locale } = useLocale()
-  const l = useCallback((value: string) => financeDetailText(locale, value), [locale])
+  const l = useCallback((value: string) => i18next.t(value, { ns: 'features.finance.finance_detail_copy', lng: locale }), [locale])
   const id = Number(useParams().id)
   const [account, setAccount] = useState<ArAccountView | null>(null)
   const [statement, setStatement] = useState<Page<ArEntry> | null>(null)
@@ -49,7 +51,7 @@ export function ArAccountDetailPage() {
         }
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : l('AR 账户读取失败'))
+        if (active) setError(cause instanceof Error ? cause.message : l("copy.could.not.load.ar.account"))
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -68,7 +70,7 @@ export function ArAccountDetailPage() {
     setError('')
     try {
       const entry = await transferFolioToAr(id, Number(folioId), Number(amount), reason.trim(), requestKey)
-      setNotice(`Folio #${entry.folioId}${l("已按后端规则转入 AR，流水 #")}${entry.id}`)
+      setNotice(`Folio #${entry.folioId}${l("copy.transferred.to.ar.ledger.entry")}${entry.id}`)
       setConfirming(false)
       setFolioId('')
       setAmount('')
@@ -78,7 +80,7 @@ export function ArAccountDetailPage() {
       setLoading(true)
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l('Folio AR Transfer 失败'))
+      setError(cause instanceof Error ? cause.message : l("copy.folio.ar.transfer.failed"))
     } finally {
       setSaving(false)
     }
@@ -98,7 +100,7 @@ export function ArAccountDetailPage() {
     setNotice('')
     try {
       const entry = await collectArCash(id, Number(cashAmount), cashRequestKey)
-      setNotice(`${l("现金收款已记入 AR 流水 #")}${entry.id}${l("，请核对 Cashier 班次。")}`)
+      setNotice(`${l("copy.cash.collection.recorded.in.ar.ledger.entry")}${entry.id}${l("copy.review.the.cashier.shift")}`)
       setConfirmCash(false)
       setCashAmount('')
       setCashRequestKey('')
@@ -106,7 +108,7 @@ export function ArAccountDetailPage() {
       setLoading(true)
       setReload((value) => value + 1)
     } catch (cause) {
-      const failure = cause instanceof Error ? cause.message : l('现金收款失败')
+      const failure = cause instanceof Error ? cause.message : l("copy.cash.collection.failed")
       setConfirmCash(false)
       setCashAmount('')
       setCashRequestKey('')
@@ -120,89 +122,89 @@ export function ArAccountDetailPage() {
         ])
         setAccount(latestAccount)
         setStatement(latestStatement)
-        setError(`${failure}${l("；已重新读取最新应收余额，请核对后再操作。")}`)
+        setError(`${failure}${l("copy.the.latest.balance.was.reloaded.review.it.before.retrying")}`)
       } catch {
-        setError(`${failure}${l("；最新余额回读失败，请使用刷新按钮核对后再操作。")}`)
+        setError(`${failure}${l("copy.the.latest.balance.could.not.be.reloaded.refresh.before.retrying")}`)
       }
     } finally {
       setSaving(false)
     }
   }
 
-  if (!Number.isSafeInteger(id) || id < 1) return <p className="error-banner">{l('AR 账户编号无效。')}</p>
+  if (!Number.isSafeInteger(id) || id < 1) return <p className="error-banner">{l("copy.invalid.ar.account.id")}</p>
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">FINANCE · AR ACCOUNT</p><h2>{l("AR 账户 #")}{id}</h2>
-        <Link to="/finance/ar">{l('← 返回应收账户')}</Link> · <Link to="/finance">{l('财务工作台')}</Link></div>
-      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l('刷新')}</button>
+      <div><p className="kicker">{i18next.t('decor.arAccount', { ns: 'common' })}</p><h2>{l("copy.ar.account")}{id}</h2>
+        <Link to="/finance/ar">{l("copy.back.to.ar.accounts")}</Link> · <Link to="/finance">{l("copy.finance.workbench")}</Link></div>
+      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>
     {error && <p className="error-banner" role="alert">{error}</p>}
     {notice && <p className="notice">{notice}</p>}
-    {loading && <p className="notice">{l('正在读取 AR 账本…')}</p>}
+    {loading && <p className="notice">{l("copy.loading.ar.ledger")}</p>}
     {account && <>
       <div className="finance-summary">
-        <div className="panel"><small>{l('账户')}</small><strong>{account.account.name}</strong><span>{account.account.accountType} · {account.account.status}</span></div>
-        <div className="panel"><small>{l('应收余额')}</small><strong>{money(account.outstanding, account.account.currency, locale)}</strong></div>
-        <div className="panel"><small>{l('剩余授信')}</small><strong>{account.availableCredit == null ? l('未设置上限') : money(account.availableCredit, account.account.currency, locale)}</strong></div>
+        <div className="panel"><small>{l("copy.account")}</small><strong>{account.account.name}</strong><span>{arAccountLabel(account.account.accountType, locale)} · {arAccountStatusLabel(account.account.status, locale)}</span></div>
+        <div className="panel"><small>{l("copy.outstanding.balance")}</small><strong>{money(account.outstanding, account.account.currency, locale)}</strong></div>
+        <div className="panel"><small>{l("copy.remaining.credit")}</small><strong>{account.availableCredit == null ? l("copy.no.limit.set") : money(account.availableCredit, account.account.currency, locale)}</strong></div>
       </div>
-      <p className="notice">{l("币种")} {account.account.currency} · {l("账期")} {account.account.paymentTermsDays ?? l("未设置")} {l("天")} · {l("客户联系人")} {account.account.contactName || '—'}</p>
+      <p className="notice">{l("copy.currency")} {account.account.currency} · {l("copy.payment.terms")} {account.account.paymentTermsDays ?? l("copy.not.set")} {l("copy.days")} · {l("copy.customer.contact")} {account.account.contactName || '—'}</p>
       <div className="finance-columns">
         <article className="panel">
-          <h3>Folio → AR Transfer</h3>
-          <p>{l('仅转入后端确认的未结清 Folio 余额；授信、币种及营业日由后端重新核验。')}</p>
+          <h3>{i18next.t('decor.arTransfer', { ns: 'common' })}</h3>
+          <p>{l("copy.arTransferEligibility")}</p>
           {account.account.status === 'ACTIVE' ? <form className="form-grid" onSubmit={prepareTransfer}>
-            <label>Folio ID<input type="number" required min="1" value={folioId} onChange={(event) => setFolioId(event.target.value)} /></label>
-            <label>{l('转入金额')}<input type="number" required min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
-            <label className="wide">{l('原因')}<input maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
-            <button type="submit" disabled={saving}>{l('准备转入')}</button>
-          </form> : <p className="warning-banner">{l('账户未启用，不能新增转入。')}</p>}
+            <label>{i18next.t('label.folio', { ns: 'common' })} ID<input type="number" required min="1" value={folioId} onChange={(event) => setFolioId(event.target.value)} /></label>
+            <label>{l("copy.transfer.amount")}<input type="number" required min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+            <label className="wide">{l("copy.reason")}<input maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+            <button type="submit" disabled={saving}>{l("copy.review.transfer")}</button>
+          </form> : <p className="warning-banner">{l("copy.this.account.is.inactive.and.cannot.receive.new.transfers")}</p>}
           {confirming && <div className="warning-banner">
-            <p>{l("确认将 Folio #")}{folioId}{l(" 的 ")}{money(Number(amount), account.account.currency, locale)}{l(" 转入本 AR 账户？")}</p>
+            <p>{l("copy.confirm.transfer.of.folio")}{folioId}{l("copy.amount.infix")}{money(Number(amount), account.account.currency, locale)}{l("copy.to.this.ar.account")}</p>
             <div className="actions">
-              <button type="button" disabled={saving} onClick={() => setConfirming(false)}>{l('取消')}</button>
-              <button type="button" disabled={saving} onClick={() => void confirmTransfer()}>{l(saving ? '提交中…' : '确认转入')}</button>
+              <button type="button" disabled={saving} onClick={() => setConfirming(false)}>{l("copy.cancel")}</button>
+              <button type="button" disabled={saving} onClick={() => void confirmTransfer()}>{l(saving ? "copy.submitting" : "copy.confirm.transfer")}</button>
             </div>
           </div>}
         </article>
         <article className="panel">
-          <h3>{l('现金收款')}</h3>
-          <p>{l('仅在本人有效 Cashier 班次中记录已经实际收到的现金。班次、币种、余额和营业日由后端核验。')}</p>
-          <p className="notice">{cash.loading ? l('正在核对本人班次…') : cash.error || !cash.shiftId
-            ? cash.error || l('本人没有 ACTIVE Cashier 班次。')
-            : `${l('本人班次 #')}${cash.shiftId} · ${cash.currency} · ${l('预计现金')} ${cash.expected == null ? l('读取中') : money(cash.expected, cash.currency || account.account.currency, locale)}`}</p>
+          <h3>{l("copy.cash.collection")}</h3>
+          <p>{l("copy.cashCollectionRequirements")}</p>
+          <p className="notice">{cash.loading ? l("copy.checking.your.cashier.shift") : cash.error || !cash.shiftId
+            ? cash.error || l("copy.you.have.no.active.cashier.shift")
+            : `${l("copy.my.shift")}${cash.shiftId} · ${cash.currency} · ${l("copy.expected.cash")} ${cash.expected == null ? l("copy.loading") : money(cash.expected, cash.currency || account.account.currency, locale)}`}</p>
           {account.outstanding > 0 && cash.shiftId && cash.currency === account.account.currency &&
             <form className="form-grid" onSubmit={prepareCash}>
-            <label>{l('已收现金金额')}<input type="number" required min="0.01" step="0.01" max={account.outstanding}
+            <label>{l("copy.cash.received")}<input type="number" required min="0.01" step="0.01" max={account.outstanding}
               value={cashAmount} onChange={(event) => setCashAmount(event.target.value)} /></label>
-            <button type="submit" disabled={saving}>{l('准备现金收款')}</button>
+            <button type="submit" disabled={saving}>{l("copy.review.cash.collection")}</button>
           </form>}
           {cash.shiftId && cash.currency !== account.account.currency &&
-            <p className="warning-banner">{l('当前钱箱币种与 AR 账户不符。')}</p>}
+            <p className="warning-banner">{l("copy.the.cash.drawer.currency.differs.from.the.ar.account")}</p>}
           {confirmCash && <div className="warning-banner">
-            <p>{l("确认已实际收到 ")}{money(Number(cashAmount), account.account.currency, locale)}{l(" 现金？此操作将产生 Cashier 流水和 AR 收款记录。")}</p>
+            <p>{l("copy.confirm.receipt.of")}{money(Number(cashAmount), account.account.currency, locale)}{l("copy.cash.this.creates.cashier.and.ar.collection.records")}</p>
             <div className="actions">
-              <button type="button" disabled={saving} onClick={() => setConfirmCash(false)}>{l('返回')}</button>
-              <button type="button" disabled={saving} onClick={() => void recordCash()}>{l(saving ? '提交中…' : '确认已收现金')}</button>
+              <button type="button" disabled={saving} onClick={() => setConfirmCash(false)}>{l("copy.back")}</button>
+              <button type="button" disabled={saving} onClick={() => void recordCash()}>{l(saving ? "copy.submitting" : "copy.confirm.cash.received")}</button>
             </div>
           </div>}
-          <p>{l('Provider、Wallet 和其他离线渠道缺少本业务的可信收款流程，后端拒绝直接确认。AR Credit 仍只读。')}</p>
-          <Link to="/cashier">{l('查看我的 Cashier 班次')}</Link>
+          <p>{l("copy.unsupportedArCollectionChannels")}</p>
+          <Link to="/cashier">{l("copy.view.my.cashier.shifts")}</Link>
         </article>
       </div>
       <article className="panel ar-statement">
-        <h3>{l('应收流水')}</h3>
+        <h3>{l("copy.ar.ledger")}</h3>
         {statement?.items.length ? statement.items.map((entry) => <div className="record-row" key={entry.id}>
-          <strong>#{entry.id} · {entry.entryType} · {money(entry.amount, entry.currency, locale)}</strong>
-          <span>{l('营业日')} {entry.postingBusinessDate} · {dateTime(entry.occurredAt, locale)}</span>
-          {entry.folioId && <Link to={`/finance/folios/${entry.folioId}`}>Folio #{entry.folioId}</Link>}
-          {entry.paymentMethod && <small>{entry.paymentMethod} · {entry.externalReference || l('无外部编号')}</small>}
+          <strong>#{entry.id} · {arEntryLabel(entry.entryType, locale)} · {money(entry.amount, entry.currency, locale)}</strong>
+          <span>{l("copy.business.date")} {entry.postingBusinessDate} · {dateTime(entry.occurredAt, locale)}</span>
+          {entry.folioId && <Link to={`/finance/folios/${entry.folioId}`}>{i18next.t('label.folio', { ns: 'common' })} #{entry.folioId}</Link>}
+          {entry.paymentMethod && <small>{fundingSourceLabel(entry.paymentMethod, locale)} · {entry.externalReference || l("copy.no.external.reference")}</small>}
           {entry.reason && <small>{entry.reason}</small>}
-        </div>) : <p className="notice">{l('暂无应收流水。')}</p>}
+        </div>) : <p className="notice">{l("copy.no.ar.entries.yet")}</p>}
         {statement && <div className="pager">
-          <button type="button" disabled={page === 1} onClick={() => { setLoading(true); setPage(page - 1) }}>{l('上一页')}</button>
+          <button type="button" disabled={page === 1} onClick={() => { setLoading(true); setPage(page - 1) }}>{l("copy.previous")}</button>
           <span>{page} / {Math.max(1, Math.ceil(statement.total / statement.pageSize))}</span>
-          <button type="button" disabled={!statement.hasNext} onClick={() => { setLoading(true); setPage(page + 1) }}>{l('下一页')}</button>
+          <button type="button" disabled={!statement.hasNext} onClick={() => { setLoading(true); setPage(page + 1) }}>{l("copy.next")}</button>
         </div>}
       </article>
     </>}

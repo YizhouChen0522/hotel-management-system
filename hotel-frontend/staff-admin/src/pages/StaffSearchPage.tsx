@@ -1,8 +1,11 @@
+import { displayError } from '../i18n/error-display'
+import { i18next } from '../i18n/instance'
+import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, apiFetch } from '../lib/api/client'
 import { useLocale } from '../i18n/useLocale'
-import { useSearchText } from '../features/front-desk/search-messages'
+
 
 type SearchType = 'BOOKING' | 'STAY' | 'ROOM'
 
@@ -16,7 +19,7 @@ type SearchMatch = {
 
 export function StaffSearchPage() {
   const { locale } = useLocale()
-  const t = useSearchText()
+  const t = useTranslation('features.front_desk.search_messages').t
   const [type, setType] = useState<SearchType>('BOOKING')
   const [value, setValue] = useState('')
   const [match, setMatch] = useState<SearchMatch | null>(null)
@@ -39,8 +42,8 @@ export function StaffSearchPage() {
       setSearched(true)
     } catch (cause) {
       setError(cause instanceof ApiError && cause.status === 403
-        ? t('noAccess')
-        : locale === 'en' ? t('failure') : cause instanceof Error ? cause.message : t('failure'))
+        ? t("pair.noAccess")
+        : displayError(cause, t("pair.failure"), locale))
     } finally {
       setBusy(false)
     }
@@ -49,27 +52,27 @@ export function StaffSearchPage() {
   return <section>
     <div className="page-heading">
       <div>
-        <p className="kicker">FRONT DESK · SEARCH</p>
-        <h2>{t('title')}</h2>
-        <p>{t('intro')}</p>
+        <p className="kicker">{i18next.t('decor.search', { ns: 'common' })}</p>
+        <h2>{t("pair.title")}</h2>
+        <p>{t("pair.intro")}</p>
       </div>
     </div>
     <form className="filter-bar" onSubmit={submit}>
-      <label>{t('type')}
+      <label>{t("pair.type")}
         <select value={type} onChange={(event) => {
           setType(event.target.value as SearchType)
           setMatch(null)
           setSearched(false)
         }}>
-          <option value="BOOKING">Booking ID</option>
-          <option value="STAY">Stay ID</option>
-          <option value="ROOM">Room Number</option>
+          <option value="BOOKING">{i18next.t('label.booking', { ns: 'common' })} ID</option>
+          <option value="STAY">{i18next.t('label.stay', { ns: 'common' })} ID</option>
+          <option value="ROOM">{i18next.t('label.roomNumber', { ns: 'common' })}</option>
         </select>
       </label>
-      <label>{t('value')}
+      <label>{t("pair.value")}
         <input value={value} maxLength={50} required
           inputMode={type === 'ROOM' ? 'text' : 'numeric'}
-          placeholder={type === 'ROOM' ? t('roomPlaceholder') : t('idPlaceholder')}
+          placeholder={type === 'ROOM' ? t("pair.roomPlaceholder") : t("pair.idPlaceholder")}
           onChange={(event) => {
             setValue(event.target.value)
             setMatch(null)
@@ -77,15 +80,15 @@ export function StaffSearchPage() {
           }} />
       </label>
       <button type="submit" className="primary-button" disabled={busy}>
-        {busy ? t('searching') : t('search')}
+        {busy ? t("pair.searching") : t("pair.search")}
       </button>
     </form>
     {error && <p className="error-banner" role="alert">{error}</p>}
-    {searched && !match && <p className="notice" role="status">{t('noMatch')}</p>}
+    {searched && !match && <p className="notice" role="status">{t("pair.noMatch")}</p>}
     {match && <div className="panel">
       <h3>{match.title}</h3>
       <p>{match.detail}</p>
-      <Link className="text-link" to={match.path}>{t('open')}</Link>
+      <Link className="text-link" to={match.path}>{t("pair.open")}</Link>
     </div>}
   </section>
 }

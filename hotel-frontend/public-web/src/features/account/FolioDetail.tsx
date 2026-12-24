@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from 'next-intl'
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -8,13 +9,15 @@ import type { Folio, FolioRefund, InvoiceView } from "@/types/financial";
 import { accountApi } from "./account-api";
 import { currency, dateTime, folioStatus } from "./format";
 import { useLocale } from "@/i18n/LocaleProvider";
-import { useAccountText } from "@/i18n/account-messages";
+
 import { customerError } from "@/i18n/errors";
-import { paymentState } from "@/i18n/status";
+import { folioItemLabel, paymentState } from "@/i18n/status";
 
 export function FolioDetail({ bookingId }: { bookingId: number }) {
   const { locale } = useLocale();
-  const a = useAccountText();
+  const a = useTranslations('account');
+  const common = useTranslations('common');
+  const statusT = useTranslations('common');
   const displayMoney = (value: number, code?: string) => currency(value, code, locale);
   const { session, logout } = useAuth();
   const [folio, setFolio] = useState<Folio | null>(null);
@@ -43,7 +46,7 @@ export function FolioDetail({ bookingId }: { bookingId: number }) {
       })
       .catch((reason: unknown) => {
         if (reason instanceof ClientApiError && reason.status === 401) logout();
-        if (active) setError(customerError(reason, locale, a('账单加载失败')));
+        if (active) setError(customerError(reason, locale, a("copy.could.not.load.the.stay.bill")));
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -66,55 +69,55 @@ export function FolioDetail({ bookingId }: { bookingId: number }) {
       setRefundKey("");
       setRefundReason("");
     } catch (reason) {
-      setRefundError(customerError(reason, locale, a('退款申请失败')));
+      setRefundError(customerError(reason, locale, a("copy.could.not.submit.the.refund.request")));
     } finally {
       setRequestingRefund(false);
     }
   }
 
-  if (loading) return <section className="account-shell"><p className="quiet-empty">{a('正在读取账单…')}</p></section>;
-  if (error || !folio) return <section className="account-shell"><p className="form-error">{error || a('账单不存在')}</p><Link href="/folios">{a('返回账单列表')}</Link></section>;
+  if (loading) return <section className="account-shell"><p className="quiet-empty">{a("copy.loading.stay.bill")}</p></section>;
+  if (error || !folio) return <section className="account-shell"><p className="form-error">{error || a("copy.stay.bill.not.found")}</p><Link href="/folios">{a("copy.back.to.stay.bills")}</Link></section>;
 
   return (
     <section className="account-shell">
-      <header className="account-heading"><div><p className="eyebrow">FOLIO #{folio.id}</p><h1>{a('住宿账单明细')}</h1><p>Booking #{folio.bookingId} · Stay #{folio.stayId} · {folioStatus(folio.status, locale)}</p></div></header>
+      <header className="account-heading"><div><p className="eyebrow">{common('label.folio')} #{folio.id}</p><h1>{a("copy.stay.bill.details")}</h1><p>{common('label.booking')} #{folio.bookingId} · {common('label.stay')} #{folio.stayId} · {folioStatus(folio.status, common)}</p></div></header>
       <dl className="amount-summary">
-        <div><dt>{a('消费总额')}</dt><dd>{displayMoney(folio.totalAmount, folio.currency)}</dd></div>
-        <div><dt>{a('已支付')}</dt><dd>{displayMoney(folio.paidAmount, folio.currency)}</dd></div>
-        <div><dt>{a('已退款')}</dt><dd>{displayMoney(folio.refundedAmount, folio.currency)}</dd></div>
-        <div><dt>{a('AR 转出')}</dt><dd>{displayMoney(folio.arTransferredAmount, folio.currency)}</dd></div>
-        <div className="emphasis"><dt>{a('当前余额')}</dt><dd>{displayMoney(folio.balanceAmount, folio.currency)}</dd></div>
+        <div><dt>{a("copy.total.charges")}</dt><dd>{displayMoney(folio.totalAmount, folio.currency)}</dd></div>
+        <div><dt>{a("copy.paid")}</dt><dd>{displayMoney(folio.paidAmount, folio.currency)}</dd></div>
+        <div><dt>{a("copy.refunded")}</dt><dd>{displayMoney(folio.refundedAmount, folio.currency)}</dd></div>
+        <div><dt>{a("copy.transferred.to.accounts.receivable")}</dt><dd>{displayMoney(folio.arTransferredAmount, folio.currency)}</dd></div>
+        <div className="emphasis"><dt>{a("copy.current.balance")}</dt><dd>{displayMoney(folio.balanceAmount, folio.currency)}</dd></div>
       </dl>
 
       <section className="sub-panel">
-        <h2>{a('账单项目')}</h2>
+        <h2>{a("copy.bill.items")}</h2>
         <div className="data-table">
           {folio.items.map((item) => (
             <div className="data-row" key={item.id}>
               <span>{item.businessDate}</span>
-              <span><strong>{item.description || item.itemType}</strong><small>{item.itemType}</small></span>
+              <span><strong>{item.description || folioItemLabel(item.itemType, common)}</strong><small>{folioItemLabel(item.itemType, common)}</small></span>
               <span>{item.quantity} × {displayMoney(item.unitPrice, folio.currency)}</span>
               <b>{displayMoney(item.amount, folio.currency)}</b>
             </div>
           ))}
-          {folio.items.length === 0 && <p className="quiet-empty">{a('暂无账单项目。')}</p>}
+          {folio.items.length === 0 && <p className="quiet-empty">{a("copy.no.bill.items")}</p>}
         </div>
       </section>
 
       <div className="finance-columns">
-        <section className="sub-panel"><h2>{a('支付')}</h2>{folio.payments.map((payment) => <article className="record-row" key={payment.id}><div><strong>{paymentState(payment.paymentMethod, locale)}</strong><small>{dateTime(payment.paidTime, locale)} · {paymentState(String(payment.status), locale)}</small></div><b>{displayMoney(payment.amount, folio.currency)}</b></article>)}{folio.payments.length === 0 && <p className="quiet-empty">{a('暂无支付记录。')}</p>}</section>
-        <section className="sub-panel"><h2>{a('退款')}</h2>{refunds.map((refund) => <article className="record-row" key={refund.id}><div><strong>{paymentState(refund.status, locale)}</strong><small>{refund.reason} · {dateTime(refund.createTime, locale)}</small></div><b>{displayMoney(refund.amount, refund.currency)}</b></article>)}{refunds.length === 0 && <p className="quiet-empty">{a('暂无退款记录。')}</p>}</section>
+        <section className="sub-panel"><h2>{a("copy.payments")}</h2>{folio.payments.map((payment) => <article className="record-row" key={payment.id}><div><strong>{paymentState(payment.paymentMethod, statusT)}</strong><small>{dateTime(payment.paidTime, locale)} · {paymentState(String(payment.status), statusT)}</small></div><b>{displayMoney(payment.amount, folio.currency)}</b></article>)}{folio.payments.length === 0 && <p className="quiet-empty">{a("copy.no.payments")}</p>}</section>
+        <section className="sub-panel"><h2>{a("copy.refunds")}</h2>{refunds.map((refund) => <article className="record-row" key={refund.id}><div><strong>{paymentState(refund.status, statusT)}</strong><small>{refund.reason} · {dateTime(refund.createTime, locale)}</small></div><b>{displayMoney(refund.amount, refund.currency)}</b></article>)}{refunds.length === 0 && <p className="quiet-empty">{a("copy.no.refunds")}</p>}</section>
       </div>
 
       {credit > 0 && (
         <section className="sub-panel">
-          <h2>{a('申请钱包退款')}</h2>
-          <p>{a('当前可申请金额：')}{displayMoney(credit, folio.currency)}. {a('申请由酒店审核，确认后计入您的酒店钱包。')}</p>
+          <h2>{a("copy.request.a.wallet.refund")}</h2>
+          <p>{a("copy.available.to.request")}{displayMoney(credit, folio.currency)}. {a("copy.the.hotel.will.review.your.request.once.approved.the.amount.is.credited.to.your.hotel.wallet")}</p>
           {pendingRefund ? (
-            <p>{a('已有待审核退款申请，请等待酒店处理。')}</p>
+            <p>{a("copy.a.refund.request.is.awaiting.review.please.wait.for.the.hotel.to.process.it")}</p>
           ) : (
             <>
-              <label htmlFor="refund-reason">{a('退款原因')}</label>
+              <label htmlFor="refund-reason">{a("copy.reason.for.refund")}</label>
               <textarea
                 id="refund-reason"
                 value={refundReason}
@@ -122,7 +125,7 @@ export function FolioDetail({ bookingId }: { bookingId: number }) {
                 onChange={(event) => setRefundReason(event.target.value)}
               />
               <button type="button" disabled={requestingRefund || !refundReason.trim()} onClick={() => void requestRefund()}>
-                {requestingRefund ? a('正在提交…') : a('提交退款申请')}
+                {requestingRefund ? a("copy.submitting.progress") : a("copy.request.refund")}
               </button>
             </>
           )}
@@ -130,7 +133,7 @@ export function FolioDetail({ bookingId }: { bookingId: number }) {
         </section>
       )}
 
-      <section className="sub-panel"><h2>{a('发票')}</h2>{invoices.map(({ invoice }) => <Link className="record-row" key={invoice.id} href={`/invoices/${invoice.id}`}><div><strong>{invoice.invoiceNumber}</strong><small>{dateTime(invoice.issuedTime, locale)}</small></div><span>{invoice.status === 0 ? a('已开具') : a('已作废')}</span></Link>)}{invoices.length === 0 && <p className="quiet-empty">{a('此账单尚未开具发票。')}</p>}</section>
+      <section className="sub-panel"><h2>{a("copy.invoices")}</h2>{invoices.map(({ invoice }) => <Link className="record-row" key={invoice.id} href={`/invoices/${invoice.id}`}><div><strong>{invoice.invoiceNumber}</strong><small>{dateTime(invoice.issuedTime, locale)}</small></div><span>{invoice.status === 0 ? a("copy.issued") : a("copy.voided")}</span></Link>)}{invoices.length === 0 && <p className="quiet-empty">{a("copy.no.invoice.has.been.issued.for.this.bill")}</p>}</section>
     </section>
   );
 }

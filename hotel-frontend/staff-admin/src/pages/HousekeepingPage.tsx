@@ -1,3 +1,4 @@
+import { i18next } from '../i18n/instance'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../lib/api/client'
@@ -24,14 +25,14 @@ import type { Room } from '../types/reservation'
 import type { RoomWorkOrder } from '../types/housekeeping'
 import { readSession } from '../lib/auth/session'
 import { useLocale } from '../i18n/useLocale'
-import { housekeepingText } from '../features/housekeeping/housekeeping-copy'
 import { readLocale } from '../i18n/locale'
+import { roomStatusLabel } from '../features/front-desk/room-status'
 
 const PAGE_SIZE = 10
 
 export function HousekeepingPage() {
   const { locale } = useLocale()
-  const l = useCallback((value: string) => housekeepingText(locale, value), [locale])
+  const l = useCallback((value: string) => i18next.t(value, { ns: 'features.housekeeping.housekeeping_copy', lng: locale }), [locale])
   const [searchParams] = useSearchParams()
   const roomFilter = Number(searchParams.get('roomId')) || null
   const [page, setPage] = useState(1)
@@ -136,51 +137,53 @@ export function HousekeepingPage() {
     <section>
       <div className="page-heading">
         <div>
-          <p className="kicker">HOUSEKEEPING</p>
-          <h2>{l('客房清洁与放房')}</h2>
-          <p>{l('从退房周转到清洁、检查及人工放房；检查通过也不会自动改变房态。')}</p>
+          <p className="kicker">{i18next.t('decor.housekeeping', { ns: 'common' })}</p>
+          <h2>{l("copy.housekeeping.and.room.release")}</h2>
+          <p>{l("copy.turnoverWorkflowExplanation")}</p>
         </div>
-        <span className="count-pill">{total} {l('条')}</span>
+        <span className="count-pill">{total} {l("copy.items")}</span>
       </div>
 
       <div className="filter-bar">
         <label>
-          {l('周转状态')}
+          {l("copy.turnover.status")}
           <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
-            <option value="">{l('全部')}</option>
-            <option value="0">{l('待认领')}</option>
-            <option value="1">{l('清洁中')}</option>
-            <option value="2">{l('清洁完成')}</option>
+            <option value="">{l("copy.all")}</option>
+            <option value="0">{l("copy.unclaimed")}</option>
+            <option value="1">{l("copy.cleaning")}</option>
+            <option value="2">{l("copy.cleaning.complete")}</option>
           </select>
         </label>
-        {roomFilter != null && <span className="filter-note">{l('当前仅显示 Room #')}{roomFilter}</span>}
+        {roomFilter != null && <span className="filter-note">{l("copy.showing.room")}{roomFilter}</span>}
       </div>
 
       {error && <p className="error-banner">{error}</p>}
       {notice && <p className="success-banner">{notice}</p>}
-      {loading && rows.length === 0 && <p className="state-card">{l('正在读取房务任务…')}</p>}
-      {!loading && rows.length === 0 && <p className="empty-state">{l('当前没有符合条件的周转任务。')}</p>}
+      {loading && rows.length === 0 && <p className="state-card">{l("copy.loading.housekeeping.tasks")}</p>}
+      {!loading && rows.length === 0 && <p className="empty-state">{l("copy.no.turnover.tasks.match.these.filters")}</p>}
 
       {standaloneRoom && !loading && <section className="panel">
         <div className="panel-heading">
-          <div><h3>{l('房间')} {standaloneRoom.roomNumber} · {l('维修后放房')}</h3><p>{l('此房间没有退房周转任务。放房时后端仍会重新核对入住、维修、工单及检查条件。')}</p></div>
+          <div><h3>{l("copy.room")} {standaloneRoom.roomNumber} · {l("copy.release.after.maintenance")}</h3><p>{l("copy.manualReleaseEligibility")}</p></div>
           <span className={`room-status room-${standaloneRoom.status}`}>{roomStatus(standaloneRoom.status)}</span>
         </div>
         {standaloneBlockers.length > 0 && <div className="blocker-box">
-          <strong>{l('仍有阻断放房的工单')}</strong>
-          {standaloneBlockers.map((order) => <p key={order.id}><Link to={`/work-orders/${order.id}`}>WorkOrder #{order.id} · {order.damageType}</Link></p>)}
+          <strong>{l("copy.blocking.work.orders.remain")}</strong>
+          {standaloneBlockers.map((order) => <p key={order.id}><Link to={`/work-orders/${order.id}`}>{i18next.t('label.workOrder', { ns: 'common' })} #{order.id} · {order.damageType}</Link></p>)}
         </div>}
         {standaloneRoom.status === 3 && standaloneRelease && !standaloneRelease.allowed &&
-          <p className="warning-banner">{l('当前不能放房：')}{releaseReason(standaloneRelease.reason)}</p>}
+          <p className="warning-banner">{l("copy.room.cannot.be.released")}{releaseReason(standaloneRelease.reason)}</p>}
         {standaloneRoom.status === 3 && standaloneRelease?.allowed && <ActionConfirm
-          label={l('人工确认放房')}
-          message={l('确认请求后端重新检查全部放房条件并人工放房？')}
+          label={l("copy.release.room.manually")}
+          message={l("copy.ask.the.server.to.recheck.all.conditions.and.release.this.room")}
           disabled={busyId === -standaloneRoom.id}
-          onConfirm={() => void run(-standaloneRoom.id, () => releaseRoom(standaloneRoom.id), locale === 'en'
-            ? `Room ${standaloneRoom.roomNumber} passed server checks and is now available.`
-            : `房间 ${standaloneRoom.roomNumber} 已通过后端校验并释放为 AVAILABLE.`)}
+          onConfirm={() => void run(
+            -standaloneRoom.id,
+            () => releaseRoom(standaloneRoom.id),
+            i18next.t('housekeeping.releaseStandalone', { ns: 'common', lng: locale, room: standaloneRoom.roomNumber }),
+          )}
         />}
-        <div className="room-board-links"><Link to={`/rooms?roomId=${standaloneRoom.id}`}>{l('返回 Room Board')}</Link><Link to={`/work-orders?roomId=${standaloneRoom.id}`}>{l('查看该房间工单')}</Link></div>
+        <div className="room-board-links"><Link to={`/rooms?roomId=${standaloneRoom.id}`}>{l("copy.back.to.room.board")}</Link><Link to={`/work-orders?roomId=${standaloneRoom.id}`}>{l("copy.view.room.work.orders")}</Link></div>
       </section>}
 
       <div className="housekeeping-grid">
@@ -199,17 +202,17 @@ export function HousekeepingPage() {
             onAccept={() => run(
               row.turnover.id,
               () => acceptTurnover(row.turnover.id),
-              locale === 'en' ? `Room ${row.room.roomNumber} claimed; cleaning is in progress.` : `房间 ${row.room.roomNumber} 已认领，清洁状态进入处理中。`,
+              i18next.t('housekeeping.claimed', { ns: 'common', lng: locale, room: row.room.roomNumber }),
             )}
             onComplete={() => run(
               row.turnover.id,
               () => completeTurnover(row.turnover.id, notes[row.turnover.id] ?? ''),
-              locale === 'en' ? `Room ${row.room.roomNumber} cleaned; inspection is pending.` : `房间 ${row.room.roomNumber} 清洁完成，已产生待检查记录。`,
+              i18next.t('housekeeping.cleaned', { ns: 'common', lng: locale, room: row.room.roomNumber }),
             )}
             onPass={() => run(
               row.turnover.id,
               () => decideInspection(row.inspection!.id, true, null, notes[row.turnover.id] ?? ''),
-              locale === 'en' ? `Room ${row.room.roomNumber} passed inspection; manual release is still required.` : `房间 ${row.room.roomNumber} 已通过检查，仍需人工放房。`,
+              i18next.t('housekeeping.inspectionPassed', { ns: 'common', lng: locale, room: row.room.roomNumber }),
             )}
             onFail={() => run(
               row.turnover.id,
@@ -219,22 +222,22 @@ export function HousekeepingPage() {
                 failureReasons[row.turnover.id] ?? 'CLEANING_INCOMPLETE',
                 notes[row.turnover.id] ?? '',
               ),
-              locale === 'en' ? `Room ${row.room.roomNumber} failed inspection; a follow-up task was created.` : `房间 ${row.room.roomNumber} 检查未通过，后续任务已由后端创建。`,
+              i18next.t('housekeeping.inspectionFailed', { ns: 'common', lng: locale, room: row.room.roomNumber }),
             )}
             onRelease={() => run(
               row.turnover.id,
               () => releaseRoom(row.room.id),
-              locale === 'en' ? `Room ${row.room.roomNumber} passed all checks and was released.` : `房间 ${row.room.roomNumber} 已通过全部 gate 并人工释放为 AVAILABLE。`,
+              i18next.t('housekeeping.released', { ns: 'common', lng: locale, room: row.room.roomNumber }),
             )}
             onClaimRework={() => run(
               row.turnover.id,
               () => claimHousekeepingTask(row.inspection!.followupTaskId!),
-              locale === 'en' ? `Room ${row.room.roomNumber} rework claimed; the task awaits acceptance.` : `房间 ${row.room.roomNumber} 的返工任务已认领，Todo 保持待确认。`,
+              i18next.t('housekeeping.reworkClaimed', { ns: 'common', lng: locale, room: row.room.roomNumber }),
             )}
             onAcknowledgeRework={() => run(
               row.turnover.id,
               () => acknowledgeHousekeepingTask(row.inspection!.followupTaskId!),
-              locale === 'en' ? `Room ${row.room.roomNumber} rework started.` : `房间 ${row.room.roomNumber} 的返工任务已开始。`,
+              i18next.t('housekeeping.reworkStarted', { ns: 'common', lng: locale, room: row.room.roomNumber }),
             )}
             onCompleteRework={() => run(
               row.turnover.id,
@@ -242,16 +245,16 @@ export function HousekeepingPage() {
                 row.inspection!.followupTaskId!,
                 notes[row.turnover.id] ?? '',
               ),
-              locale === 'en' ? `Room ${row.room.roomNumber} rework completed; another inspection is pending.` : `房间 ${row.room.roomNumber} 返工完成，已生成新的待检查记录。`,
+              i18next.t('housekeeping.reworkCompleted', { ns: 'common', lng: locale, room: row.room.roomNumber }),
             )}
           />
         ))}
       </div>
 
       <div className="pagination-controls">
-        <button disabled={page === 1 || loading} onClick={() => setPage((value) => value - 1)}>{l('上一页')}</button>
-        <span>{locale === 'en' ? `Page ${page}` : `第 ${page} 页`}</span>
-        <button disabled={!hasNext || loading} onClick={() => setPage((value) => value + 1)}>{l('下一页')}</button>
+        <button disabled={page === 1 || loading} onClick={() => setPage((value) => value - 1)}>{l("copy.previous")}</button>
+        <span>{i18next.t('list.pageOnly', { ns: 'common', lng: locale, page })}</span>
+        <button disabled={!hasNext || loading} onClick={() => setPage((value) => value + 1)}>{l("copy.next")}</button>
       </div>
     </section>
   )
@@ -276,7 +279,7 @@ interface CardProps {
 
 function TurnoverCard(props: CardProps) {
   const { locale } = useLocale()
-  const l = (value: string) => housekeepingText(locale, value)
+  const l = (value: string) => i18next.t(value, { ns: 'features.housekeeping.housekeeping_copy', lng: locale })
   const { row } = props
   const { turnover, room, cleaning, inspection, blockingOrders } = row
   const canAttemptRelease = room.status === 3 && row.releaseEligibility?.allowed === true
@@ -290,90 +293,90 @@ function TurnoverCard(props: CardProps) {
     <article className="housekeeping-card">
       <div className="housekeeping-card-heading">
         <div>
-          <p className="kicker">ROOM {room.roomNumber}</p>
-          <h3>{room.floor} {l('层')} · {room.roomTypeName || l('客房')}</h3>
-          <p>{l('来自')} <Link to={`/stays/${turnover.stayId}`}>Stay #{turnover.stayId}</Link> {l('的退房周转')}</p>
+          <p className="kicker">{i18next.t('label.room', { ns: 'common' })} {room.roomNumber}</p>
+          <h3>{room.floor} {l("copy.floor")} · {room.roomTypeName || l("copy.guest.room")}</h3>
+          <p>{l("copy.from")} <Link to={`/stays/${turnover.stayId}`}>{i18next.t('label.stay', { ns: 'common' })} #{turnover.stayId}</Link> {l("copy.checkout.turnover")}</p>
         </div>
         <span className={`room-status room-${room.status}`}>{roomStatus(room.status)}</span>
       </div>
 
-      <div className="housekeeping-progress" aria-label={l('房务进度')}>
-        <Progress label={l('周转')} value={turnoverStatus(turnover.status)} done={turnover.status === 2} />
-        <Progress label={l('清洁')} value={l(cleaning ? '已完成' : turnover.status === 1 ? '进行中' : '待处理')} done={cleaning != null} />
-        <Progress label={l('检查')} value={inspectionStatus(inspection?.status)} done={inspection?.status === 1} />
-        <Progress label={l('放房')} value={l(room.status === 1 ? '已放房' : '未放房')} done={room.status === 1} />
+      <div className="housekeeping-progress" aria-label={l("copy.housekeeping.progress")}>
+        <Progress label={l("copy.turnover")} value={turnoverStatus(turnover.status)} done={turnover.status === 2} />
+        <Progress label={l("copy.cleaning.action")} value={l(cleaning ? "copy.completed" : turnover.status === 1 ? "copy.in.progress" : "copy.pending")} done={cleaning != null} />
+        <Progress label={l("copy.inspection")} value={inspectionStatus(inspection?.status)} done={inspection?.status === 1} />
+        <Progress label={l("copy.release")} value={l(room.status === 1 ? "copy.released" : "copy.not.released")} done={room.status === 1} />
       </div>
 
       <dl className="detail-list compact">
-        <div><dt>{l('创建时间')}</dt><dd>{dateTime(turnover.createTime, locale)}</dd></div>
-        <div><dt>{l('当前负责人')}</dt><dd>{turnover.acceptedBy ? `${l('员工 #')}${turnover.acceptedBy}` : l('尚未认领')}</dd></div>
-        <div><dt>{l('清洁记录')}</dt><dd>{cleaning ? `${dateTime(cleaning.completedTime, locale)} ${l('完成')}` : l('尚未产生')}</dd></div>
-        <div><dt>{l('检查结果')}</dt><dd>{inspectionStatus(inspection?.status)}</dd></div>
+        <div><dt>{l("copy.created")}</dt><dd>{dateTime(turnover.createTime, locale)}</dd></div>
+        <div><dt>{l("copy.current.assignee")}</dt><dd>{turnover.acceptedBy ? `${l("copy.employee")}${turnover.acceptedBy}` : l("copy.not.yet.claimed")}</dd></div>
+        <div><dt>{l("copy.cleaning.record")}</dt><dd>{cleaning ? `${dateTime(cleaning.completedTime, locale)} ${l("copy.complete.action")}` : l("copy.not.recorded")}</dd></div>
+        <div><dt>{l("copy.inspection.result")}</dt><dd>{inspectionStatus(inspection?.status)}</dd></div>
       </dl>
 
       {blockingOrders.length > 0 && (
         <div className="blocker-box">
-          <strong>{l('阻止放房的维修单')}</strong>
+          <strong>{l("copy.work.orders.blocking.release")}</strong>
           {blockingOrders.map((order) => (
-            <p key={order.id}>{order.damageType}：{order.description}（WorkOrder #{order.id}）</p>
+            <p key={order.id}>{order.damageType}：{order.description}（{i18next.t('label.workOrder', { ns: 'common' })} #{order.id}）</p>
           ))}
         </div>
       )}
 
       {inspection?.status === 2 && (
         <div className="blocker-box">
-          <strong>{l('检查未通过：')}{failureReasonLabel(inspection.failureReason)}</strong>
-          <p>{inspection.notes || l('后端已创建后续处理任务。')} {inspection.followupTaskId ? `Task #${inspection.followupTaskId}` : ''}</p>
+          <strong>{l("copy.inspection.failed")}{failureReasonLabel(inspection.failureReason)}</strong>
+          <p>{inspection.notes || l("copy.the.server.created.a.follow.up.task")} {inspection.followupTaskId ? `Task #${inspection.followupTaskId}` : ''}</p>
         </div>
       )}
 
       {inspection?.status === 2 && inspection.failureReason === 0 && row.followupTask && (
         <div className="action-panel rework-panel">
           <div>
-            <strong>{l('清洁返工 Task #')}{row.followupTask.task.id}</strong>
+            <strong>{l("copy.cleaning.rework.task")}{row.followupTask.task.id}</strong>
             <p>{reworkStatus(row.followupTask.task.status, currentFollowupAssignment?.status)}</p>
           </div>
           {!currentFollowupAssignment && (
-            <button className="primary-button" disabled={props.busy} onClick={props.onClaimRework}>{l('认领返工任务')}</button>
+            <button className="primary-button" disabled={props.busy} onClick={props.onClaimRework}>{l("copy.claim.rework.task")}</button>
           )}
           {currentFollowupAssignment != null
             && currentFollowupAssignment.assigneeUserId === currentUserId
             && currentFollowupAssignment.status === 0 && (
-            <button className="primary-button" disabled={props.busy} onClick={props.onAcknowledgeRework}>{l('确认开始返工')}</button>
+            <button className="primary-button" disabled={props.busy} onClick={props.onAcknowledgeRework}>{l("copy.start.rework")}</button>
           )}
           {currentFollowupAssignment != null
             && currentFollowupAssignment.assigneeUserId === currentUserId
             && currentFollowupAssignment.status === 1 && (
             <ActionConfirm
-              label={l('完成返工并重新送检')}
-              message={l('确认返工清洁已经完成并生成新的检查？')}
+              label={l("copy.complete.rework.and.request.inspection")}
+              message={l("copy.confirm.rework.is.complete.and.create.another.inspection")}
               disabled={props.busy}
               onConfirm={props.onCompleteRework}
             />
           )}
           {currentFollowupAssignment && currentFollowupAssignment.assigneeUserId !== currentUserId && (
-            <span className="status-badge">{l('已由员工 #')}{currentFollowupAssignment.assigneeUserId} {l('负责')}</span>
+            <span className="status-badge">{l("copy.assigned.to.employee")}{currentFollowupAssignment.assigneeUserId} {l("copy.message")}</span>
           )}
         </div>
       )}
 
-      {room.status !== 1 && blocker && <p className="warning-banner">{l('当前不能放房：')}{blocker}</p>}
+      {room.status !== 1 && blocker && <p className="warning-banner">{l("copy.room.cannot.be.released")}{blocker}</p>}
 
       {turnover.status < 2 && (
         <label>
-          {l('清洁备注')}
+          {l("copy.cleaning.notes")}
           <textarea value={props.note} onChange={(event) => props.onNote(event.target.value)} maxLength={500} />
         </label>
       )}
 
       {turnover.status === 0 && (
-        <button className="primary-button" disabled={props.busy} onClick={props.onAccept}>{l('认领并开始清洁')}</button>
+        <button className="primary-button" disabled={props.busy} onClick={props.onAccept}>{l("copy.claim.and.start.cleaning")}</button>
       )}
 
       {turnover.status === 1 && (
         <ActionConfirm
-          label={l('完成清洁并送检')}
-          message={l('确认客房清洁已经完成并送交检查？')}
+          label={l("copy.complete.cleaning.and.request.inspection")}
+          message={l("copy.confirm.cleaning.is.complete.and.submit.the.room.for.inspection")}
           disabled={props.busy}
           onConfirm={props.onComplete}
         />
@@ -382,40 +385,40 @@ function TurnoverCard(props: CardProps) {
       {turnover.status === 2 && inspection?.status === 0 && (
         <div className="inspection-actions">
           <label>
-            {l('未通过原因')}
+            {l("copy.failure.reason")}
             <select value={props.failureReason} onChange={(event) => props.onFailureReason(event.target.value)}>
-              <option value="CLEANING_INCOMPLETE">{l('清洁不完整')}</option>
-              <option value="FACILITY_DAMAGE">{l('设施损坏')}</option>
-              <option value="STRUCTURAL_DAMAGE">{l('结构性损坏')}</option>
+              <option value="CLEANING_INCOMPLETE">{l("copy.cleaning.incomplete")}</option>
+              <option value="FACILITY_DAMAGE">{l("copy.facility.damage")}</option>
+              <option value="STRUCTURAL_DAMAGE">{l("copy.structural.damage")}</option>
             </select>
           </label>
           <label>
-            {l('检查备注')}
+            {l("copy.inspection.notes")}
             <textarea value={props.note} onChange={(event) => props.onNote(event.target.value)} maxLength={500} />
           </label>
           <div className="actions">
             <ActionConfirm
-              label={l('检查通过')}
-              message={l('确认该客房已经通过房务检查？')}
+              label={l("copy.pass.inspection")}
+              message={l("copy.confirm.this.room.passed.housekeeping.inspection")}
               disabled={props.busy}
               onConfirm={props.onPass}
             />
             <ActionConfirm
-              label={l('检查不通过')}
-              message={l('确认检查不通过并创建后续处理任务？')}
+              label={l("copy.fail.inspection")}
+              message={l("copy.mark.inspection.failed.and.create.a.follow.up.task")}
               tone="danger"
               disabled={props.busy || props.note.trim() === ''}
               onConfirm={props.onFail}
             />
           </div>
-          {props.note.trim() === '' && <p className="warning-banner">{l('检查不通过前，请填写具体问题和返工说明。')}</p>}
+          {props.note.trim() === '' && <p className="warning-banner">{l("copy.describe.the.issue.and.rework.needed.before.failing.inspection")}</p>}
         </div>
       )}
 
       {canAttemptRelease && (
         <ActionConfirm
-          label={l('人工确认放房')}
-          message={l('确认请求后端重新检查全部放房条件并人工放房？')}
+          label={l("copy.release.room.manually")}
+          message={l("copy.ask.the.server.to.recheck.all.conditions.and.release.this.room")}
           disabled={props.busy}
           onConfirm={props.onRelease}
         />
@@ -434,14 +437,14 @@ interface ActionConfirmProps {
 
 function ActionConfirm({ label, message, onConfirm, disabled, tone = 'primary' }: ActionConfirmProps) {
   const { locale } = useLocale()
-  const l = (value: string) => housekeepingText(locale, value)
+  const l = (value: string) => i18next.t(value, { ns: 'features.housekeeping.housekeeping_copy', lng: locale })
   return (
     <details className={`action-confirm ${disabled ? 'disabled' : ''}`}>
       <summary className={tone === 'danger' ? 'danger-button' : 'primary-button'}>{label}</summary>
       <div className="inline-confirm" role="alert">
         <p>{message}</p>
         <button className={tone === 'danger' ? 'danger-button' : 'primary-button'} disabled={disabled} onClick={onConfirm}>
-          {l('确认执行')}
+          {l("copy.confirm")}
         </button>
       </div>
     </details>
@@ -453,69 +456,66 @@ function Progress({ label, value, done }: { label: string; value: string; done: 
 }
 
 function reworkStatus(taskStatus: number, assignmentStatus?: number) {
-  const l = (value: string) => housekeepingText(readLocale(), value)
-  if (taskStatus === 2) return l('返工已完成，等待新的检查结果。')
-  if (assignmentStatus === 0) return l('已认领，员工需明确确认开始。')
-  if (assignmentStatus === 1) return l('返工进行中，完成后将自动生成新的检查。')
-  return l('待认领；认领不会自动开始 Todo。')
+  const l = (key: string) => i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })
+  if (taskStatus === 2) return l("copy.rework.completed.waiting.for.another.inspection")
+  if (assignmentStatus === 0) return l("copy.claimed.the.employee.must.explicitly.start.the.task")
+  if (assignmentStatus === 1) return l("copy.rework.in.progress.completing.it.will.create.another.inspection")
+  return l("copy.unclaimed.claiming.does.not.automatically.start.the.task")
 }
 
 function releaseBlocker(row: HousekeepingRow) {
-  const l = (value: string) => housekeepingText(readLocale(), value)
+  const l = (value: string) => i18next.t(value, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })
   if (row.room.status === 1) return null
-  if (row.room.status !== 3) return `${l('房态为')} ${roomStatus(row.room.status)}`
-  if (row.turnover.status !== 2) return l('周转清洁尚未完成')
-  if (!row.inspection) return l('清洁完成后尚未生成检查记录')
-  if (row.inspection.status === 0) return l('等待房务检查')
-  if (row.inspection.status === 2) return l('最近一次检查未通过，需要完成后续任务并重新检查')
-  if (row.blockingOrders.length > 0) return l('存在未完成且阻止放房的 WorkOrder')
+  if (row.room.status !== 3) return `${l("copy.room.status")} ${roomStatus(row.room.status)}`
+  if (row.turnover.status !== 2) return l("copy.turnover.cleaning.is.incomplete")
+  if (!row.inspection) return l("copy.no.inspection.record.was.created.after.cleaning")
+  if (row.inspection.status === 0) return l("copy.waiting.for.housekeeping.inspection")
+  if (row.inspection.status === 2) return l("housekeeping.failedInspectionGuidance")
+  if (row.blockingOrders.length > 0) return l("copy.an.open.work.order.blocks.room.release")
   return null
 }
 
 function releaseReason(reason: string | null) {
   const messages: Record<string, string> = {
-    'Room must be in MAINTENANCE before release': '当前房态不可人工放房；若房间正在入住，请先按正式流程退房。',
-    'An active stay or reservation still uses this room': '房间仍关联有效住宿或预订，请先处理相应业务。',
-    'Complete or cancel the blocking WorkOrder first': '存在阻断放房的维修工单，请先完成或合法取消。',
-    'Complete the open repair before release': '仍有未完成的维修，请先处理。',
-    'Complete cleaning and inspection before release': '该房间仍有尚未完成的周转清洁或检查，请先处理最新任务。',
-    'The latest inspection must pass before release': '最近一次检查未通过，请完成返工并重新检查。',
+    'Room must be in MAINTENANCE before release': 'housekeeping.releaseStatusBlocker',
+    'An active stay or reservation still uses this room': 'copy.an.active.stay.or.booking.still.uses.this.room',
+    'Complete or cancel the blocking WorkOrder first': 'copy.complete.or.cancel.the.blocking.work.order.first',
+    'Complete the open repair before release': 'copy.complete.the.open.repair.first',
+    'Complete cleaning and inspection before release': 'copy.complete.the.latest.turnover.cleaning.and.inspection.first',
+    'The latest inspection must pass before release': 'copy.the.latest.inspection.failed.complete.rework.and.inspect.again',
   }
-  const translated = reason ? messages[reason] ?? reason : '放房条件尚未满足，请刷新并核对房务状态。'
-  return housekeepingText(readLocale(), translated)
+  const key = reason ? messages[reason] : 'copy.release.conditions.are.not.met.refresh.and.review.housekeeping'
+  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() }) : reason
 }
 
 function turnoverStatus(status: number) {
-  const value = ({ 0: '待认领', 1: '清洁中', 2: '清洁完成', 3: '已取消', 4: '已阻塞' } as Record<number, string>)[status]
-  return value ? housekeepingText(readLocale(), value) : `${housekeepingText(readLocale(), '状态')} ${status}`
+  const key = ({ 0: 'copy.unclaimed', 1: 'copy.cleaning', 2: 'copy.cleaning.complete', 3: 'copy.cancelled', 4: 'copy.blocked' } as Record<number, string>)[status]
+  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() }) : `${i18next.t('copy.status', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })} ${status}`
 }
 
 function inspectionStatus(status?: number) {
-  if (status == null) return housekeepingText(readLocale(), '等待清洁完成')
-  const value = ({ 0: '待检查', 1: '已通过', 2: '未通过' } as Record<number, string>)[status]
-  return value ? housekeepingText(readLocale(), value) : `${housekeepingText(readLocale(), '状态')} ${status}`
+  if (status == null) return i18next.t('copy.waiting.for.cleaning', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })
+  const key = ({ 0: 'copy.pending.inspection', 1: 'copy.passed', 2: 'copy.failed' } as Record<number, string>)[status]
+  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() }) : `${i18next.t('copy.status', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })} ${status}`
 }
 
 function roomStatus(status: number) {
-  const labels = readLocale() === 'en'
-    ? { 0: 'Disabled', 1: 'Available', 2: 'Booked', 3: 'Maintenance', 4: 'Occupied' }
-    : { 0: '停用', 1: '可售', 2: '已预订', 3: '维修中', 4: '已入住' }
-  return (labels as Record<number, string>)[status] || `${housekeepingText(readLocale(), '状态')} ${status}`
+  return roomStatusLabel(status, readLocale())
 }
 
 function failureReasonLabel(reason: number | null) {
-  if (reason == null) return housekeepingText(readLocale(), '未记录原因')
-  const value = ({ 0: '清洁不完整', 1: '设施损坏', 2: '结构性损坏' } as Record<number, string>)[reason]
-  return value ? housekeepingText(readLocale(), value) : `${housekeepingText(readLocale(), '原因')} ${reason}`
+  if (reason == null) return i18next.t('copy.no.reason.recorded', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })
+  const key = ({ 0: 'copy.cleaning.incomplete', 1: 'copy.facility.damage', 2: 'copy.structural.damage' } as Record<number, string>)[reason]
+  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() }) : `${i18next.t('copy.reason', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })} ${reason}`
 }
 
 function message(cause: unknown, locale: 'zh-CN' | 'en') {
-  const l = (value: string) => housekeepingText(locale, value)
+  const l = (value: string) => i18next.t(value, { ns: 'features.housekeeping.housekeeping_copy', lng: locale })
   if (cause instanceof ApiError) {
-    if (cause.status === 409) return `${l('任务状态刚刚被其他员工更新：')}${cause.message}`
-    if (cause.status === 403) return l('你没有执行该房务操作的权限。')
-    if (cause.status === 404) return l('房务任务或关联资源不存在。')
+    if (cause.status === 409) return `${l("copy.another.employee.just.changed.this.task")}${cause.message}`
+    if (cause.status === 403) return l("copy.you.are.not.authorized.for.this.housekeeping.action")
+    if (cause.status === 404) return l("copy.the.housekeeping.task.or.related.record.was.not.found")
   }
-  return cause instanceof Error ? cause.message : l('请求失败')
+  return cause instanceof Error ? cause.message : l("copy.request.failed")
 }
 

@@ -1,15 +1,19 @@
+import { displayError } from '../i18n/error-display'
+import { i18next } from '../i18n/instance'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getExceptions, getOverview, getSettlements, type Overview, type Page, type Settlement } from '../features/finance/finance-api'
 import { dateTime, money } from '../features/reservation/format'
 import { useLocale } from '../i18n/useLocale'
-import { useFinanceText } from '../features/finance/finance-messages'
+import { financeDirectionLabel, financeSourceLabel, financeStatusLabel, settlementKindLabel } from '../i18n/business-labels'
+
 
 type FinanceException = { sourceType: string; sourceId: number; reason: string; status: string }
 
 export function FinancePage() {
   const { locale } = useLocale()
-  const t = useFinanceText()
+  const t = useTranslation('features.finance.finance_messages').t
   const [overview, setOverview] = useState<Overview | null>(null)
   const [settlements, setSettlements] = useState<Page<Settlement> | null>(null)
   const [exceptions, setExceptions] = useState<Page<FinanceException> | null>(null)
@@ -28,7 +32,7 @@ export function FinancePage() {
         setError('')
       })
       .catch((cause: unknown) => {
-        if (active) setError(locale === 'en' ? t('overviewFailed') : cause instanceof Error ? cause.message : t('overviewFailed'))
+        if (active) setError(displayError(cause, t("pair.overviewFailed"), locale))
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -36,55 +40,55 @@ export function FinancePage() {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">FINANCE · OPERATIONS</p><h2>{t('overview')}</h2><p>{t('overviewIntro')}</p></div>
-      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t('refresh')}</button>
+      <div><p className="kicker">{i18next.t('decor.financeOperations', { ns: 'common' })}</p><h2>{t("pair.overview")}</h2><p>{t("pair.overviewIntro")}</p></div>
+      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t("pair.refresh")}</button>
     </div>
     <div className="actions">
-      <Link to="/finance/ar">{t('ar')}</Link>
-      <Link to="/finance/expenses">{t('expenses')}</Link>
+      <Link to="/finance/ar">{t("pair.ar")}</Link>
+      <Link to="/finance/expenses">{t("pair.expenses")}</Link>
     </div>
     {error && <p className="error-banner" role="alert">{error}</p>}
-    {loading && <p className="notice">{t('loadingOverview')}</p>}
+    {loading && <p className="notice">{t("pair.loadingOverview")}</p>}
     {overview && <>
       <p className={overview.businessDateStatus === 'CURRENT' ? 'notice' : 'warning-banner'}>
-        {t('businessDate')} {overview.businessDate} · {
+        {t("pair.businessDate")} {overview.businessDate} · {
           overview.businessDateStatus === 'CURRENT'
-            ? t('current')
+            ? t("pair.current")
             : overview.businessDateStatus === 'STALE'
-              ? t('stale')
+              ? t("pair.stale")
               : overview.businessDateStatus === 'BLOCKED'
-                ? t('blocked')
+                ? t("pair.blocked")
                 : overview.businessDateStatus
         }
       </p>
       <div className="finance-summary">
-        <Link className="panel" to="/finance/refunds?status=0"><small>{t('pendingRefunds')}</small><strong>{overview.pendingWalletRefunds + overview.pendingDepositRefunds}</strong></Link>
-        <Link className="panel" to="/finance/deposit-settlements"><small>{t('pendingSettlements')}</small><strong>{overview.pendingDepositSettlements}</strong><span>{t('settlementHint')}</span></Link>
-        <div className="panel"><small>{t('outstandingFolios')}</small><strong>{overview.outstandingFolios}</strong>{overview.outstandingFolioBalances.map((total) => <span key={total.currency}>{t('due')} {money(total.dueAmount, total.currency, locale)} · {t('credit')} {money(total.creditAmount, total.currency, locale)}</span>)}</div>
-        <Link className="panel" to="/cashier"><small>{t('activeShifts')}</small><strong>{overview.activeCashierShifts}</strong></Link>
-        <Link className="panel" to="/finance/gateway-settlements"><small>{t('exceptions')}</small><strong>{overview.financeExceptions}</strong></Link>
+        <Link className="panel" to="/finance/refunds?status=0"><small>{t("pair.pendingRefunds")}</small><strong>{overview.pendingWalletRefunds + overview.pendingDepositRefunds}</strong></Link>
+        <Link className="panel" to="/finance/deposit-settlements"><small>{t("pair.pendingSettlements")}</small><strong>{overview.pendingDepositSettlements}</strong><span>{t("pair.settlementHint")}</span></Link>
+        <div className="panel"><small>{t("pair.outstandingFolios")}</small><strong>{overview.outstandingFolios}</strong>{overview.outstandingFolioBalances.map((total) => <span key={total.currency}>{t("pair.due")} {money(total.dueAmount, total.currency, locale)} · {t("pair.credit")} {money(total.creditAmount, total.currency, locale)}</span>)}</div>
+        <Link className="panel" to="/cashier"><small>{t("pair.activeShifts")}</small><strong>{overview.activeCashierShifts}</strong></Link>
+        <Link className="panel" to="/finance/gateway-settlements"><small>{t("pair.exceptions")}</small><strong>{overview.financeExceptions}</strong></Link>
       </div>
       <div className="finance-columns">
-        <article className="panel"><h3>{t('pendingSettlements')}</h3>
+        <article className="panel"><h3>{t("pair.pendingSettlements")}</h3>
           {settlements?.items.length ? settlements.items.map((item) => <div className="record-row" key={item.id}>
-            <Link to={`/finance/deposit-settlements/${item.id}`}>Settlement #{item.id} · Booking #{item.bookingId}</Link>
-            <strong>{money(item.amount, 'CNY', locale)} · {item.kind === 'REFUND' ? t('refund') : item.kind === 'FORFEIT' ? t('forfeit') : item.kind}</strong><small>{dateTime(item.createTime, locale)}</small>
-          </div>) : <p className="notice">{t('noPending')}</p>}
+            <Link to={`/finance/deposit-settlements/${item.id}`}>{i18next.t('label.settlement', { ns: 'common' })} #{item.id} · {i18next.t('label.booking', { ns: 'common' })} #{item.bookingId}</Link>
+            <strong>{money(item.amount, 'CNY', locale)} · {settlementKindLabel(item.kind, locale)}</strong><small>{dateTime(item.createTime, locale)}</small>
+          </div>) : <p className="notice">{t("pair.noPending")}</p>}
         </article>
-        <article className="panel"><h3>{t('exceptions')}</h3>
+        <article className="panel"><h3>{t("pair.exceptions")}</h3>
           {exceptions?.items.length ? exceptions.items.map((item) => <div className="record-row" key={`${item.sourceType}-${item.sourceId}`}>
             {item.sourceType === 'GATEWAY_SETTLEMENT_BATCH'
-              ? <Link to={`/finance/gateway-settlements/${item.sourceId}`}>{item.sourceType} #{item.sourceId}</Link>
-              : <strong>{item.sourceType} #{item.sourceId}</strong>}
-            <span>{item.status}</span><small>{item.reason}</small>
-          </div>) : <p className="notice">{t('noExceptions')}</p>}
+              ? <Link to={`/finance/gateway-settlements/${item.sourceId}`}>{financeSourceLabel(item.sourceType, locale)} #{item.sourceId}</Link>
+              : <strong>{financeSourceLabel(item.sourceType, locale)} #{item.sourceId}</strong>}
+            <span>{financeStatusLabel(item.status, locale)}</span><small>{item.reason}</small>
+          </div>) : <p className="notice">{t("pair.noExceptions")}</p>}
         </article>
       </div>
-      <article className="panel finance-movements"><h3>{t('recent')}</h3>
+      <article className="panel finance-movements"><h3>{t("pair.recent")}</h3>
         {overview.recentMovements.length ? overview.recentMovements.map((item) => <div className="record-row" key={item.id}>
-          <span>#{item.id} · {item.direction} · {item.sourceType} #{item.sourceId}</span>
+          <span>#{item.id} · {financeDirectionLabel(item.direction, locale)} · {financeSourceLabel(item.sourceType, locale)} #{item.sourceId}</span>
           <strong>{money(item.amount, item.currency, locale)}</strong><small>{item.businessDate} · {dateTime(item.occurredAt, locale)}</small>
-        </div>) : <p className="notice">{t('noMovements')}</p>}
+        </div>) : <p className="notice">{t("pair.noMovements")}</p>}
       </article>
     </>}
   </section>

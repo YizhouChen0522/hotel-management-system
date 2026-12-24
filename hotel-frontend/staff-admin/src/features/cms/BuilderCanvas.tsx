@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useMemo, useState } from 'react'
 import { Puck, type Config, type Data } from '@puckeditor/core'
 import '@puckeditor/core/puck.css'
@@ -6,7 +7,7 @@ import { BlockOrderControls } from './BlockOrderControls'
 import { resolveApiUrl } from '../../lib/api/client'
 import { readSession } from '../../lib/auth/session'
 import { useLocale } from '../../i18n/useLocale'
-import { builderText, useBuilderText } from './builder-messages'
+import { i18next } from '../../i18n/instance'
 import { puckDictionary } from './puck-dictionary'
 import type { Locale } from '../../i18n/locale'
 import type { BuilderBlock, BuilderTheme } from '../../types/cms-builder'
@@ -24,20 +25,20 @@ type VideoProps = StyleProps & { mediaId: number; caption: string }
 type BlockProps = StyleProps & { text: string; mediaId: number; alt: string; caption: string }
 
 function styleFields(locale: Locale) {
-  const t = (key: Parameters<typeof builderText>[1]) => builderText(locale, key)
+  const t = (key: string) => i18next.t(key, { ns: 'features.cms.builder_messages', lng: locale })
   return {
-  fontFamily: { type: 'select', options: [{ label: t('sans'), value: 'SANS' }, { label: t('serif'), value: 'SERIF' }] },
-  fontSize: { type: 'select', options: [
-    { label: t('small'), value: 'SMALL' }, { label: t('normal'), value: 'NORMAL' },
-    { label: t('large'), value: 'LARGE' }, { label: t('hero'), value: 'HERO' },
+  fontFamily: { type: 'select', label: t('pair.fontFamily'), options: [{ label: t("pair.sans"), value: 'SANS' }, { label: t("pair.serif"), value: 'SERIF' }] },
+  fontSize: { type: 'select', label: t('pair.fontSize'), options: [
+    { label: t("pair.small"), value: 'SMALL' }, { label: t("pair.normal"), value: 'NORMAL' },
+    { label: t("pair.large"), value: 'LARGE' }, { label: t("pair.hero"), value: 'HERO' },
   ] },
-  color: { type: 'select', options: [
-    { label: t('default'), value: 'DEFAULT' }, { label: t('muted'), value: 'MUTED' },
-    { label: t('accent'), value: 'ACCENT' },
+  color: { type: 'select', label: t('pair.color'), options: [
+    { label: t("pair.default"), value: 'DEFAULT' }, { label: t("pair.muted"), value: 'MUTED' },
+    { label: t("pair.accent"), value: 'ACCENT' },
   ] },
-  alignment: { type: 'select', options: [
-    { label: t('left'), value: 'LEFT' }, { label: t('center'), value: 'CENTER' },
-    { label: t('right'), value: 'RIGHT' },
+  alignment: { type: 'select', label: t('pair.alignment'), options: [
+    { label: t("pair.left"), value: 'LEFT' }, { label: t("pair.center"), value: 'CENTER' },
+    { label: t("pair.right"), value: 'RIGHT' },
   ] },
 } as const
 }
@@ -48,7 +49,7 @@ const defaults: BlockProps = {
 }
 
 function ProtectedMedia({ id, type, alt }: { id: number; type: 'IMAGE' | 'VIDEO'; alt: string }) {
-  const t = useBuilderText()
+  const t = useTranslation('features.cms.builder_messages').t
   const [source, setSource] = useState('')
   useEffect(() => {
     if (!id) return
@@ -70,8 +71,8 @@ function ProtectedMedia({ id, type, alt }: { id: number; type: 'IMAGE' | 'VIDEO'
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [id])
-  if (!id) return <p className="builder-media-placeholder">{t('chooseMedia')}</p>
-  if (!source) return <p className="builder-media-placeholder">{t('loadingMedia')}</p>
+  if (!id) return <p className="builder-media-placeholder">{t("pair.chooseMedia")}</p>
+  if (!source) return <p className="builder-media-placeholder">{t("pair.loadingMedia")}</p>
   return type === 'IMAGE'
     ? <img className="builder-image" src={source} alt={alt} />
     : <video className="builder-video" src={source} controls />
@@ -96,35 +97,39 @@ export function BuilderBlockView({ block }: { block: BuilderBlock }) {
 }
 
 function createConfig(locale: Locale): Config<{ Text: TextProps; Image: ImageProps; Video: VideoProps }> {
-  const t = (key: Parameters<typeof builderText>[1]) => builderText(locale, key)
+  const t = (key: string) => i18next.t(key, { ns: 'features.cms.builder_messages', lng: locale })
   const mediaField = (type: 'IMAGE' | 'VIDEO') => ({
     type: 'custom' as const,
+    label: t('pair.mediaId'),
     render: ({ value, onChange }: { value: number; onChange: (value: number) => void }) =>
       <MediaPicker allowed={[type]} value={value ? [value] : []}
         onChange={(ids) => onChange(ids[0] || 0)} />,
   })
   return {
     root: {
+      fields: {
+        title: { type: 'text', label: t('pair.title') },
+      },
       render: ({ children }) => <div className="builder-canvas-root">{children}</div>,
     },
     components: {
       Text: {
-        label: t('text'), defaultProps: { ...defaults, text: '' },
-        fields: { text: { type: 'textarea', label: t('enterBody') }, ...styleFields(locale) },
+        label: t("pair.text"), defaultProps: { ...defaults, text: '' },
+        fields: { text: { type: 'textarea', label: t("pair.enterBody") }, ...styleFields(locale) },
         render: (props) => <div className={blockClass({ ...defaults, ...props })}><p className="builder-text">{props.text}</p></div>,
       },
       Image: {
-        label: t('image'), defaultProps: { ...defaults },
-        fields: { mediaId: mediaField('IMAGE'), alt: { type: 'text' },
-          caption: { type: 'text' }, ...styleFields(locale) },
+        label: t("pair.image"), defaultProps: { ...defaults },
+        fields: { mediaId: mediaField('IMAGE'), alt: { type: 'text', label: t('pair.imageDescription') },
+          caption: { type: 'text', label: t('pair.caption') }, ...styleFields(locale) },
         render: (props) => <div className={blockClass({ ...defaults, ...props })}>
           <ProtectedMedia id={props.mediaId} type="IMAGE" alt={props.alt} />
           {props.caption && <p className="builder-caption">{props.caption}</p>}
         </div>,
       },
       Video: {
-        label: t('video'), defaultProps: { ...defaults },
-        fields: { mediaId: mediaField('VIDEO'), caption: { type: 'text' },
+        label: t("pair.video"), defaultProps: { ...defaults },
+        fields: { mediaId: mediaField('VIDEO'), caption: { type: 'text', label: t('pair.caption') },
           ...styleFields(locale) },
         render: (props) => <div className={blockClass({ ...defaults, ...props })}>
           <ProtectedMedia id={props.mediaId} type="VIDEO" alt="" />
@@ -173,7 +178,7 @@ export function BuilderCanvas({ blocks, theme, onChange }: {
   onChange: (blocks: BuilderBlock[]) => void
 }) {
   const { locale } = useLocale()
-  const t = useBuilderText()
+  const t = useTranslation('features.cms.builder_messages').t
   const config = useMemo(() => createConfig(locale), [locale])
   const data = useMemo(() => toData(blocks), [blocks])
   return <div className={`builder-editor theme-${theme.toLowerCase()}`}>
@@ -191,7 +196,7 @@ export function BuilderCanvas({ blocks, theme, onChange }: {
             destinationZone: 'root:default-zone',
             destinationIndex: state.data.content.length,
           })}
-        >{t('add')} {t(type === 'Text' ? 'text' : type === 'Image' ? 'image' : 'video')}</button>)}
+        >{t("pair.add")} {t(`pair.${type === 'Text' ? 'text' : type === 'Image' ? 'image' : 'video'}`)}</button>)}
       </div>}
       onChange={(next) => onChange(fromData(next))} />
   </div>

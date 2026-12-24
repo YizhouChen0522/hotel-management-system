@@ -1,11 +1,11 @@
 "use client";
+import { useTranslations } from 'next-intl';
 
 import { useState } from "react";
 import type { DynamicBlock } from "@/features/cms/public-cms";
-import { useLocale } from "@/i18n/LocaleProvider";
 
 export function DynamicBlocks({ blocks }: { blocks: DynamicBlock[] }) {
-  const { t } = useLocale();
+  const t = useTranslations('common');
   const [expanded, setExpanded] = useState<string | null>(null);
   return <>
     {blocks.map((block) => {

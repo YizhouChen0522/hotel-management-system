@@ -16,10 +16,9 @@ export function dateTime(value: string | null, locale: Locale = "zh-CN") {
   return `${parts[1]}年${Number(parts[2])}月${Number(parts[3])}日 ${parts[4]}:${parts[5]}`;
 }
 
-export function folioStatus(value: number, locale: Locale = "zh-CN") {
-  const labels = locale === 'en'
-    ? ['Outstanding', 'Settled', 'Credit']
-    : ['未结清', '已结清', '有待退余额'];
-  return labels[value] || (locale === 'en' ? `Unknown (${value})` : `未知 (${value})`);
+export function folioStatus(value: number, translate: (key: string) => string) {
+  if (value >= 0 && value <= 2) return translate(`folioStatus.${value}`);
+  if (process.env.NODE_ENV !== 'production') console.warn(`Unmapped folio status: ${value}`);
+  return `${translate('status.UNKNOWN')} (${value})`;
 }
 

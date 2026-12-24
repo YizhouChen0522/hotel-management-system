@@ -1,0 +1,9 @@
+{
+  "pair.BOOKING_CANCELLATION_STATE": "Only pending or approved bookings can be cancelled.",
+  "pair.BOOKING_ALREADY_CHECKED_IN": "This booking has been checked in. View your folio or contact the hotel.",
+  "pair.BOOKING_CANCELLATION_POLICY_REQUIRED": "The hotel must confirm the deposit cancellation policy. Contact the hotel.",
+  "pair.CHECKIN_GUEST_REGISTRATION": "Complete guest registration first.",
+  "pair.REFUND_CANCELLATION_REQUIRED": "Cancel the booking before requesting a refund.",
+  "pair.REFUND_OBLIGATION_MISSING": "The refund obligation was not found.",
+  "pair.DEPOSIT_SOURCE_UNVERIFIED": "The hotel cannot verify the original deposit source. Contact the hotel."
+}

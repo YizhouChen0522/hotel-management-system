@@ -1,3 +1,4 @@
+import { i18next } from '../i18n/instance'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/auth-context'
@@ -11,14 +12,14 @@ import {
 import type { Page } from '../features/finance/finance-api'
 import { dateTime, money } from '../features/reservation/format'
 import { apiFetch } from '../lib/api/client'
-import { financeListText } from '../features/finance/finance-list-messages'
 import { useLocale } from '../i18n/useLocale'
+import { expenseCategoryLabel } from '../i18n/business-labels'
 
 const allCategories = ['MAINTENANCE', 'SUPPLIES', 'UTILITIES', 'TAX', 'VENDOR', 'OTHER']
 
 export function ExpensesPage() {
   const { locale } = useLocale()
-  const l = useCallback((value: string) => financeListText(locale, value), [locale])
+  const l = useCallback((key: string) => i18next.t(key, { ns: 'features.finance.finance_list_messages', lng: locale }), [locale])
   const navigate = useNavigate()
   const { session } = useAuth()
   const canUseAllCategories = session?.roles.some((role) => ['FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
@@ -67,7 +68,7 @@ export function ExpensesPage() {
         }
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : l('费用读取失败'))
+        if (active) setError(cause instanceof Error ? cause.message : l("copy.could.not.load.expenses"))
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -96,7 +97,7 @@ export function ExpensesPage() {
       setRequestKey(crypto.randomUUID())
       navigate(`/finance/expenses/${created.id}`)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l('费用创建失败'))
+      setError(cause instanceof Error ? cause.message : l("copy.could.not.create.expense"))
     } finally {
       setSaving(false)
     }
@@ -109,50 +110,52 @@ export function ExpensesPage() {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">FINANCE · EXPENSES</p><h2>{l('费用管理')}</h2>
-        <p>{l('按正式费用状态流转；Cashier 支出、退款和 Payroll 不自动计入此处。')}</p></div>
-      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l('刷新')}</button>
+      <div><p className="kicker">{i18next.t('decor.expenses', { ns: 'common' })}</p><h2>{l("copy.expense.management")}</h2>
+        <p>{l("expense.lifecycleGuidance")}</p></div>
+      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>
-    <p className="notice">{l('当前营业日：')}{businessDate || l('读取中')}. {l('费用日期由员工填写，正式支付入账仍由后端营业日控制。')}</p>
+    <p className="notice">{l("copy.business.date")}{businessDate || l("copy.loading")}. {l("expense.businessDateGuidance")}</p>
     <div className="actions"><button type="button" onClick={() => setCreating((value) => !value)}>
-      {l(creating ? '收起创建表单' : '登记费用草稿')}
+      {l(creating ? "copy.close.creation.form" : "copy.create.expense.draft")}
     </button></div>
     {creating && <form className="panel form-grid" onSubmit={(event) => void create(event)}>
-      <h3>{l('登记费用')}</h3>
-      <label>{l('金额')}<input type="number" min="0.01" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
-      <label>{l('币种')}<input required maxLength={3} value={currency} onChange={(event) => setCurrency(event.target.value)} /></label>
-      <label>{l('分类')}<select value={newCategory} onChange={(event) => setNewCategory(event.target.value)}>
-        {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+      <h3>{l("copy.record.expense")}</h3>
+      <label>{l("copy.amount")}<input type="number" min="0.01" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+      <label>{l("copy.currency")}<input required maxLength={3} value={currency} onChange={(event) => setCurrency(event.target.value)} /></label>
+      <label>{l("copy.category")}<select value={newCategory} onChange={(event) => setNewCategory(event.target.value)}>
+        {categories.map((item) => <option key={item} value={item}>{expenseCategoryLabel(item, locale)}</option>)}
       </select></label>
-      <label>{l('发生日期')}<input type="date" required value={expenseDate} onChange={(event) => setExpenseDate(event.target.value)} /></label>
-      <label className="wide">{l('说明')}<textarea required maxLength={500} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
-      <button type="submit" disabled={saving}>{l(saving ? '保存中…' : '创建草稿')}</button>
+      <label>{l("copy.expense.date")}<input type="date" required value={expenseDate} onChange={(event) => setExpenseDate(event.target.value)} /></label>
+      <label className="wide">{l("copy.description")}<textarea required maxLength={500} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
+      <button type="submit" disabled={saving}>{l(saving ? "copy.saving" : "copy.create.draft")}</button>
     </form>}
     <form className="filter-bar" onSubmit={applyFilters}>
-      <label>{l('状态')}<select value={status} onChange={(event) => setStatus(event.target.value)}>
-        <option value="">{l('全部')}</option>{Object.entries(expenseStatus).map(([code, label]) => <option key={code} value={code}>{l(label)}</option>)}
+      <label>{l("copy.status")}<select value={status} onChange={(event) => setStatus(event.target.value)}>
+        <option value="">{l("copy.all")}</option>{Object.entries(expenseStatus).map(([code, label]) => <option key={code} value={code}>{l(label)}</option>)}
       </select></label>
-      <label>{l('分类')}<select value={category} onChange={(event) => setCategory(event.target.value)}>
-        <option value="">{l('全部')}</option>{allCategories.map((item) => <option key={item} value={item}>{item}</option>)}
+      <label>{l("copy.category")}<select value={category} onChange={(event) => setCategory(event.target.value)}>
+        <option value="">{l("copy.all")}</option>{allCategories.map((item) => <option key={item} value={item}>{expenseCategoryLabel(item, locale)}</option>)}
       </select></label>
-      <label>{l('起始日期')}<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
-      <label>{l('结束日期')}<input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
-      <button type="submit">{l('筛选')}</button>
+      <label>{l("copy.start.date")}<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
+      <label>{l("copy.end.date")}<input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
+      <button type="submit">{l("copy.filter")}</button>
     </form>
     {error && <p className="error-banner" role="alert">{error}</p>}
-    {loading && <p className="notice">{l('正在读取费用…')}</p>}
+    {loading && <p className="notice">{l("copy.loading.expenses")}</p>}
     {result && <>
-      <p className="notice">{locale === 'en' ? `${result.total} expenses · Page ${result.page}` : `共 ${result.total} 笔 · 第 ${result.page} 页`}</p>
+      <p className="notice">{i18next.t('list.expensesPage', { ns: 'common', lng: locale, count: result.total, page: result.page })}</p>
       {result.items.length ? <div className="finance-refund-list">{result.items.map((expense) =>
         <Link className="panel finance-refund-row" to={`/finance/expenses/${expense.id}`} key={expense.id}>
-          <strong>#{expense.id} · {expense.category} · {money(expense.amount, expense.currency, locale)}</strong>
-          <span>{l(expenseStatus[expense.status] || `${l('状态')} ${expense.status}`)} · {expense.expenseDate}</span>
+          <strong>#{expense.id} · {expenseCategoryLabel(expense.category, locale)} · {money(expense.amount, expense.currency, locale)}</strong>
+          <span>{expenseStatus[expense.status]
+            ? l(expenseStatus[expense.status])
+            : i18next.t('enum.unknown', { ns: 'common', lng: locale, value: expense.status })} · {expense.expenseDate}</span>
           <span>{expense.description}</span><small>{dateTime(expense.createTime, locale)}</small>
-        </Link>)}</div> : <p className="notice">{l('没有符合条件的费用记录。')}</p>}
+        </Link>)}</div> : <p className="notice">{l("copy.no.expenses.match.these.filters")}</p>}
       <div className="pager">
-        <button type="button" disabled={filters.page === 1} onClick={() => movePage(filters.page - 1)}>{l('上一页')}</button>
+        <button type="button" disabled={filters.page === 1} onClick={() => movePage(filters.page - 1)}>{l("copy.previous")}</button>
         <span>{filters.page}</span>
-        <button type="button" disabled={!result.hasNext} onClick={() => movePage(filters.page + 1)}>{l('下一页')}</button>
+        <button type="button" disabled={!result.hasNext} onClick={() => movePage(filters.page + 1)}>{l("copy.next")}</button>
       </div>
     </>}
   </section>

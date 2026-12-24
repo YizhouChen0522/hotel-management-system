@@ -1,0 +1,9 @@
+{
+  "pair.BOOKING_CANCELLATION_STATE": "只有待确认或已确认的预订可以取消。",
+  "pair.BOOKING_ALREADY_CHECKED_IN": "该预订已办理入住，请查看住宿账单或联系酒店。",
+  "pair.BOOKING_CANCELLATION_POLICY_REQUIRED": "这笔预订的订金需要酒店确认取消政策，请联系酒店。",
+  "pair.CHECKIN_GUEST_REGISTRATION": "请先完成住客登记。",
+  "pair.REFUND_CANCELLATION_REQUIRED": "请先完成正式的预订取消，再申请退款。",
+  "pair.REFUND_OBLIGATION_MISSING": "未找到对应的退款义务。",
+  "pair.DEPOSIT_SOURCE_UNVERIFIED": "酒店暂时无法核实原订金来源，请联系酒店处理。"
+}

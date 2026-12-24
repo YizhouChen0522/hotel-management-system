@@ -1,16 +1,16 @@
 "use client";
+import { useTranslations } from 'next-intl';
 import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeReturnTo, useAuth } from "@/features/auth/AuthProvider";
-import { useLocale } from "@/i18n/LocaleProvider";
 import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
 
 function LoginForm() {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const { login } = useAuth(); const router = useRouter(); const params = useSearchParams();
-  const { t } = useLocale();
+  const t = useTranslations('common');
   const returnTo = safeReturnTo(params.get("returnTo"));
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");

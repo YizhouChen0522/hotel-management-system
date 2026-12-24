@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from 'next-intl';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -10,7 +11,8 @@ import { ClientApiError } from "@/lib/api/client-fetch";
 import type { PageResult, Booking } from "@/types/booking";
 
 export function BookingList() {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
+  const t = useTranslations('common');
   const { session, logout } = useAuth();
   const [data, setData] = useState<PageResult<Booking> | null>(null);
   const [page, setPage] = useState(1);
@@ -22,10 +24,10 @@ export function BookingList() {
       setError(customerError(e, locale, t('booking.requestError')));
     });
   }, [session, page, logout, t, locale]);
-  return <section className="list-panel"><div className="list-heading"><div><p className="eyebrow">MY RESERVATIONS</p><h1>{t('nav.bookings')}</h1></div><Link className="button-primary" href="/booking">{t('bookings.new')}</Link></div>
+  return <section className="list-panel"><div className="list-heading"><div><p className="eyebrow">{t('decor.myReservations')}</p><h1>{t('nav.bookings')}</h1></div><Link className="button-primary" href="/booking">{t('bookings.new')}</Link></div>
     {error && <p className="form-error">{error}</p>}
     {data && data.items.length === 0 && <p className="quiet-empty compact">{t('bookings.empty')}</p>}
-    <div className="booking-list">{data?.items.map((item) => <Link href={`/bookings/${item.id}`} className="booking-row" key={item.id}><div><small>#{item.id}</small><h2>{item.roomTypeName || `${t('booking.roomType')} ${item.roomTypeId}`}</h2><p>{dateText(item.checkInDate, locale)} — {dateText(item.checkOutDate, locale)} · {item.guestCount} {t('booking.guests')}</p></div><div><span className={`status status-${item.status}`}>{statusText(item.status, locale)}</span><strong>{money(item.totalPrice, 'CNY', locale)}</strong></div></Link>)}</div>
+    <div className="booking-list">{data?.items.map((item) => <Link href={`/bookings/${item.id}`} className="booking-row" key={item.id}><div><small>#{item.id}</small><h2>{item.roomTypeName || `${t('booking.roomType')} ${item.roomTypeId}`}</h2><p>{dateText(item.checkInDate, locale)} — {dateText(item.checkOutDate, locale)} · {item.guestCount} {t('booking.guests')}</p></div><div><span className={`status status-${item.status}`}>{statusText(item.status, t)}</span><strong>{money(item.totalPrice, 'CNY', locale)}</strong></div></Link>)}</div>
     {data && data.total > 0 && <nav className="pagination"><button disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('bookings.previous')}</button><span>{data.page} {t('bookings.page')} · {t('bookings.total')} {data.total} {t('bookings.records')}</span><button disabled={!data.hasNext} onClick={() => setPage(page + 1)}>{t('bookings.next')}</button></nav>}
   </section>;
 }

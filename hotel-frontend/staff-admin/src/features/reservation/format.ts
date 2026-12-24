@@ -1,10 +1,18 @@
 import type { Locale } from '../../i18n/locale'
+import { i18next } from '../../i18n/instance'
 
 export function reservationStatus(status: number, locale: Locale = 'zh-CN') {
-  const labels = locale === 'en'
-    ? { 0: 'Pending', 1: 'Confirmed', 4: 'Cancelled', 5: 'Rejected by hotel', 6: 'No-show' }
-    : { 0: '等待确认', 1: '已确认', 4: '已取消', 5: '酒店拒绝', 6: '未到店' }
-  return (labels as Record<number, string>)[status] || (locale === 'en' ? `Unknown (${status})` : `未知 (${status})`)
+  const keys: Record<number, string> = {
+    0: 'reservation.pending',
+    1: 'reservation.confirmed',
+    4: 'reservation.cancelled',
+    5: 'reservation.rejected',
+    6: 'reservation.noShow',
+  }
+  const key = keys[status]
+  if (key) return i18next.t(key, { ns: 'common', lng: locale })
+  if (import.meta.env.DEV) console.warn(`Unmapped reservation status: ${status}`)
+  return i18next.t('enum.unknown', { ns: 'common', lng: locale, value: status })
 }
 
 export function money(value: number, currency = 'CNY', locale: Locale = 'zh-CN') {

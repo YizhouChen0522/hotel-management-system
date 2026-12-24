@@ -1,6 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import type { DragEvent } from 'react'
 import type { BuilderBlock } from '../../types/cms-builder'
-import { useBuilderText } from './builder-messages'
+
 
 type Props = {
   blocks: BuilderBlock[]
@@ -8,8 +9,8 @@ type Props = {
 }
 
 export function BlockOrderControls({ blocks, onChange }: Props) {
-  const t = useBuilderText()
-  const label = (type: BuilderBlock['type']) => t(type === 'TEXT' ? 'text' : type === 'IMAGE' ? 'image' : 'video')
+  const t = useTranslation('features.cms.builder_messages').t
+  const label = (type: BuilderBlock['type']) => t(`pair.${type === 'TEXT' ? 'text' : type === 'IMAGE' ? 'image' : 'video'}`)
   function move(sourceId: string, targetId: string) {
     const sourceIndex = blocks.findIndex((block) => block.id === sourceId)
     const targetIndex = blocks.findIndex((block) => block.id === targetId)
@@ -33,8 +34,8 @@ export function BlockOrderControls({ blocks, onChange }: Props) {
 
   if (blocks.length < 2) return null
 
-  return <section className="builder-order-controls" aria-label={t('order')}>
-    <p>{t('orderHelp')}</p>
+  return <section className="builder-order-controls" aria-label={t("pair.order")}>
+    <p>{t("pair.orderHelp")}</p>
     <ol>
       {blocks.map((block, index) => <li
         key={block.id}
@@ -46,10 +47,10 @@ export function BlockOrderControls({ blocks, onChange }: Props) {
         <span className="builder-order-label">{index + 1}. {label(block.type)}</span>
         <button type="button" disabled={index === 0}
           onClick={() => move(block.id, blocks[index - 1].id)}
-          aria-label={`${t('up')} ${label(block.type)} ${t('block')}`}>↑</button>
+          aria-label={`${t("pair.up")} ${label(block.type)} ${t("pair.block")}`}>↑</button>
         <button type="button" disabled={index === blocks.length - 1}
           onClick={() => move(block.id, blocks[index + 1].id)}
-          aria-label={`${t('down')} ${label(block.type)} ${t('block')}`}>↓</button>
+          aria-label={`${t("pair.down")} ${label(block.type)} ${t("pair.block")}`}>↓</button>
       </li>)}
     </ol>
   </section>

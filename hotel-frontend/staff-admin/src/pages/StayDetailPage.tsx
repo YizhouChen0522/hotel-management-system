@@ -1,8 +1,10 @@
+import { i18next } from '../i18n/instance'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, apiFetch } from '../lib/api/client'
 import { useAuth } from '../features/auth/auth-context'
 import { dateTime, money } from '../features/reservation/format'
+import { folioItemLabel, folioStatusLabel, fundingSourceLabel, guestRoleLabel, paymentStatusLabel } from '../i18n/business-labels'
 import {
   applyStayAdjustment,
   changeStayRoom,
@@ -36,12 +38,12 @@ import type {
   TurnoverTask,
 } from '../types/stay'
 import { stayStatus } from '../features/stay/format'
-import { stayDetailText } from '../features/stay/stay-detail-copy'
 import { useLocale } from '../i18n/useLocale'
+import { roomStatusLabel } from '../features/front-desk/room-status'
 
 export function StayDetailPage() {
   const { locale } = useLocale()
-  const l = useCallback((value: string) => stayDetailText(locale, value), [locale])
+  const l = useCallback((value: string) => i18next.t(value, { ns: 'features.stay.stay_detail_copy', lng: locale }), [locale])
   const { session } = useAuth()
   const id = Number(useParams().id)
   const [stay, setStay] = useState<Stay | null>(null)
@@ -129,9 +131,9 @@ export function StayDetailPage() {
   const balance = Number(folio?.balanceAmount ?? 0)
   const effectiveEnd = eligibility?.effectiveCheckOutDate ?? booking?.checkOutDate ?? ''
   const checkoutDateGuidance = hotelDate && effectiveEnd && hotelDate !== effectiveEnd
-    ? locale === 'en'
-      ? `Hotel date: ${hotelDate}; effective checkout: ${effectiveEnd}. Review stay adjustments before checkout. The server makes the final decision.`
-      : `酒店今日为 ${hotelDate}，有效离店日为 ${effectiveEnd}。通常需要先办理入住调整；若已按晚间续住规则加收房费，最终仍由后端判定。`
+    ? i18next.t('stay.checkoutDateGuidance', {
+      ns: 'common', lng: locale, hotelDate, effectiveEnd,
+    })
     : null
   const canEarlyCheckout = eligibility?.canEarlyCheckout ?? false
   const canLateCheckout = eligibility?.canLateCheckout ?? false
@@ -146,7 +148,7 @@ export function StayDetailPage() {
     setNotice('')
     try {
       await checkOutStay(stay.id)
-      setNotice(l('退房完成：Stay 已结束，房间进入 MAINTENANCE，并已创建 Turnover。'))
+      setNotice(l("stay.checkoutCompletedNotice"))
       await load()
     } catch (cause) {
       setError(message(cause, l))
@@ -159,7 +161,7 @@ export function StayDetailPage() {
     if (!stay || !selectedRoomId || !adjustmentReason.trim()) return
     await runOperation(
       () => changeStayRoom(stay.id, Number(selectedRoomId), adjustmentReason),
-      l('换房完成：旧房进入 MAINTENANCE 并创建 Turnover；新房已建立 Assignment 并变为 OCCUPIED。'),
+      l("stay.roomChangeCompletedNotice"),
     )
   }
 
@@ -168,10 +170,10 @@ export function StayDetailPage() {
     await runOperation(
       () => applyStayAdjustment(stay.id, type, adjustmentReason, newEnd),
       type === 'EXTENSION'
-        ? l('延住已登记，新增锁定房价已进入 Folio。')
+        ? l("copy.extension.recorded.the.locked.nightly.charge.was.added.to.the.folio")
         : type === 'EARLY_CHECKOUT'
-          ? l('提前退房调整已登记；请复核 Folio 后办理正式退房。')
-          : l('晚退调整已登记；相关费用以后端 Folio 结果为准。'),
+          ? l("copy.early.checkout.adjustment.recorded.review.the.folio.before.checkout")
+          : l("copy.late.checkout.adjustment.recorded.review.any.charges.in.the.folio"),
     )
   }
 
@@ -202,7 +204,7 @@ export function StayDetailPage() {
     setNotice('')
     try {
       await recordFolioPayment(folio.id, balance, paymentMethod, referenceNo)
-      setNotice(l('付款已由后端记入 Folio，请复核余额后再退房。'))
+      setNotice(l("copy.payment.recorded.in.the.folio.review.the.balance.before.checkout"))
       await load()
     } catch (cause) {
       setError(message(cause, l))
@@ -215,22 +217,22 @@ export function StayDetailPage() {
     if (!folio || !pendingRefund || !refundReason.trim() || busy) return
     await runOperation(
       () => processFolioRefund(folio.id, pendingRefund.id, refundReason),
-      l('退款已由后端确认并计入客户钱包，请复核 Folio 余额。'),
+      l("stay.walletRefundCompletedNotice"),
     )
   }
 
-  if (!Number.isInteger(id) || id <= 0) return <p className="error-banner">{l('Stay ID 无效')}</p>
-  if (loading && !stay) return <p className="state-card">{l('正在读取住宿与账务资料…')}</p>
-  if (!stay || !booking || !folio) return <p className="error-banner">{error || l('住宿资料不存在')}</p>
+  if (!Number.isInteger(id) || id <= 0) return <p className="error-banner">{l("copy.invalid.stay.id")}</p>
+  if (loading && !stay) return <p className="state-card">{l("copy.loading.stay.and.folio.details")}</p>
+  if (!stay || !booking || !folio) return <p className="error-banner">{error || l("copy.stay.details.not.found")}</p>
 
   return (
     <section>
-      <Link className="back-link" to="/stays">{l('← 返回住宿列表')}</Link>
+      <Link className="back-link" to="/stays">{l("copy.back.to.stays")}</Link>
       <div className="page-heading">
         <div>
-          <p className="kicker">STAY #{stay.id}</p>
-          <h2>{guests[0] ? `${guests[0].firstName} ${guests[0].lastName}` : booking.bookerName || l('实际住客')}</h2>
-          <p>Booking #{booking.id} · {currentRoom ? `${l('房间')} ${currentRoom.roomNumber}` : l('房间已释放')}</p>
+          <p className="kicker">{i18next.t('label.stay', { ns: 'common' })} #{stay.id}</p>
+          <h2>{guests[0] ? `${guests[0].firstName} ${guests[0].lastName}` : booking.bookerName || l("copy.registered.guests")}</h2>
+          <p>{i18next.t('label.booking', { ns: 'common' })} #{booking.id} · {currentRoom ? `${l("copy.room")} ${currentRoom.roomNumber}` : l("copy.room.released")}</p>
         </div>
         <span className={`stay-badge stay-${stay.status}`}>{stayStatus(stay.status, locale)}</span>
       </div>
@@ -239,49 +241,49 @@ export function StayDetailPage() {
       {notice && <p className="success-banner">{notice}</p>}
 
       <div className="summary-grid">
-        <article className="summary-card"><span>{l('实际入住')}</span><strong>{dateTime(stay.actualCheckInTime, locale)}</strong><small>{l('计划')} {booking.checkInDate}</small></article>
-        <article className="summary-card"><span>{l('当前房间')}</span><strong>{currentRoom?.roomNumber || l('已结束')}</strong><small>{currentRoom ? roomStatus(currentRoom.status, locale) : l('Assignment 已关闭')}</small></article>
-        <article className="summary-card"><span>{l('Folio 总额')}</span><strong>{money(folio.totalAmount, folio.currency, locale)}</strong><small>{l('Booking 合同价')} {money(booking.totalPrice, folio.currency, locale)}</small></article>
-        <article className="summary-card"><span>{l('待结余额')}</span><strong>{money(balance, folio.currency, locale)}</strong><small>{stay.status !== 1 ? l('住宿已结束') : balance === 0 ? l('可以尝试退房') : l('必须先结清')}</small></article>
+        <article className="summary-card"><span>{l("copy.actual.check.in")}</span><strong>{dateTime(stay.actualCheckInTime, locale)}</strong><small>{l("copy.planned")} {booking.checkInDate}</small></article>
+        <article className="summary-card"><span>{l("copy.current.room")}</span><strong>{currentRoom?.roomNumber || l("copy.ended")}</strong><small>{currentRoom ? roomStatus(currentRoom.status, locale) : l("copy.assignment.closed")}</small></article>
+        <article className="summary-card"><span>{l("copy.folio.total")}</span><strong>{money(folio.totalAmount, folio.currency, locale)}</strong><small>{l("copy.booking.contract.price")} {money(booking.totalPrice, folio.currency, locale)}</small></article>
+        <article className="summary-card"><span>{l("copy.outstanding.balance")}</span><strong>{money(balance, folio.currency, locale)}</strong><small>{stay.status !== 1 ? l("copy.stay.ended") : balance === 0 ? l("copy.ready.for.checkout.review") : l("copy.settle.the.folio.first")}</small></article>
       </div>
 
       {stay.status === 1 && (
         <article className="panel stay-operations">
           <div className="panel-heading">
             <div>
-              <h3>{l('在住操作')}</h3>
-              <p>{l('营业日')} {eligibility?.businessDate ?? '—'} · {l('酒店日期')} {eligibility?.hotelDate ?? '—'} · {l('当前有效离店日')} {effectiveEnd}. {l('后端在提交时重新校验。')}</p>
+              <h3>{l("copy.in.house.actions")}</h3>
+              <p>{l("copy.business.date")} {eligibility?.businessDate ?? '—'} · {l("copy.hotel.date")} {eligibility?.hotelDate ?? '—'} · {l("copy.current.effective.checkout.date")} {effectiveEnd}. {l("copy.the.server.checks.again.on.submission")}</p>
             </div>
           </div>
           <div className="operation-tabs">
-            <button type="button" className={operation === 'ROOM_CHANGE' ? 'primary-button' : ''} onClick={() => setOperation('ROOM_CHANGE')}>{l('换房')}</button>
-            <button type="button" className={operation === 'EXTENSION' ? 'primary-button' : ''} onClick={() => setOperation('EXTENSION')}>{l('延住')}</button>
-            <button type="button" className={operation === 'EARLY' ? 'primary-button' : ''} onClick={() => setOperation('EARLY')}>{l('提前退房')}</button>
-            <button type="button" className={operation === 'LATE' ? 'primary-button' : ''} onClick={() => setOperation('LATE')}>{l('晚退登记')}</button>
+            <button type="button" className={operation === 'ROOM_CHANGE' ? 'primary-button' : ''} onClick={() => setOperation('ROOM_CHANGE')}>{l("copy.change.room")}</button>
+            <button type="button" className={operation === 'EXTENSION' ? 'primary-button' : ''} onClick={() => setOperation('EXTENSION')}>{l("copy.extend.stay")}</button>
+            <button type="button" className={operation === 'EARLY' ? 'primary-button' : ''} onClick={() => setOperation('EARLY')}>{l("copy.early.checkout")}</button>
+            <button type="button" className={operation === 'LATE' ? 'primary-button' : ''} onClick={() => setOperation('LATE')}>{l("copy.late.checkout.registration")}</button>
           </div>
 
           {operation === 'ROOM_CHANGE' && roomChangeOptions && (
             <div className="operation-form">
               <div className="operation-context">
-                <span>{l('当前房间')} <strong>{currentRoom?.roomNumber}</strong></span>
-                <span>{l('剩余日期')} <strong>{roomChangeOptions.remainingFrom} → {roomChangeOptions.effectiveCheckOutDate}</strong></span>
+                <span>{l("copy.current.room")} <strong>{currentRoom?.roomNumber}</strong></span>
+                <span>{l("copy.remaining.dates")} <strong>{roomChangeOptions.remainingFrom} → {roomChangeOptions.effectiveCheckOutDate}</strong></span>
               </div>
               <label>
-                {l('新房间')}
+                {l("copy.new.room")}
                 <select value={selectedRoomId} onChange={(event) => setSelectedRoomId(event.target.value)}>
-                  <option value="">{l('请选择后端确认可用的房间')}</option>
+                  <option value="">{l("copy.select.an.available.room")}</option>
                   {roomChangeOptions.rooms.map((room) => (
                     <option key={room.id} value={room.id}>
-                      {room.roomNumber} · {room.roomTypeName} · {room.floor} {l('层')} · {roomStatus(room.status, locale)}
+                      {room.roomNumber} · {room.roomTypeName} · {room.floor} {l("copy.floor")} · {roomStatus(room.status, locale)}
                     </option>
                   ))}
                 </select>
               </label>
-              {roomChangeOptions.rooms.length === 0 && <p className="warning-banner">{l('当前剩余日期没有可换入的房间。')}</p>}
-              <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder={l('例如：设施故障、住客合理要求')} />
+              {roomChangeOptions.rooms.length === 0 && <p className="warning-banner">{l("copy.no.room.is.available.for.the.remaining.dates")}</p>}
+              <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder={l("copy.for.example.a.facility.issue.or.guest.request")} />
               <ActionConfirm
-                label={l('确认换房')}
-                message={l('提交后旧房会关闭 Assignment、进入 MAINTENANCE 并创建 Turnover；新房将变为 OCCUPIED。')}
+                label={l("copy.confirm.room.change")}
+                message={l("stay.roomChangeConfirmation")}
                 disabled={busy || !selectedRoomId || !adjustmentReason.trim()}
                 onConfirm={() => void changeRoom()}
               />
@@ -290,17 +292,17 @@ export function StayDetailPage() {
 
           {operation === 'EXTENSION' && (
             <div className="operation-form">
-              <div className="operation-context"><span>{l('当前有效离店日')} <strong>{effectiveEnd}</strong></span></div>
+              <div className="operation-context"><span>{l("copy.current.effective.checkout.date")} <strong>{effectiveEnd}</strong></span></div>
               {eligibility?.extensionReason && <p className="warning-banner">{eligibility.extensionReason}</p>}
               <label>
-                {l('新离店日')}
+                {l("copy.new.checkout.date")}
                 <input type="date" min={nextDate(effectiveEnd)} max={nextDate(effectiveEnd)} value={newEnd} onChange={(event) => setNewEnd(event.target.value)} />
               </label>
-              <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder={l('记录住客延住原因')} />
-              <p className="workflow-note">{l('确认住客已提出并同意本次仅增加一晚。后端会检查房间冲突，按此次确认时的报价锁定这一晚并写入 Folio；该晚完成后的夜审才确认收入，原 Booking 合同价格不变。')}</p>
+              <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder={l("copy.record.the.reason.for.extension")} />
+              <p className="workflow-note">{l("copy.oneNightExtensionConfirmation")}</p>
               <ActionConfirm
-                label={l('确认延住')}
-                message={l('已与住客确认新增这一晚的房价和离店日？提交后由后端原子记录调整、锁定价格及 Folio 房费。')}
+                label={l("copy.confirm.extension")}
+                message={l("copy.extensionPriceConsent")}
                 disabled={busy || !eligibility?.canExtend || newEnd !== nextDate(effectiveEnd) || !adjustmentReason.trim()}
                 onConfirm={() => void adjustStay('EXTENSION')}
               />
@@ -310,15 +312,15 @@ export function StayDetailPage() {
           {operation === 'EARLY' && (
             <div className="operation-form">
               <div className="operation-context">
-                <span>{l('原有效离店日')} <strong>{effectiveEnd}</strong></span>
-                <span>{l('酒店日期')} <strong>{eligibility?.hotelDate ?? '—'}</strong></span>
+                <span>{l("copy.previous.effective.checkout.date")} <strong>{effectiveEnd}</strong></span>
+                <span>{l("copy.hotel.date")} <strong>{eligibility?.hotelDate ?? '—'}</strong></span>
               </div>
-              {!canEarlyCheckout && <p className="warning-banner">{eligibility?.earlyCheckoutReason ?? l('当前不可办理提前退房')}</p>}
-              <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder={l('记录提前离店原因')} />
-              <p className="workflow-note">{l('后端将生成未住宿夜晚的 Folio reversal；完成调整后仍需复核余额并正式 Checkout。')}</p>
+              {!canEarlyCheckout && <p className="warning-banner">{eligibility?.earlyCheckoutReason ?? l("copy.early.checkout.is.currently.unavailable")}</p>}
+              <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder={l("copy.record.the.reason.for.early.departure")} />
+              <p className="workflow-note">{l("stay.earlyDepartureFolioGuidance")}</p>
               <ActionConfirm
-                label={l('确认提前退房调整')}
-                message={l('仅登记提前离店及账务调整，不会直接关闭 Stay 或释放房间。')}
+                label={l("copy.confirm.early.checkout.adjustment")}
+                message={l("stay.earlyDepartureConfirmation")}
                 disabled={busy || !canEarlyCheckout || !adjustmentReason.trim()}
                 onConfirm={() => void adjustStay('EARLY_CHECKOUT')}
               />
@@ -327,13 +329,13 @@ export function StayDetailPage() {
 
           {operation === 'LATE' && (
             <div className="operation-form">
-              <div className="operation-context"><span>{l('有效离店日')} <strong>{effectiveEnd}</strong></span></div>
-              {!canLateCheckout && <p className="warning-banner">{eligibility?.lateCheckoutReason ?? l('当前不可登记晚退')}</p>}
-              <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder={l('记录晚退原因')} />
-              <p className="workflow-note">{l('后端根据酒店时间、下一位住客冲突和锁定房价决定是否收费；不会静默修改日期。')}</p>
+              <div className="operation-context"><span>{l("copy.effective.checkout.date")} <strong>{effectiveEnd}</strong></span></div>
+              {!canLateCheckout && <p className="warning-banner">{eligibility?.lateCheckoutReason ?? l("copy.late.checkout.is.currently.unavailable")}</p>}
+              <ReasonField value={adjustmentReason} onChange={setAdjustmentReason} placeholder={l("copy.record.the.reason.for.late.checkout")} />
+              <p className="workflow-note">{l("copy.extensionServerChecks")}</p>
               <ActionConfirm
-                label={l('确认晚退登记')}
-                message={l('确认登记晚退？后端将按当前规则决定费用及冲突提示。')}
+                label={l("copy.confirm.late.checkout")}
+                message={l("stay.lateCheckoutConfirmation")}
                 disabled={busy || !canLateCheckout || !adjustmentReason.trim()}
                 onConfirm={() => void adjustStay('LATE_CHECKOUT')}
               />
@@ -344,31 +346,31 @@ export function StayDetailPage() {
 
       <div className="detail-columns">
         <article className="panel">
-          <div className="panel-heading"><div><h3>{l('实际住客')}</h3><p>{l('入住时冻结到 Stay 的住客关系')}</p></div></div>
+          <div className="panel-heading"><div><h3>{l("copy.registered.guests")}</h3><p>{l("copy.guest.records.captured.at.check.in")}</p></div></div>
           {guests.map((guest) => (
             <div className="guest-row" key={guest.id}>
               <strong>{guest.firstName} {guest.lastName}</strong>
-              <span>{guest.role}</span>
+              <span>{guestRoleLabel(guest.role, locale)}</span>
             </div>
           ))}
         </article>
 
         <article className="panel">
-          <div className="panel-heading"><div><h3>{l('住宿状态')}</h3><p>{l('实际住宿事实，不读取 Booking 状态代替')}</p></div></div>
+          <div className="panel-heading"><div><h3>{l("copy.stay.status")}</h3><p>{l("copy.actual.stay.facts.independent.of.booking.status")}</p></div></div>
           <dl className="detail-list compact">
-            <div><dt>{l('计划日期')}</dt><dd>{booking.checkInDate} → {booking.checkOutDate}</dd></div>
-            <div><dt>{l('实际入住')}</dt><dd>{dateTime(stay.actualCheckInTime, locale)}</dd></div>
-            <div><dt>{l('实际退房')}</dt><dd>{dateTime(stay.actualCheckOutTime, locale)}</dd></div>
-            <div><dt>{l('住客人数')}</dt><dd>{guests.length} / {l('合同')} {booking.guestCount}</dd></div>
+            <div><dt>{l("copy.planned.dates")}</dt><dd>{booking.checkInDate} → {booking.checkOutDate}</dd></div>
+            <div><dt>{l("copy.actual.check.in")}</dt><dd>{dateTime(stay.actualCheckInTime, locale)}</dd></div>
+            <div><dt>{l("copy.actual.checkout")}</dt><dd>{dateTime(stay.actualCheckOutTime, locale)}</dd></div>
+            <div><dt>{l("copy.guest.count")}</dt><dd>{guests.length} / {l("copy.contract")} {booking.guestCount}</dd></div>
           </dl>
         </article>
       </div>
 
       <article className="panel">
-        <div className="panel-heading"><div><h3>{l('房间分配历史')}</h3><p>{l('当前与历史 StayRoomAssignment')}</p></div></div>
+        <div className="panel-heading"><div><h3>{l("copy.room.assignment.history")}</h3><p>{l("copy.current.and.previous.room.assignments")}</p></div></div>
         <div className="responsive-table">
           <table className="compact-table">
-            <thead><tr><th>{l('房间')}</th><th>{l('类型')}</th><th>{l('开始')}</th><th>{l('结束')}</th><th>{l('原因')}</th><th>{l('房态')}</th></tr></thead>
+            <thead><tr><th>{l("copy.room")}</th><th>{l("copy.type")}</th><th>{l("copy.start")}</th><th>{l("copy.end")}</th><th>{l("copy.reason")}</th><th>{l("copy.room.status")}</th></tr></thead>
             <tbody>
               {assignments.map((assignment) => {
                 const room = rooms[assignment.roomId]
@@ -389,11 +391,11 @@ export function StayDetailPage() {
       </article>
 
       <article className="panel">
-        <div className="panel-heading"><div><h3>{l('入住调整记录')}</h3><p>{l('延住、提前离店与晚退均保留独立事实；Booking 合同保持不变。')}</p></div></div>
-        {adjustments.length === 0 ? <p className="empty-state">{l('当前没有入住期间调整。')}</p> : (
+        <div className="panel-heading"><div><h3>{l("copy.stay.adjustments")}</h3><p>{l("stay.adjustmentContractGuidance")}</p></div></div>
+        {adjustments.length === 0 ? <p className="empty-state">{l("copy.no.stay.adjustments.yet")}</p> : (
           <div className="responsive-table">
             <table className="compact-table">
-              <thead><tr><th>{l('类型')}</th><th>{l('有效日期')}</th><th>{l('原因')}</th><th>{l('费用依据')}</th><th>{l('操作时间')}</th></tr></thead>
+              <thead><tr><th>{l("copy.type")}</th><th>{l("copy.effective.dates")}</th><th>{l("copy.reason")}</th><th>{l("copy.charge.basis")}</th><th>{l("copy.recorded.at")}</th></tr></thead>
               <tbody>
                 {adjustments.map((adjustment) => (
                   <tr key={adjustment.id}>
@@ -406,17 +408,17 @@ export function StayDetailPage() {
                           <div key={rate.id}>
                             <strong>{rate.stayDate} · {money(rate.rateAmount, rate.currency, locale)}</strong>
                             <small>{rate.rateSource}</small>
-                            {rate.dynamicPolicyVersion != null && <small>{l('动态定价 V')}{rate.dynamicPolicyVersion}</small>}
+                            {rate.dynamicPolicyVersion != null && <small>{l("copy.dynamic.pricing.v")}{rate.dynamicPolicyVersion}</small>}
                             {rate.manualOverrideId != null && (
-                              <small>{l('人工覆盖 #')}{rate.manualOverrideId} · {rate.manualOverrideType} {rate.manualOverrideValue} · {rate.manualOverrideReason} · {l('操作人 #')}{rate.manualOverrideOperatorId}</small>
+                              <small>{l("copy.manual.override")}{rate.manualOverrideId} · {rate.manualOverrideType} {rate.manualOverrideValue} · {rate.manualOverrideReason} · {l("copy.operator")}{rate.manualOverrideOperatorId}</small>
                             )}
                             {rate.dynamicPolicyId == null && rate.manualOverrideId == null
                               && (rate.rateSource.startsWith('DYNAMIC') || rate.rateSource.startsWith('MANUAL'))
-                              && <small>{l('历史记录：详细定价来源未保存')}</small>}
+                              && <small>{l("copy.historical.record.detailed.price.source.was.not.saved")}</small>}
                           </div>
                         ))
                         : adjustment.lockedRate == null
-                          ? l('以 Folio 明细为准')
+                          ? l("copy.see.folio.details")
                           : `${money(adjustment.lockedRate, folio.currency, locale)} · ${adjustment.rateSource}`}
                     </td>
                     <td>{dateTime(adjustment.effectiveTime, locale)}</td>
@@ -430,23 +432,23 @@ export function StayDetailPage() {
 
       <article className="panel">
         <div className="panel-heading">
-          <div><h3>Folio #{folio.id}</h3><p>{l('Stay 实际账务；不使用 Booking.totalPrice 代替。')}</p></div>
+          <div><h3>{i18next.t('label.folio', { ns: 'common' })} #{folio.id}</h3><p>{l("stay.folioBalanceGuidance")}</p></div>
           <strong>{folioStatus(folio.status, locale)}</strong>
         </div>
         <div className="folio-totals">
-          <span>{l('消费')} <strong>{money(folio.totalAmount, folio.currency, locale)}</strong></span>
-          <span>{l('已付')} <strong>{money(folio.paidAmount, folio.currency, locale)}</strong></span>
-          <span>{l('已退')} <strong>{money(folio.refundedAmount, folio.currency, locale)}</strong></span>
-          <span>{l('转 AR')} <strong>{money(folio.arTransferredAmount, folio.currency, locale)}</strong></span>
-          <span>{l('余额')} <strong>{money(balance, folio.currency, locale)}</strong></span>
+          <span>{l("copy.charges")} <strong>{money(folio.totalAmount, folio.currency, locale)}</strong></span>
+          <span>{l("copy.paid")} <strong>{money(folio.paidAmount, folio.currency, locale)}</strong></span>
+          <span>{l("copy.refunded")} <strong>{money(folio.refundedAmount, folio.currency, locale)}</strong></span>
+          <span>{l("copy.transferred.to.ar")} <strong>{money(folio.arTransferredAmount, folio.currency, locale)}</strong></span>
+          <span>{l("copy.balance")} <strong>{money(balance, folio.currency, locale)}</strong></span>
         </div>
         <div className="responsive-table">
           <table className="compact-table">
-            <thead><tr><th>{l('服务日')}</th><th>{l('项目')}</th><th>{l('说明')}</th><th>{l('数量')}</th><th>{l('金额')}</th><th>{l('来源')}</th></tr></thead>
+            <thead><tr><th>{l("copy.service.date")}</th><th>{l("copy.item")}</th><th>{l("copy.description")}</th><th>{l("copy.quantity")}</th><th>{l("copy.amount")}</th><th>{l("copy.source")}</th></tr></thead>
             <tbody>
               {folio.items.map((item) => (
                 <tr key={item.id}>
-                  <td>{item.businessDate}</td><td>{item.itemType}</td><td>{item.description}</td>
+                  <td>{item.businessDate}</td><td>{folioItemLabel(item.itemType, locale)}</td><td>{item.description}</td>
                   <td>{item.quantity}</td><td>{money(item.amount, folio.currency, locale)}</td><td>{item.sourceType || '—'}</td>
                 </tr>
               ))}
@@ -455,10 +457,10 @@ export function StayDetailPage() {
         </div>
         {folio.payments.length > 0 && (
           <div className="payment-list">
-            <h4>{l('付款记录')}</h4>
+            <h4>{l("copy.payments")}</h4>
             {folio.payments.map((payment) => (
               <div className="record-row" key={payment.id}>
-                <span>{payment.paymentMethod}<small>{payment.referenceNo || payment.status}</small></span>
+                <span>{fundingSourceLabel(payment.paymentMethod, locale)}<small>{payment.referenceNo || paymentStatusLabel(String(payment.status), locale)}</small></span>
                 <strong>{money(payment.amount, folio.currency, locale)}</strong>
                 <small>{dateTime(payment.paidTime, locale)}</small>
               </div>
@@ -469,36 +471,45 @@ export function StayDetailPage() {
 
       {stay.status === 1 && balance > 0 && (
         <article className="action-panel checkout-blocker">
-          <div><p className="kicker">CHECKOUT BLOCKED</p><h3>{l('Folio 尚未结清')}</h3><p>{l('后端会拒绝退房。请记录现实中已经成功的付款；现金付款还要求当前员工有 active Cashier Shift。')}</p></div>
-          <label>{l('付款方式')}<select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}><option>CREDIT_CARD</option><option>DEBIT_CARD</option><option>ONLINE</option><option>OTHER</option><option>CASH</option></select></label>
-          <label>{l('外部参考号')}<input value={referenceNo} onChange={(event) => setReferenceNo(event.target.value)} maxLength={100} placeholder={l('收据号 / provider reference')} /></label>
-          <div className="actions"><button className="primary-button" disabled={busy} onClick={() => void settleBalance()}>{l('记录已成功付款')} {money(balance, folio.currency, locale)}</button></div>
+          <div><p className="kicker">{i18next.t('decor.checkoutBlocked', { ns: 'common', lng: locale })}</p><h3>{l("copy.folio.is.not.settled")}</h3><p>{l("stay.checkoutPaymentGuidance")}</p></div>
+          <label>
+            {l("copy.payment.method")}
+            <select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
+              <option value="CREDIT_CARD">{i18next.t('payment.creditCard', { ns: 'common' })}</option>
+              <option value="DEBIT_CARD">{i18next.t('payment.debitCard', { ns: 'common' })}</option>
+              <option value="ONLINE">{i18next.t('payment.online', { ns: 'common' })}</option>
+              <option value="OTHER">{i18next.t('payment.other', { ns: 'common' })}</option>
+              <option value="CASH">{i18next.t('payment.cash', { ns: 'common' })}</option>
+            </select>
+          </label>
+          <label>{l("copy.external.reference")}<input value={referenceNo} onChange={(event) => setReferenceNo(event.target.value)} maxLength={100} placeholder={l("copy.receipt.or.provider.reference")} /></label>
+          <div className="actions"><button className="primary-button" disabled={busy} onClick={() => void settleBalance()}>{l("copy.record.received.payment")} {money(balance, folio.currency, locale)}</button></div>
         </article>
       )}
 
       {stay.status === 1 && balance < 0 && (
         <article className="action-panel checkout-blocker">
           <div>
-            <p className="kicker">FOLIO CREDIT</p>
-            <h3>{l('待退款')} {money(-balance, folio.currency, locale)}</h3>
-            <p>{l('后端仅支持退至预订客户的钱包。客户需在账户账单中申请，再由财务或经理确认；未确认的退款会阻止退房。')}</p>
+            <p className="kicker">{i18next.t('decor.folioCredit', { ns: 'common' })}</p>
+            <h3>{l("copy.refund.due")} {money(-balance, folio.currency, locale)}</h3>
+            <p>{l("copy.walletRefundCheckoutBlocker")}</p>
           </div>
           {booking.userId == null || booking.reservationSource === 'WALK_IN' ? (
-            <p className="warning-banner">{l('此 Booking 没有关联客户钱包，现有 Folio 退款流程无法处理该余额；需要合法的其他退款渠道。')}</p>
+            <p className="warning-banner">{l("copy.noCustomerWalletRefundPath")}</p>
           ) : (
             <>
               {pendingRefund ? (
                 <div className="actions">
-                  <span>{l('退款 #')}{pendingRefund.id} · {pendingRefund.status} · {pendingRefund.destination} · {money(pendingRefund.amount, pendingRefund.currency, locale)}</span>
+                  <span>{l("copy.refund")}{pendingRefund.id} · {paymentStatusLabel(String(pendingRefund.status), locale)} · {fundingSourceLabel(pendingRefund.destination, locale)} · {money(pendingRefund.amount, pendingRefund.currency, locale)}</span>
                   {canConfirmRefund && (
                     <>
-                      <label>{l('审核原因')}<textarea value={refundReason} onChange={(event) => setRefundReason(event.target.value)} maxLength={255} /></label>
-                      <ActionConfirm label={l('确认钱包退款')} message={l('确认这笔 Folio 退款并计入客户钱包？')} disabled={busy || !refundReason.trim()} onConfirm={() => void confirmRefund()} />
+                      <label>{l("copy.review.reason")}<textarea value={refundReason} onChange={(event) => setRefundReason(event.target.value)} maxLength={255} /></label>
+                      <ActionConfirm label={l("copy.confirm.wallet.refund")} message={l("copy.confirm.this.folio.refund.and.credit.the.customer.wallet")} disabled={busy || !refundReason.trim()} onConfirm={() => void confirmRefund()} />
                     </>
                   )}
                 </div>
               ) : (
-                <p className="workflow-note">{l('等待预订客户在客户账户账单中提交钱包退款申请。刷新页面可查看申请状态。')}</p>
+                <p className="workflow-note">{l("stay.customerRefundRequestGuidance")}</p>
               )}
             </>
           )}
@@ -507,11 +518,11 @@ export function StayDetailPage() {
 
       {refunds.length > 0 && (
         <article className="panel">
-          <h3>{l('退款记录')}</h3>
+          <h3>{l("copy.refund.history")}</h3>
           {refunds.map((refund) => (
             <div className="record-row" key={refund.id}>
-              <span>#{refund.id} · {refund.destination}<small>{refund.reason}</small></span>
-              <strong>{refund.status} · {money(refund.amount, refund.currency, locale)}</strong>
+              <span>#{refund.id} · {fundingSourceLabel(refund.destination, locale)}<small>{refund.reason}</small></span>
+              <strong>{paymentStatusLabel(String(refund.status), locale)} · {money(refund.amount, refund.currency, locale)}</strong>
               <small>{dateTime(refund.processedTime ?? refund.createTime, locale)}</small>
             </div>
           ))}
@@ -520,14 +531,14 @@ export function StayDetailPage() {
 
       {stay.status === 1 && balance === 0 && (
         <article className="action-panel">
-          <div><p className="kicker">DEPARTURE</p><h3>{l('办理退房')}</h3><p>{l('后端将再次核验日期、房间和账务。成功后房间进入 MAINTENANCE，并创建 Turnover；不会自动变为 AVAILABLE。')}</p></div>
-          {checkoutDateGuidance && <p className="warning-banner">{l('请先核对离店日期：')}{checkoutDateGuidance}</p>}
+          <div><p className="kicker">{i18next.t('decor.departure', { ns: 'common' })}</p><h3>{l("copy.check.out")}</h3><p>{l("copy.checkoutRoomStatusEffect")}</p></div>
+          {checkoutDateGuidance && <p className="warning-banner">{l("copy.review.the.checkout.date.first")}{checkoutDateGuidance}</p>}
           <div className="actions">
             <ActionConfirm
-              label={l('确认退房')}
-              message={locale === 'en'
-                ? `Check out room ${currentRoom?.roomNumber || ''}? The room will enter maintenance.`
-                : `确认办理房间 ${currentRoom?.roomNumber || ''} 退房？退房后房间将进入 MAINTENANCE。`}
+              label={l("copy.confirm.checkout")}
+              message={i18next.t('stay.confirmCheckout', {
+                ns: 'common', lng: locale, room: currentRoom?.roomNumber || '',
+              })}
               tone="danger"
               disabled={busy}
               onConfirm={() => void checkout()}
@@ -539,12 +550,12 @@ export function StayDetailPage() {
       {stay.status === 2 && (
         <article className="panel turnover-panel">
           <div className="panel-heading">
-            <div><h3>{l('退房与房务衔接')}</h3><p>{l('房间保持 MAINTENANCE，等待清洁、检查及人工放房。')}</p></div>
-            {assignments[0] && <Link to={`/housekeeping?roomId=${assignments[0].roomId}`}>{l('查看客房清洁任务 →')}</Link>}
+            <div><h3>{l("copy.checkout.and.housekeeping")}</h3><p>{l("stay.roomReleaseGuidance")}</p></div>
+            {assignments[0] && <Link to={`/housekeeping?roomId=${assignments[0].roomId}`}>{l("copy.view.housekeeping.tasks")}</Link>}
           </div>
-          {turnovers.length === 0 ? <p className="warning-banner">{l('尚未读取到 Turnover，请刷新或检查房务任务。')}</p> : turnovers.map((task) => (
+          {turnovers.length === 0 ? <p className="warning-banner">{l("copy.no.turnover.loaded.refresh.or.check.housekeeping.tasks")}</p> : turnovers.map((task) => (
             <div className="record-row" key={task.id}>
-              <span>{l('房间')} {rooms[task.roomId]?.roomNumber || `#${task.roomId}`}<small>Turnover #{task.id} · Task #{task.taskId}</small></span>
+              <span>{l("copy.room")} {rooms[task.roomId]?.roomNumber || `#${task.roomId}`}<small>{i18next.t('label.turnover', { ns: 'common' })} #{task.id} · {i18next.t('label.task', { ns: 'common' })} #{task.taskId}</small></span>
               <strong>{turnoverStatus(task.status, locale)}</strong>
               <small>{dateTime(task.createTime, locale)}</small>
             </div>
@@ -556,31 +567,29 @@ export function StayDetailPage() {
 }
 
 function folioStatus(status: number, locale: 'zh-CN' | 'en') {
-  const labels = locale === 'en'
-    ? { 0: 'Pending', 1: 'Completed', 2: 'Refund pending' }
-    : { 0: '待处理', 1: '已完成', 2: '待退款' }
-  return (labels as Record<number, string>)[status] || `${locale === 'en' ? 'Status' : '状态'} ${status}`
+  return folioStatusLabel(status, locale)
 }
 
 function roomStatus(status: number, locale: 'zh-CN' | 'en') {
-  const labels = locale === 'en'
-    ? { 0: 'Disabled', 1: 'Available', 2: 'Booked', 3: 'Maintenance', 4: 'Occupied' }
-    : { 0: '停用', 1: '可售', 2: '已预订', 3: '维修中', 4: '已入住' }
-  return (labels as Record<number, string>)[status] || `${locale === 'en' ? 'Status' : '状态'} ${status}`
+  return roomStatusLabel(status, locale)
 }
 
 function turnoverStatus(status: number, locale: 'zh-CN' | 'en') {
-  const labels = locale === 'en'
-    ? { 0: 'Unclaimed', 1: 'In progress', 2: 'Completed' }
-    : { 0: '待认领', 1: '处理中', 2: '已完成' }
-  return (labels as Record<number, string>)[status] || `${locale === 'en' ? 'Status' : '状态'} ${status}`
+  const keys: Record<number, string> = {
+    0: 'stay.turnoverUnclaimed',
+    1: 'stay.turnoverInProgress',
+    2: 'stay.turnoverCompleted',
+  }
+  return i18next.t(keys[status] || 'enum.unknown', { ns: 'common', lng: locale, value: status })
 }
 
 function adjustmentType(type: number, locale: 'zh-CN' | 'en') {
-  const labels = locale === 'en'
-    ? { 1: 'Extension', 2: 'Early checkout', 3: 'Late checkout' }
-    : { 1: '延住', 2: '提前退房', 3: '晚退' }
-  return (labels as Record<number, string>)[type] || `${locale === 'en' ? 'Adjustment' : '调整'} ${type}`
+  const keys: Record<number, string> = {
+    1: 'stay.adjustmentExtension',
+    2: 'stay.adjustmentEarlyCheckout',
+    3: 'stay.adjustmentLateCheckout',
+  }
+  return i18next.t(keys[type] || 'stay.unknownAdjustment', { ns: 'common', lng: locale, value: type })
 }
 
 function nextDate(date: string) {
@@ -596,10 +605,10 @@ function ReasonField({ value, onChange, placeholder }: {
   placeholder: string
 }) {
   const { locale } = useLocale()
-  const l = (value: string) => stayDetailText(locale, value)
+  const l = (value: string) => i18next.t(value, { ns: 'features.stay.stay_detail_copy', lng: locale })
   return (
     <label>
-      {l('原因 / 备注')}
+      {l("copy.reason.notes")}
       <textarea value={value} onChange={(event) => onChange(event.target.value)} maxLength={255} placeholder={placeholder} />
     </label>
   )
@@ -613,7 +622,7 @@ function ActionConfirm({ label, message: confirmation, onConfirm, disabled, tone
   tone?: 'primary' | 'danger'
 }) {
   const { locale } = useLocale()
-  const l = (value: string) => stayDetailText(locale, value)
+  const l = (value: string) => i18next.t(value, { ns: 'features.stay.stay_detail_copy', lng: locale })
   const [open, setOpen] = useState(false)
 
   function confirm() {
@@ -634,14 +643,14 @@ function ActionConfirm({ label, message: confirmation, onConfirm, disabled, tone
       {open && (
         <div className="inline-confirm" role="group" aria-label={label}>
           <p>{confirmation}</p>
-          <button type="button" onClick={() => setOpen(false)}>{l('取消')}</button>
+          <button type="button" onClick={() => setOpen(false)}>{l("copy.cancel")}</button>
           <button
             type="button"
             className={tone === 'danger' ? 'danger-button' : 'primary-button'}
             disabled={disabled}
             onClick={confirm}
           >
-            {l('确认执行')}
+            {l("copy.confirm")}
           </button>
         </div>
       )}
@@ -651,15 +660,15 @@ function ActionConfirm({ label, message: confirmation, onConfirm, disabled, tone
 
 function message(cause: unknown, l: (text: string) => string) {
   if (cause instanceof ApiError) {
-    if (cause.status === 409) return `${l('状态已被其他员工更新：')}${cause.message}`
-    if (cause.status === 403) return l('你没有执行该操作的权限。')
-    if (cause.status === 404) return l('住宿或关联资源不存在。')
+    if (cause.status === 409) return `${l("copy.the.record.was.changed.by.another.employee")}${cause.message}`
+    if (cause.status === 403) return l("copy.you.are.not.authorized.to.perform.this.action")
+    if (cause.status === 404) return l("copy.the.stay.or.related.record.was.not.found")
   }
   if (cause instanceof Error && cause.message.includes('Explicit Early Checkout')) {
-    return l('当前酒店日期与有效离店日不一致；请核对营业日和入住调整后再退房。')
+    return l("stay.checkoutDateMismatchGuidance")
   }
   if (cause instanceof Error && cause.message.includes('Extension conflicts')) {
-    return l('延住日期与该房间未来预订冲突。请先换房，再提交延住。')
+    return l("stay.extensionConflictGuidance")
   }
-  return cause instanceof Error ? cause.message : l('请求失败')
+  return cause instanceof Error ? cause.message : l("copy.request.failed")
 }

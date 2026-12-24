@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusMessage } from '../components/StatusMessage'
@@ -13,7 +14,8 @@ const empty: PageResult<BuilderSummary> = {
 }
 
 export function CmsPagesPage() {
-  const { locale, t } = useLocale()
+  const { locale } = useLocale()
+  const t = useTranslation('common').t
   const [result, setResult] = useState(empty)
   const [query, setQuery] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')

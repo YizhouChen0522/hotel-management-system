@@ -1,9 +1,10 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/auth-context'
 import { apiFetch } from '../lib/api/client'
-import { useLocale } from '../i18n/useLocale'
 import { LocaleSwitcher } from '../i18n/LocaleSwitcher'
+import { businessDateStatusLabel, roleLabel } from '../i18n/business-labels'
 
 type TimeContext = {
   zoneId: string
@@ -15,7 +16,8 @@ type TimeContext = {
 
 export function StaffLayout() {
   const { session, logout } = useAuth()
-  const { t } = useLocale()
+  const { t, i18n } = useTranslation('common')
+  const locale = i18n.language === 'en' ? 'en' : 'zh-CN'
   const [time, setTime] = useState<TimeContext | null>(null)
   const [timeError, setTimeError] = useState('')
 
@@ -41,7 +43,7 @@ export function StaffLayout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand"><span>HOTEL</span><strong>Operations</strong></div>
+        <div className="brand"><span>HOTEL</span><strong>{t('label.operations')}</strong></div>
         <nav className="primary-nav">
           <NavLink to="/" end>{t('nav.overview')}</NavLink>
           {canUseFrontDesk && <NavLink to="/search">{t('nav.search')}</NavLink>}
@@ -69,14 +71,14 @@ export function StaffLayout() {
       <div className="workspace">
         <header className="topbar">
           <div><small>{t('layout.currentEmployee')}</small><strong>{session?.user.realName || session?.user.username}</strong></div>
-          <span className="role-chip">{session?.roles.join(' · ')}</span>
+          <span className="role-chip">{session?.roles.map((role) => roleLabel(role, locale)).join(' · ')}</span>
           <LocaleSwitcher />
           <button type="button" onClick={logout}>{t('layout.logout')}</button>
         </header>
         <div className={`time-context ${time?.businessDateStatus !== 'CURRENT' ? 'time-context-alert' : ''}`} role="status">
           {time ? <>
             <span>{t('layout.hotelDate')} {time.hotelDate} · {time.zoneId}</span>
-            <span>{t('layout.businessDate')} {time.businessDate} · {time.businessDateStatus}</span>
+            <span>{t('layout.businessDate')} {time.businessDate} · {businessDateStatusLabel(time.businessDateStatus, locale)}</span>
             {time.reason && <span>{time.reason}</span>}
           </> : <span>{timeError || t('layout.loadingTime')}</span>}
         </div>

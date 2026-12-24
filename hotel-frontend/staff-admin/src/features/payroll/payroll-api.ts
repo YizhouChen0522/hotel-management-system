@@ -94,11 +94,13 @@ export type Compensation = {
 }
 
 export const periodStatus: Record<number, string> = {
-  0: '待计算', 1: '已计算', 2: '已批准 · 待发放', 3: '已发放', 4: '已关闭',
+  0: 'copy.awaiting.calculation', 1: 'copy.calculated',
+  2: 'copy.approved.awaiting.payment', 3: 'copy.paid', 4: 'copy.closed',
 }
 
 export const payslipStatus: Record<number, string> = {
-  0: '已计算', 1: '受阻', 2: '已批准 · 待发放', 3: '已发放',
+  0: 'copy.calculated', 1: 'copy.blocked',
+  2: 'copy.approved.awaiting.payment', 3: 'copy.paid',
 }
 
 export function listPeriods(page: number, status: string) {

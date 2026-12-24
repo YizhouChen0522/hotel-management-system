@@ -1,14 +1,17 @@
+import { displayError } from '../i18n/error-display'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { employee, employeeAction, type Employee } from '../features/workforce/workforce-api'
-import { useEmployeeText } from '../features/workforce/employee-messages'
+
 import { useLocale } from '../i18n/useLocale'
+import { rolesLabel } from '../i18n/business-labels'
 import { formatHotelDateTime } from '../i18n/format'
 
 export function EmployeeDetailPage() {
   const { locale } = useLocale()
-  const t = useEmployeeText()
-  const statusLabel = (value: number) => value === 0 ? t('disabled') : value === 1 ? t('active') : value === 2 ? t('pending') : value === 3 ? t('rejected') : String(value)
+  const t = useTranslation('features.workforce.employee_messages').t
+  const statusLabel = (value: number) => value === 0 ? t("pair.disabled") : value === 1 ? t("pair.active") : value === 2 ? t("pair.pending") : value === 3 ? t("pair.rejected") : String(value)
   const id = Number(useParams().id)
   const [record, setRecord] = useState<Employee | null>(null)
   const [loading, setLoading] = useState(true)
@@ -20,7 +23,7 @@ export function EmployeeDetailPage() {
     let active = true
     employee(id)
       .then((value) => { if (active) { setRecord(value); setError('') } })
-      .catch((cause: unknown) => { if (active) setError(locale === 'en' ? t('detailFailed') : cause instanceof Error ? cause.message : t('detailFailed')) })
+      .catch((cause: unknown) => { if (active) setError(displayError(cause, t("pair.detailFailed"), locale)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [id, reload, locale, t])
@@ -33,24 +36,24 @@ export function EmployeeDetailPage() {
       await employeeAction(id, action)
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(locale === 'en' ? t('actionFailed') : cause instanceof Error ? cause.message : t('actionFailed'))
+      setError(displayError(cause, t("pair.actionFailed"), locale))
     } finally {
       setBusy(false)
     }
   }
 
   return <section className="panel">
-    <p><Link to="/hr/employees">← {t('list')}</Link></p>
-    {loading ? <p>{t('loading')}</p> : error && !record ? <p className="error-banner">{error}</p> : record && <>
-      <div className="page-heading"><div><h1>{record.realName || record.username}</h1><p>{t('employee')} #{record.id}</p></div><button onClick={() => setReload((value) => value + 1)}>{t('refresh')}</button></div>
-      <div className="form-grid"><p>{t('account')}: {record.username}</p><p>{t('status')}: {statusLabel(record.status)}</p><p>{t('role')}: {record.roles}</p><p>{t('department')}: {record.departmentName || t('noDepartment')}</p><p>{t('created')}: {formatHotelDateTime(record.createTime, locale)}</p><p>{t('updated')}: {formatHotelDateTime(record.updateTime, locale)}</p></div>
+    <p><Link to="/hr/employees">← {t("pair.list")}</Link></p>
+    {loading ? <p>{t("pair.loading")}</p> : error && !record ? <p className="error-banner">{error}</p> : record && <>
+      <div className="page-heading"><div><h1>{record.realName || record.username}</h1><p>{t("pair.employee")} #{record.id}</p></div><button onClick={() => setReload((value) => value + 1)}>{t("pair.refresh")}</button></div>
+      <div className="form-grid"><p>{t("pair.account")}: {record.username}</p><p>{t("pair.status")}: {statusLabel(record.status)}</p><p>{t("pair.role")}: {rolesLabel(record.roles, locale)}</p><p>{t("pair.department")}: {record.departmentName || t("pair.noDepartment")}</p><p>{t("pair.created")}: {formatHotelDateTime(record.createTime, locale)}</p><p>{t("pair.updated")}: {formatHotelDateTime(record.updateTime, locale)}</p></div>
       <div className="actions">
-        {record.status === 2 && <><button disabled={busy} onClick={() => void act('approve')}>{t('approve')}</button><button disabled={busy} onClick={() => void act('reject')}>{t('reject')}</button></>}
-        {record.status === 1 && <button disabled={busy} onClick={() => void act('disable')}>{t('disableEmployee')}</button>}
-        {record.status === 0 && <button disabled={busy} onClick={() => void act('enable')}>{t('reenable')}</button>}
+        {record.status === 2 && <><button disabled={busy} onClick={() => void act('approve')}>{t("pair.approve")}</button><button disabled={busy} onClick={() => void act('reject')}>{t("pair.reject")}</button></>}
+        {record.status === 1 && <button disabled={busy} onClick={() => void act('disable')}>{t("pair.disableEmployee")}</button>}
+        {record.status === 0 && <button disabled={busy} onClick={() => void act('enable')}>{t("pair.reenable")}</button>}
       </div>
       {error && <p className="error-banner" role="alert">{error}</p>}
-      <p className="notice">{t('auditNotice')}</p>
+      <p className="notice">{t("pair.auditNotice")}</p>
     </>}
   </section>
 }

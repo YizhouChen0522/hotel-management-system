@@ -1,0 +1,630 @@
+{
+  "staff-admin/src/app/App.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/app/CmsBuilderRoute.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/app/router.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/components/StatusMessage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/auth/auth-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/auth/auth-context.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/auth/AuthGuard.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/auth/AuthProvider.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/cms/BlockOrderControls.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/cms/builder-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/cms/BuilderCanvas.tsx": {
+    "legacyCalls": 2,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/cms/cms-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/cms/MediaPicker.tsx": {
+    "legacyCalls": 3,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/cms/PagePreview.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/features/cms/puck-dictionary.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/cms/SectionEditor.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/features/finance/ar-expense-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/finance/cashier-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/finance/finance-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/finance/finance-detail-copy.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/finance/finance-list-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/finance/finance-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/finance/use-cash-posting-readiness.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/front-desk/dashboard-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/front-desk/front-desk-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/front-desk/FrontDeskDashboardPage.tsx": {
+    "legacyCalls": 4,
+    "hardcodedUi": 4
+  },
+  "staff-admin/src/features/front-desk/room-board-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/front-desk/room-status.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 6
+  },
+  "staff-admin/src/features/front-desk/RoomTimelineGrid.tsx": {
+    "legacyCalls": 2,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/front-desk/search-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/front-desk/timeline-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/housekeeping/housekeeping-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/housekeeping/housekeeping-copy.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/payroll/payroll-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/payroll/payroll-list-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/reservation/BookingGuestRegistration.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/reservation/detail-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/reservation/format.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/reservation/reservation-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/reservation/reservation-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/stay/format.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/stay/stay-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/stay/stay-detail-copy.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/stay/stay-list-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/task-inbox/AssigneeSelector.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/task-inbox/task-copy.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/task-inbox/task-inbox-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/work-order/detail-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/work-order/list-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/work-order/work-order-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/work-order/work-order-labels.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/workforce/attendance-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/workforce/employee-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/workforce/leave-messages.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/features/workforce/workforce-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/layouts/StaffLayout.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 2
+  },
+  "staff-admin/src/lib/api/client.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/lib/auth/session.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/lib/config/public-site.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/main.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/ArAccountDetailPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 4
+  },
+  "staff-admin/src/pages/ArAccountsPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 3
+  },
+  "staff-admin/src/pages/AttendancePage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/CashierPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/pages/CmsLocationPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/CmsMediaPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 6
+  },
+  "staff-admin/src/pages/CmsNavigationPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/pages/CmsPageDetailPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 4
+  },
+  "staff-admin/src/pages/CmsPagesPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/pages/CmsPromotionsPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/CmsScenesPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 2
+  },
+  "staff-admin/src/pages/DashboardPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/DepositSettlementDetailPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 5
+  },
+  "staff-admin/src/pages/DepositSettlementsPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 5
+  },
+  "staff-admin/src/pages/EmployeeDetailPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/EmployeesPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/ExpenseDetailPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/pages/ExpensesPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/pages/FinanceBookingPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 6
+  },
+  "staff-admin/src/pages/FinanceFolioPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 4
+  },
+  "staff-admin/src/pages/FinancePage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 3
+  },
+  "staff-admin/src/pages/GatewaySettlementsPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 4
+  },
+  "staff-admin/src/pages/HousekeepingPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 5
+  },
+  "staff-admin/src/pages/LeavePage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/LoginPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/PayrollDetailPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/PayrollPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/PayslipDetailPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/pages/RefundsPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 3
+  },
+  "staff-admin/src/pages/ReservationDetailPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 7
+  },
+  "staff-admin/src/pages/ReservationsPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/pages/RoomBoardPage.tsx": {
+    "legacyCalls": 2,
+    "hardcodedUi": 4
+  },
+  "staff-admin/src/pages/RoomTimelinePage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/pages/StaffSearchPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 4
+  },
+  "staff-admin/src/pages/StayDetailPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 13
+  },
+  "staff-admin/src/pages/StaysPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 3
+  },
+  "staff-admin/src/pages/TaskDetailPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 2
+  },
+  "staff-admin/src/pages/TaskInboxPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 2
+  },
+  "staff-admin/src/pages/WorkOrderDetailPage.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/pages/WorkOrdersPage.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "staff-admin/src/types/auth.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/types/cms-builder.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/types/cms.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/types/front-desk.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/types/housekeeping.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/types/reservation.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/types/room-timeline.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/types/stay.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/types/task-inbox.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "staff-admin/src/types/work-order.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/account/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/api/[...path]/route.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/booking/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/bookings/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/bookings/[id]/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/dynamic/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/dynamic/[slug]/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/folios/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/folios/[bookingId]/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/invoices/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/invoices/[id]/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/layout.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "public-web/src/app/login/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/promotions/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/register/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/rooms/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/wallet/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/app/[slug]/page.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/components/auth/AuthGate.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/components/auth/ProtectedShell.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/components/cms/DynamicBlocks.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/components/layout/Footer.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "public-web/src/components/layout/Header.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "public-web/src/components/sections/SectionRenderer.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 12
+  },
+  "public-web/src/features/account/account-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/features/account/AccountOverview.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 5
+  },
+  "public-web/src/features/account/FolioDetail.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 3
+  },
+  "public-web/src/features/account/FolioList.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 3
+  },
+  "public-web/src/features/account/format.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/features/account/InvoiceDetail.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 3
+  },
+  "public-web/src/features/account/InvoiceList.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 2
+  },
+  "public-web/src/features/account/WalletPanel.tsx": {
+    "legacyCalls": 1,
+    "hardcodedUi": 1
+  },
+  "public-web/src/features/auth/AuthProvider.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/features/booking/booking-api.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/features/booking/BookingDetail.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "public-web/src/features/booking/BookingFlow.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 3
+  },
+  "public-web/src/features/booking/BookingList.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 1
+  },
+  "public-web/src/features/booking/format.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/features/booking/RoomCatalog.tsx": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/features/cms/public-cms.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/lib/api/client-fetch.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/lib/api/server-fetch.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/lib/config/server.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/types/booking.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/types/cms.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  },
+  "public-web/src/types/financial.ts": {
+    "legacyCalls": 0,
+    "hardcodedUi": 0
+  }
+}

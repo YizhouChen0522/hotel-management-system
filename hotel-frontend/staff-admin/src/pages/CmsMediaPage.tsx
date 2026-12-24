@@ -1,5 +1,6 @@
+import { i18next } from '../i18n/instance'
 import { useLocale } from '../i18n/useLocale'
-import { remainingPageText } from '../i18n/remaining-page-copy'
+
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 import { useEffect, useState, type FormEvent } from 'react'
 import { archiveMedia, listMedia, uploadMedia } from '../features/cms/cms-api'
@@ -15,7 +16,13 @@ const formatSize = (bytes: number) => {
 
 export function CmsMediaPage() {
   const { locale } = useLocale()
-  const l = (value: string) => remainingPageText(locale, value)
+  const l = (value: string) => i18next.t(value, { ns: 'i18n.remaining_page_copy', lng: locale })
+  const assetTypeLabel = (value: string) => {
+    const key = ({ IMAGE: 'label.image', VIDEO: 'label.video', MODEL_3D: 'label.model3dCode' } as Record<string, string>)[value]
+    if (key) return i18next.t(key, { ns: 'common', lng: locale })
+    if (import.meta.env.DEV) console.warn(`Unmapped media type: ${value}`)
+    return i18next.t('enum.unknown', { ns: 'common', lng: locale, value })
+  }
   const [items, setItems] = useState<CmsMedia[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -32,7 +39,7 @@ export function CmsMediaPage() {
       setItems(response.items)
       setTotal(response.total)
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : l('加载失败'))
+      setError(loadError instanceof Error ? loadError.message : l("copy.could.not.load"))
     } finally {
       setBusy(false)
     }
@@ -46,7 +53,7 @@ export function CmsMediaPage() {
     event.preventDefault()
     const input = event.currentTarget.elements.namedItem('file') as HTMLInputElement
     if (!input.files?.[0]) {
-      setError(l('请选择文件'))
+      setError(l("copy.choose.a.file"))
       return
     }
 
@@ -57,7 +64,7 @@ export function CmsMediaPage() {
       input.value = ''
       await load()
     } catch (uploadError) {
-      setError(uploadError instanceof ApiError ? uploadError.message : l('上传失败'))
+      setError(uploadError instanceof ApiError ? uploadError.message : l("copy.upload.failed"))
     } finally {
       setBusy(false)
     }
@@ -71,7 +78,7 @@ export function CmsMediaPage() {
       setPendingArchiveId(null)
       await load()
     } catch (archiveError) {
-      setError(archiveError instanceof Error ? archiveError.message : l('归档失败'))
+      setError(archiveError instanceof Error ? archiveError.message : l("copy.archive.failed"))
     } finally {
       setBusy(false)
     }
@@ -81,23 +88,23 @@ export function CmsMediaPage() {
     <section>
       <div className="page-heading">
         <div>
-          <p className="kicker">PUBLIC WEBSITE</p>
-          <h2>{l('媒体库')}</h2>
-          <p>{l('先上传素材，再在 Promotion、Section 或 Scene 中按 Media ID 选择。')}</p>
+          <p className="kicker">{i18next.t('decor.publicWebsite', { ns: 'common' })}</p>
+          <h2>{l("copy.media.library")}</h2>
+          <p>{l("copy.upload.media.here.then.select.it.directly.in.the.page.editor")}</p>
         </div>
       </div>
 
       <form className="panel form-grid" onSubmit={submit}>
         <label>
-          {l('素材类型')}
+          {l("copy.media.type")}
           <select value={type} onChange={(event) => setType(event.target.value as MediaType)}>
-            <option>IMAGE</option>
-            <option>VIDEO</option>
-            <option>MODEL_3D</option>
+            <option value="IMAGE">{i18next.t('label.image', { ns: 'common' })}</option>
+            <option value="VIDEO">{i18next.t('label.video', { ns: 'common' })}</option>
+            <option value="MODEL_3D">{i18next.t('label.model3dCode', { ns: 'common' })}</option>
           </select>
         </label>
         <label>
-          {l('本地文件')}
+          {l("copy.local.file")}
           <input
             name="file"
             type="file"
@@ -110,14 +117,14 @@ export function CmsMediaPage() {
             }
           />
         </label>
-        <button disabled={busy}>{l(busy ? '上传中…' : '上传素材')}</button>
+        <button disabled={busy}>{l(busy ? "copy.uploading" : "copy.upload.media")}</button>
       </form>
 
       {error && <p className="error-banner">{error}</p>}
       {busy && !items.length ? (
-        <p className="state-card">{l('加载中…')}</p>
+        <p className="state-card">{l("copy.loading")}</p>
       ) : !items.length ? (
-        <p className="empty-state">{l('暂无媒体。')}</p>
+        <p className="empty-state">{l("copy.no.media.yet")}</p>
       ) : (
         <div className="media-grid">
           {items.map((media) => (
@@ -127,24 +134,24 @@ export function CmsMediaPage() {
               ) : media.assetType === 'VIDEO' ? (
                 <CmsMediaVideo media={media} />
               ) : (
-                <div className="media-placeholder">3D MODEL</div>
+                <div className="media-placeholder">{i18next.t('label.model3d', { ns: 'common' })}</div>
               )}
               <h3>{media.originalFilename}</h3>
-              <p>Media ID #{media.id} · {media.assetType}</p>
-              <p>{formatSize(media.sizeBytes)} · {media.status}</p>
+              <p>{i18next.t('label.mediaId', { ns: 'common' })} #{media.id} · {assetTypeLabel(media.assetType)}</p>
+              <p>{formatSize(media.sizeBytes)} · {i18next.t(media.status === 'ACTIVE' ? 'status.active' : media.status === 'ARCHIVED' ? 'status.archived' : 'enum.unknown', { ns: 'common', value: media.status })}</p>
               {media.status === 'ACTIVE' && pendingArchiveId !== media.id && (
                 <button className="danger-button" onClick={() => setPendingArchiveId(media.id)}>
-                  {l('归档素材')}
+                  {l("copy.archive.media")}
                 </button>
               )}
               {pendingArchiveId === media.id && (
                 <div className="inline-confirm" role="alert">
-                  <p>{l('已发布内容引用的媒体无法归档。确认归档这项素材？')}</p>
+                  <p>{l("copy.published.content.may.prevent.archiving.archive.this.media")}</p>
                   <button disabled={busy} onClick={() => void confirmArchive(media.id)}>
-                    {l('确认归档')}
+                    {l("copy.confirm.archive")}
                   </button>
                   <button disabled={busy} onClick={() => setPendingArchiveId(null)}>
-                    {l('取消')}
+                    {l("copy.cancel")}
                   </button>
                 </div>
               )}
@@ -155,11 +162,11 @@ export function CmsMediaPage() {
 
       <div className="pager">
         <button disabled={page === 1} onClick={() => setPage((current) => current - 1)}>
-          {l('上一页')}
+          {l("copy.previous")}
         </button>
-        <span>{locale === 'en' ? `Page ${page} · ${total} items` : `第 ${page} 页 · 共 ${total} 条`}</span>
+        <span>{i18next.t('list.mediaPage', { ns: 'common', lng: locale, page, count: total })}</span>
         <button disabled={page * 20 >= total} onClick={() => setPage((current) => current + 1)}>
-          {l('下一页')}
+          {l("copy.next")}
         </button>
       </div>
     </section>

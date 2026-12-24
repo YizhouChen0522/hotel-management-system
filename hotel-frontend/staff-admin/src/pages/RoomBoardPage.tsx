@@ -1,50 +1,54 @@
+import { displayError } from '../i18n/error-display'
+import { i18next } from '../i18n/instance'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../lib/api/client'
 import { getRoomBoard } from '../features/front-desk/front-desk-api'
 import { roomStatusLabel, roomStatuses } from '../features/front-desk/room-status'
+import { businessDateStatusLabel } from '../i18n/business-labels'
 import type { RoomBoard, RoomBoardItem } from '../types/front-desk'
 import { useLocale } from '../i18n/useLocale'
-import { useRoomBoardText } from '../features/front-desk/room-board-messages'
 
-function turnoverLabel(room: RoomBoardItem, t: ReturnType<typeof useRoomBoardText>) {
-  if (room.turnoverId == null) return t('noTurnover')
-  if (room.turnoverStatus === 0) return t('unclaimed')
-  if (room.turnoverStatus === 1) return t('cleaning')
-  if (room.turnoverStatus === 2 && room.inspectionStatus === 1) return t('done')
-  if (room.turnoverStatus === 2) return t('inspection')
-  if (room.turnoverStatus === 3) return t('cancelled')
-  return t('unknownTurnover')
+
+function turnoverLabel(room: RoomBoardItem, t: (key: string) => string) {
+  if (room.turnoverId == null) return t("pair.noTurnover")
+  if (room.turnoverStatus === 0) return t("pair.unclaimed")
+  if (room.turnoverStatus === 1) return t("pair.cleaning")
+  if (room.turnoverStatus === 2 && room.inspectionStatus === 1) return t("pair.done")
+  if (room.turnoverStatus === 2) return t("pair.inspection")
+  if (room.turnoverStatus === 3) return t("pair.cancelled")
+  return t("pair.unknownTurnover")
 }
 
 function RoomCard({ room }: { room: RoomBoardItem }) {
   const { locale } = useLocale()
-  const t = useRoomBoardText()
+  const t = useTranslation('features.front_desk.room_board_messages').t
   return (
     <article className="room-board-card">
       <div className="room-board-heading">
-        <div><small>{room.roomTypeName} · {room.floor} {t('floor')}</small><h3>{room.roomNumber}</h3></div>
+        <div><small>{room.roomTypeName} · {room.floor} {t("pair.floor")}</small><h3>{room.roomNumber}</h3></div>
         <span className={`room-status room-${room.roomStatus}`}>{roomStatusLabel(room.roomStatus, locale)}</span>
       </div>
       <div className="room-board-facts">
         {room.roomStatus === 4 && room.stayId != null && <>
-          <span>{t('inHouse')}: {room.primaryGuest || t('guestUnknown')}</span>
-          <span>Stay #{room.stayId} · {t('checkout')} {room.plannedCheckout || t('unknown')}</span>
+          <span>{t("pair.inHouse")}: {room.primaryGuest || t("pair.guestUnknown")}</span>
+          <span>{i18next.t('label.stay', { ns: 'common' })} #{room.stayId} · {t("pair.checkout")} {room.plannedCheckout || t("pair.unknown")}</span>
         </>}
-        {room.upcomingBookingId != null && <span>{t('nextArrival')}: {room.nextArrival} · Booking #{room.upcomingBookingId}</span>}
-        <span>{t('latestTurnover')}: {turnoverLabel(room, t)}</span>
+        {room.upcomingBookingId != null && <span>{t("pair.nextArrival")}: {room.nextArrival} · {i18next.t('label.booking', { ns: 'common' })} #{room.upcomingBookingId}</span>}
+        <span>{t("pair.latestTurnover")}: {turnoverLabel(room, t)}</span>
         {room.blockingWorkOrderCount > 0 && (
-          <span className="attention-text">{room.blockingWorkOrderCount} {t('blockingOrders')}: {room.blockingWorkOrder || t('viewTasks')}</span>
+          <span className="attention-text">{room.blockingWorkOrderCount} {t("pair.blockingOrders")}: {room.blockingWorkOrder || t("pair.viewTasks")}</span>
         )}
       </div>
       <div className="room-board-links">
-        {room.stayId != null && <Link to={`/stays/${room.stayId}`}>{t('viewStay')}</Link>}
-        {room.currentBookingId != null && <Link to={`/reservations/${room.currentBookingId}`}>{t('viewBooking')}</Link>}
-        {room.upcomingBookingId != null && <Link to={`/reservations/${room.upcomingBookingId}`}>{t('viewReservation')}</Link>}
-        {room.blockingWorkOrderCount > 0 && <Link to={`/work-orders?roomId=${room.roomId}`}>{t('viewBlockers')}</Link>}
-        {room.blockingWorkOrderId != null && <Link to={`/work-orders/${room.blockingWorkOrderId}`}>{t('openBlocker')}</Link>}
+        {room.stayId != null && <Link to={`/stays/${room.stayId}`}>{t("pair.viewStay")}</Link>}
+        {room.currentBookingId != null && <Link to={`/reservations/${room.currentBookingId}`}>{t("pair.viewBooking")}</Link>}
+        {room.upcomingBookingId != null && <Link to={`/reservations/${room.upcomingBookingId}`}>{t("pair.viewReservation")}</Link>}
+        {room.blockingWorkOrderCount > 0 && <Link to={`/work-orders?roomId=${room.roomId}`}>{t("pair.viewBlockers")}</Link>}
+        {room.blockingWorkOrderId != null && <Link to={`/work-orders/${room.blockingWorkOrderId}`}>{t("pair.openBlocker")}</Link>}
         {(room.roomStatus === 3 || room.turnoverId != null || room.blockingWorkOrderCount > 0) && (
-          <Link to={`/housekeeping?roomId=${room.roomId}`}>{t('viewHousekeeping')}</Link>
+          <Link to={`/housekeeping?roomId=${room.roomId}`}>{t("pair.viewHousekeeping")}</Link>
         )}
       </div>
     </article>
@@ -53,7 +57,7 @@ function RoomCard({ room }: { room: RoomBoardItem }) {
 
 export function RoomBoardPage() {
   const { locale } = useLocale()
-  const t = useRoomBoardText()
+  const t = useTranslation('features.front_desk.room_board_messages').t
   const [params, setParams] = useSearchParams()
   const [board, setBoard] = useState<RoomBoard | null>(null)
   const [loading, setLoading] = useState(true)
@@ -73,8 +77,8 @@ export function RoomBoardPage() {
         if (controller.signal.aborted) return
         setBoard(null)
         setError(cause instanceof ApiError && cause.status === 403
-          ? t('noAccess')
-          : locale === 'en' ? t('loadFailed') : cause instanceof Error ? cause.message : t('loadFailed'))
+          ? t("pair.noAccess")
+          : displayError(cause, t("pair.loadFailed"), locale))
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
@@ -93,44 +97,44 @@ export function RoomBoardPage() {
   return (
     <section>
       <div className="page-heading">
-        <div><p className="kicker">FRONT DESK · ROOMS</p><h2>Room Board</h2><p>{t('intro')}</p></div>
+        <div><p className="kicker">{i18next.t('decor.frontDeskRooms', { ns: 'common' })}</p><h2>{i18next.t('decor.roomBoard', { ns: 'common' })}</h2><p>{t("pair.intro")}</p></div>
         <div className="actions">
-          <Link to="/rooms/timeline">{t('timeline')}</Link>
-          <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t('refresh')}</button>
+          <Link to="/rooms/timeline">{t("pair.timeline")}</Link>
+          <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t("pair.refresh")}</button>
         </div>
       </div>
-      {loading && !board && <p className="notice">{t('loading')}</p>}
-      {loading && board && <p className="notice">{t('refreshing')}</p>}
+      {loading && !board && <p className="notice">{t("pair.loading")}</p>}
+      {loading && board && <p className="notice">{t("pair.refreshing")}</p>}
       {error && <p className="error-banner" role="alert">{error}</p>}
       {board && <>
-        <p className="workflow-note">{t('businessDate')} {board.time.businessDate} · {t('hotelDate')} {board.time.hotelDate} · {board.time.businessDateStatus} · {rooms.length} {t('rooms')}</p>
+        <p className="workflow-note">{t("pair.businessDate")} {board.time.businessDate} · {t("pair.hotelDate")} {board.time.hotelDate} · {businessDateStatusLabel(board.time.businessDateStatus, locale)} · {rooms.length} {t("pair.rooms")}</p>
         {board.time.businessDateStatus !== 'CURRENT' && (
-          <p className="warning-banner" role="alert">{t('timeWarning')}: {board.time.reason || board.time.businessDateStatus}</p>
+          <p className="warning-banner" role="alert">{t("pair.timeWarning")}: {board.time.reason || businessDateStatusLabel(board.time.businessDateStatus, locale)}</p>
         )}
         <div className="room-board-filters">
-          <div className="room-status-filters" aria-label={t('filters')}>
+          <div className="room-status-filters" aria-label={t("pair.filters")}>
             {roomStatuses.map((option) => (
               <button key={option.value} type="button" className={status === option.value ? 'selected' : ''}
                 onClick={() => setParams(option.value ? { status: option.value } : {})}>
-                {option.value ? roomStatusLabel(Number(option.value), locale) : t('all')}
+                {option.value ? roomStatusLabel(Number(option.value), locale) : t("pair.all")}
               </button>
             ))}
           </div>
           <div className="filter-bar">
-            <label>{t('roomSearch')}<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('roomPlaceholder')} /></label>
-            <label>{t('roomType')}<select value={type} onChange={(event) => setType(event.target.value)}>
-              <option value="">{t('allTypes')}</option>
+            <label>{t("pair.roomSearch")}<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("pair.roomPlaceholder")} /></label>
+            <label>{t("pair.roomType")}<select value={type} onChange={(event) => setType(event.target.value)}>
+              <option value="">{t("pair.allTypes")}</option>
               {types.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>
-            <label>{t('floors')}<select value={floor} onChange={(event) => setFloor(event.target.value)}>
-              <option value="">{t('allFloors')}</option>
-              {floors.map((value) => <option key={value} value={value}>{value} {t('floor')}</option>)}
+            <label>{t("pair.floors")}<select value={floor} onChange={(event) => setFloor(event.target.value)}>
+              <option value="">{t("pair.allFloors")}</option>
+              {floors.map((value) => <option key={value} value={value}>{value} {t("pair.floor")}</option>)}
             </select></label>
           </div>
         </div>
-        <p className="room-board-count">{t('showing')} {filtered.length} / {rooms.length} {t('rooms')}</p>
-        {focusedRoomId && <button type="button" onClick={() => setParams({})}>{t('showAll')}</button>}
-        {filtered.length === 0 ? <p className="notice">{t('empty')}</p> : (
+        <p className="room-board-count">{t("pair.showing")} {filtered.length} / {rooms.length} {t("pair.rooms")}</p>
+        {focusedRoomId && <button type="button" onClick={() => setParams({})}>{t("pair.showAll")}</button>}
+        {filtered.length === 0 ? <p className="notice">{t("pair.empty")}</p> : (
           <div className="room-board-grid">{filtered.map((room) => <RoomCard key={room.roomId} room={room} />)}</div>
         )}
       </>}

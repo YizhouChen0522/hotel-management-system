@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 import type { Locale } from './locale'
-import type { MessageKey } from './messages'
+import type { MessageKey } from './keys'
 
 export type LocaleContextValue = {
   locale: Locale

@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next'
 import { useLocale } from './useLocale'
 
 export function LocaleSwitcher() {
-  const { locale, setLocale, t } = useLocale()
+  const { locale, setLocale } = useLocale()
+  const t = useTranslation('common').t
 
   return (
     <div className="locale-switcher" role="group" aria-label="Language / 语言">

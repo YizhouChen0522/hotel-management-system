@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from 'next-intl';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -12,7 +13,8 @@ import type { Folio } from "@/types/financial";
 import { accountApi } from "@/features/account/account-api";
 
 export function BookingDetail({ id }: { id: number }) {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
+  const t = useTranslations('common');
   const { session, logout } = useAuth();
   const [booking, setBooking] = useState<Booking | null>(null);
   const [deposit, setDeposit] = useState<DepositBalance | null>(null);
@@ -56,7 +58,7 @@ export function BookingDetail({ id }: { id: number }) {
   }
   if (error && !booking) return <section className="detail-panel"><p className="form-error">{error}</p><Link href="/bookings">{t('booking.back')}</Link></section>;
   if (!booking) return <section className="detail-panel">{t('booking.loading')}</section>;
-  return <section className="detail-panel"><div className="detail-heading"><div><p className="eyebrow">RESERVATION #{booking.id}</p><h1>{booking.roomTypeName || `${t('booking.roomType')} ${booking.roomTypeId}`}</h1></div><span className={`status status-${booking.status}`}>{statusText(booking.status, locale)}</span></div>
+  return <section className="detail-panel"><div className="detail-heading"><div><p className="eyebrow">{t('decor.reservationNumber')}{booking.id}</p><h1>{booking.roomTypeName || `${t('booking.roomType')} ${booking.roomTypeId}`}</h1></div><span className={`status status-${booking.status}`}>{statusText(booking.status, t)}</span></div>
     <dl className="detail-grid"><div><dt>{t('booking.arrival')}</dt><dd>{dateText(booking.checkInDate, locale)}</dd></div><div><dt>{t('booking.departure')}</dt><dd>{dateText(booking.checkOutDate, locale)}</dd></div><div><dt>{t('booking.guests')}</dt><dd>{booking.guestCount}</dd></div><div><dt>{t('booking.contractAmount')}</dt><dd>{money(booking.totalPrice, 'CNY', locale)}</dd></div><div><dt>{t('booking.source')}</dt><dd>{booking.reservationSource}</dd></div><div><dt>{t('booking.reservedRoom')}</dt><dd>{booking.reservedRoomNumber || t('booking.unassigned')}</dd></div></dl>
     <div className="deposit-card"><h2>{t('booking.deposit')}</h2>{deposit ? <dl className="quote-lines"><div><dt>{t('booking.depositReceived')}</dt><dd>{money(deposit.received, 'CNY', locale)}</dd></div><div><dt>{t('booking.refunded')}</dt><dd>{money(deposit.refunded + deposit.externalRefunded, 'CNY', locale)}</dd></div><div><dt>{t('booking.transferred')}</dt><dd>{money(deposit.transferred, 'CNY', locale)}</dd></div><div className="quote-total"><dt>{t('booking.depositAvailable')}</dt><dd>{money(deposit.available, 'CNY', locale)}</dd></div></dl> : <p>{t('booking.depositUnavailable')}</p>}</div>
     {error && <p className="form-error">{error}</p>}

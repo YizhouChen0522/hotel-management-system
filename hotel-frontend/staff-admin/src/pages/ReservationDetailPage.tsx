@@ -1,3 +1,6 @@
+import { i18next } from '../i18n/instance'
+import { useTranslation } from 'react-i18next'
+import { roomStatusLabel } from '../features/front-desk/room-status'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, apiFetch } from '../lib/api/client'
@@ -35,12 +38,13 @@ import {
 } from '../features/stay/stay-api'
 import type { Room as AssignedRoom } from '../types/reservation'
 import { useLocale } from '../i18n/useLocale'
-import { useReservationDetailText, type ReservationDetailMessageKey } from '../features/reservation/detail-messages'
+import { financialStatusLabel, fundingSourceLabel, guestRoleLabel, reservationSourceLabel } from '../i18n/business-labels'
+import { type ReservationDetailMessageKey } from '../i18n/keys'
 import type { Locale } from '../i18n/locale'
 
 export function ReservationDetailPage() {
   const { locale } = useLocale()
-  const t = useReservationDetailText()
+  const t = useTranslation('features.reservation.detail_messages').t
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const [booking, setBooking] = useState<Reservation | null>(null)
@@ -135,7 +139,7 @@ export function ReservationDetailPage() {
       return true
     } catch (cause) {
       setError(cause instanceof ApiError && cause.status === 409
-        ? `${t('guestChanged')}: ${cause.message}`
+        ? `${t("pair.guestChanged")}: ${cause.message}`
         : message(cause, t))
       try {
         setGuests(await getBookingGuests(id))
@@ -174,19 +178,19 @@ export function ReservationDetailPage() {
     }
   }
 
-  if (!Number.isInteger(id) || id <= 0) return <p className="error-banner">{t('invalidId')}</p>
-  if (loading && !booking) return <p className="state-card">{t('loading')}</p>
-  if (!booking) return <p className="error-banner">{error || t('missing')}</p>
+  if (!Number.isInteger(id) || id <= 0) return <p className="error-banner">{t("pair.invalidId")}</p>
+  if (loading && !booking) return <p className="state-card">{t("pair.loading")}</p>
+  if (!booking) return <p className="error-banner">{error || t("pair.missing")}</p>
 
   const selectedRoom = Number(roomId)
   const assignedOptionMissing = booking.reservedRoomId != null && !rooms.some((room) => room.id === booking.reservedRoomId)
   const primaryGuest = guests.find((entry) => entry.role === 'PRIMARY')?.guest
   const approvalBlocker = roomReadError
-    ? t('roomReadFailed')
+    ? t("pair.roomReadFailed")
     : stayReadError
-      ? t('stayReadFailed')
+      ? t("pair.stayReadFailed")
     : !selectedRoom
-      ? rooms.length === 0 ? t('noRooms') : t('chooseSpecificRoom')
+      ? rooms.length === 0 ? t("pair.noRooms") : t("pair.chooseSpecificRoom")
       : null
   const checkInBlocker = checkInBlockReason(
     booking,
@@ -202,52 +206,52 @@ export function ReservationDetailPage() {
 
   return (
     <section>
-      <Link className="back-link" to="/reservations">← {t('back')}</Link>
+      <Link className="back-link" to="/reservations">← {t("pair.back")}</Link>
       <div className="page-heading">
         <div>
-          <p className="kicker">RESERVATION #{booking.id}</p>
-          <h2>{booking.bookerName || t('bookerUnknown')}</h2>
-          <p>{booking.roomTypeName} · {booking.checkInDate} {t('to')} {booking.checkOutDate}</p>
+          <p className="kicker">{i18next.t('label.reservation', { ns: 'common' })} #{booking.id}</p>
+          <h2>{booking.bookerName || t("pair.bookerUnknown")}</h2>
+          <p>{booking.roomTypeName} · {booking.checkInDate} {t("pair.to")} {booking.checkOutDate}</p>
         </div>
         <span className={`status-badge status-${booking.status}`}>{reservationStatus(booking.status, locale)}</span>
       </div>
 
       {error && <p className="error-banner">{error}</p>}
-      {notice && <p className="success-banner">{t(notice)}</p>}
+      {notice && <p className="success-banner">{t(`pair.${notice}`)}</p>}
 
       <div className="summary-grid">
-        <article className="summary-card"><span>{t('contractAmount')}</span><strong>{money(booking.totalPrice, 'CNY', locale)}</strong><small>{t('acceptedQuote')}</small></article>
-        <article className="summary-card"><span>{t('depositReceived')}</span><strong>{money(deposit?.received || 0, 'CNY', locale)}</strong><small>{booking.reservationSource === 'WALK_IN' ? t('walkInNoDeposit') : `${t('available')} ${money(deposit?.available || 0, 'CNY', locale)}`}</small></article>
-        <article className="summary-card"><span>{t('room')}</span><strong>{booking.reservedRoomNumber || t('unassigned')}</strong><small>{assignedRoom ? roomStatus(assignedRoom.status, locale) : `Room ID ${booking.reservedRoomId || '—'}`}</small></article>
-        <article className="summary-card"><span>{t('source')}</span><strong>{booking.reservationSource}</strong><small>{dateTime(booking.createTime, locale)}</small></article>
+        <article className="summary-card"><span>{t("pair.contractAmount")}</span><strong>{money(booking.totalPrice, 'CNY', locale)}</strong><small>{t("pair.acceptedQuote")}</small></article>
+        <article className="summary-card"><span>{t("pair.depositReceived")}</span><strong>{money(deposit?.received || 0, 'CNY', locale)}</strong><small>{booking.reservationSource === 'WALK_IN' ? t("pair.walkInNoDeposit") : `${t("pair.available")} ${money(deposit?.available || 0, 'CNY', locale)}`}</small></article>
+        <article className="summary-card"><span>{t("pair.room")}</span><strong>{booking.reservedRoomNumber || t("pair.unassigned")}</strong><small>{assignedRoom ? roomStatus(assignedRoom.status, locale) : `Room ID ${booking.reservedRoomId || '—'}`}</small></article>
+        <article className="summary-card"><span>{t("pair.source")}</span><strong>{reservationSourceLabel(booking.reservationSource, locale)}</strong><small>{dateTime(booking.createTime, locale)}</small></article>
       </div>
 
       <div className="detail-columns">
         <article className="panel">
-          <div className="panel-heading"><div><h3>{t('contractBooker')}</h3><p>{t('contractIntro')}</p></div></div>
+          <div className="panel-heading"><div><h3>{t("pair.contractBooker")}</h3><p>{t("pair.contractIntro")}</p></div></div>
           <dl className="detail-list">
-            <div><dt>Booking ID</dt><dd>#{booking.id}</dd></div>
-            <div><dt>{t('booker')}</dt><dd>{booking.bookerName || '—'}</dd></div>
-            <div><dt>{t('contact')}</dt><dd>{booking.bookerEmail || booking.bookerPhone || '—'}</dd></div>
-            <div><dt>{t('roomType')}</dt><dd>{booking.roomTypeName} (#{booking.roomTypeId})</dd></div>
-            <div><dt>{t('dates')}</dt><dd>{booking.checkInDate} → {booking.checkOutDate}</dd></div>
-            <div><dt>{t('guests')}</dt><dd>{booking.guestCount}</dd></div>
-            <div><dt>{t('updated')}</dt><dd>{dateTime(booking.updateTime, locale)}</dd></div>
+            <div><dt>{i18next.t('label.booking', { ns: 'common' })} ID</dt><dd>#{booking.id}</dd></div>
+            <div><dt>{t("pair.booker")}</dt><dd>{booking.bookerName || '—'}</dd></div>
+            <div><dt>{t("pair.contact")}</dt><dd>{booking.bookerEmail || booking.bookerPhone || '—'}</dd></div>
+            <div><dt>{t("pair.roomType")}</dt><dd>{booking.roomTypeName} (#{booking.roomTypeId})</dd></div>
+            <div><dt>{t("pair.dates")}</dt><dd>{booking.checkInDate} → {booking.checkOutDate}</dd></div>
+            <div><dt>{t("pair.guests")}</dt><dd>{booking.guestCount}</dd></div>
+            <div><dt>{t("pair.updated")}</dt><dd>{dateTime(booking.updateTime, locale)}</dd></div>
           </dl>
         </article>
 
         <article className="panel">
-          <div className="panel-heading"><div><h3>{t('guestProfiles')}</h3><p>{t('guestProfilesIntro')}</p></div></div>
-          {guests.length === 0 ? <p className="empty-state">{t('noGuests')}</p> : guests.map((entry) => (
+          <div className="panel-heading"><div><h3>{t("pair.guestProfiles")}</h3><p>{t("pair.guestProfilesIntro")}</p></div></div>
+          {guests.length === 0 ? <p className="empty-state">{t("pair.noGuests")}</p> : guests.map((entry) => (
             <div className="guest-row" key={entry.relationId}>
-              <div><strong>{entry.guest.firstName} {entry.guest.lastName}</strong><small>{entry.role} · {entry.guest.nationality || t('nationalityMissing')}</small></div>
-              <span>{entry.guest.documentType || t('documentMissing')}</span>
+              <div><strong>{entry.guest.firstName} {entry.guest.lastName}</strong><small>{guestRoleLabel(entry.role, locale)} · {entry.guest.nationality || t("pair.nationalityMissing")}</small></div>
+              <span>{entry.guest.documentType || t("pair.documentMissing")}</span>
             </div>
           ))}
         </article>
       </div>
 
-      {stayReadError && <p className="warning-banner">{t('stayReadWarning')}</p>}
+      {stayReadError && <p className="warning-banner">{t("pair.stayReadWarning")}</p>}
       {(booking.status === 0 || booking.status === 1) && !existingStayId && !stayReadError && (
         <BookingGuestRegistration
           registeredCount={guests.length}
@@ -259,7 +263,7 @@ export function ReservationDetailPage() {
       )}
 
       <article className="panel">
-        <div className="panel-heading"><div><h3>{t('snapshot')}</h3><p>{t('snapshotIntro')}</p></div><strong>{price?.version ? `${price.version.currency} ${price.version.totalPrice}` : t('noSnapshot')}</strong></div>
+        <div className="panel-heading"><div><h3>{t("pair.snapshot")}</h3><p>{t("pair.snapshotIntro")}</p></div><strong>{price?.version ? `${price.version.currency} ${price.version.totalPrice}` : t("pair.noSnapshot")}</strong></div>
         <div className="nightly-grid">
           {price?.nightlyRates.map((night) => <div key={night.id}><span>{night.stayDate}</span><strong>{money(night.rateAmount, price.version?.currency || 'CNY', locale)}</strong><small>{night.rateSource}</small></div>)}
         </div>
@@ -267,73 +271,73 @@ export function ReservationDetailPage() {
 
       <div className="detail-columns">
         <article className="panel">
-          <div className="panel-heading"><div><h3>{t('depositPayments')}</h3><p>Reservation Deposit Ledger</p></div></div>
+          <div className="panel-heading"><div><h3>{t("pair.depositPayments")}</h3><p>{i18next.t('label.reservationDepositLedger', { ns: 'common' })}</p></div></div>
           {booking.reservationSource === 'WALK_IN' ? (
-            <p className="empty-state">{t('walkInFolio')}</p>
+            <p className="empty-state">{t("pair.walkInFolio")}</p>
           ) : (
             <>
               <dl className="detail-list compact">
-                <div><dt>{t('received')}</dt><dd>{money(deposit?.received || 0, 'CNY', locale)}</dd></div>
-                <div><dt>{t('refunded')}</dt><dd>{money((deposit?.refunded || 0) + (deposit?.externalRefunded || 0), 'CNY', locale)}</dd></div>
-                <div><dt>{t('pendingRefund')}</dt><dd>{money(deposit?.pendingRefund || 0, 'CNY', locale)}</dd></div>
-                <div><dt>{t('transferred')}</dt><dd>{money(deposit?.transferred || 0, 'CNY', locale)}</dd></div>
+                <div><dt>{t("pair.received")}</dt><dd>{money(deposit?.received || 0, 'CNY', locale)}</dd></div>
+                <div><dt>{t("pair.refunded")}</dt><dd>{money((deposit?.refunded || 0) + (deposit?.externalRefunded || 0), 'CNY', locale)}</dd></div>
+                <div><dt>{t("pair.pendingRefund")}</dt><dd>{money(deposit?.pendingRefund || 0, 'CNY', locale)}</dd></div>
+                <div><dt>{t("pair.transferred")}</dt><dd>{money(deposit?.transferred || 0, 'CNY', locale)}</dd></div>
               </dl>
-              {payments.map((payment) => <div className="record-row" key={payment.id}><span>{payment.paymentMethod}</span><strong>{money(payment.amount, 'CNY', locale)}</strong><small>{dateTime(payment.receivedTime, locale)}</small></div>)}
-              {refunds.map((refund) => <div className="record-row" key={refund.id}><span>{t('refundStatus')} {refund.status}</span><strong>{money(refund.amount, refund.currency, locale)}</strong><small>{refund.reason}</small></div>)}
+              {payments.map((payment) => <div className="record-row" key={payment.id}><span>{fundingSourceLabel(payment.paymentMethod, locale)}</span><strong>{money(payment.amount, 'CNY', locale)}</strong><small>{dateTime(payment.receivedTime, locale)}</small></div>)}
+              {refunds.map((refund) => <div className="record-row" key={refund.id}><span>{t("pair.refundStatus")} {financialStatusLabel(refund.status, locale)}</span><strong>{money(refund.amount, refund.currency, locale)}</strong><small>{refund.reason}</small></div>)}
             </>
           )}
         </article>
 
         <article className="panel">
-          <div className="panel-heading"><div><h3>{t('cancellationPolicy')}</h3><p>{t('policyIntro')}</p></div></div>
+          <div className="panel-heading"><div><h3>{t("pair.cancellationPolicy")}</h3><p>{t("pair.policyIntro")}</p></div></div>
           {booking.cancellationPolicy ? (
             <>
               <p><strong>{booking.cancellationPolicy.policy.name}</strong> · v{booking.cancellationPolicy.policy.versionNo}</p>
-              {booking.cancellationPolicy.bands.map((band) => <div className="policy-row" key={band.id}><span>{t('leadDays')} {band.minLeadDays}{band.maxLeadDays == null ? '+' : `–${band.maxLeadDays}`} {t('days')}</span><strong>{t('refundPercent')} {band.refundPercent}%</strong></div>)}
+              {booking.cancellationPolicy.bands.map((band) => <div className="policy-row" key={band.id}><span>{t("pair.leadDays")} {band.minLeadDays}{band.maxLeadDays == null ? '+' : `–${band.maxLeadDays}`} {t("pair.days")}</span><strong>{t("pair.refundPercent")} {band.refundPercent}%</strong></div>)}
             </>
-          ) : <p className="empty-state">{t('noPolicy')}</p>}
+          ) : <p className="empty-state">{t("pair.noPolicy")}</p>}
         </article>
       </div>
 
       {(booking.status === 0 || booking.status === 1) && !existingStayId && (
         <article className="action-panel">
           <div>
-            <p className="kicker">ROOM CONTROL</p>
-            <h3>{booking.status === 0 ? t('approveAssign') : t('reassign')}</h3>
-            <p>{t('roomHint')}</p>
+            <p className="kicker">{i18next.t('decor.roomControl', { ns: 'common' })}</p>
+            <h3>{booking.status === 0 ? t("pair.approveAssign") : t("pair.reassign")}</h3>
+            <p>{t("pair.roomHint")}</p>
           </div>
           <label>
-            {t('eligibleRoom')}
+            {t("pair.eligibleRoom")}
             <select value={roomId} onChange={(event) => setRoomId(event.target.value)}>
-              <option value="">{t('chooseRoom')}</option>
-              {assignedOptionMissing && <option value={booking.reservedRoomId!}>{t('currentRoom')} {booking.reservedRoomNumber}</option>}
-              {rooms.map((room) => <option value={room.id} key={room.id}>#{room.id} · {t('roomNumber')} {room.roomNumber} · {room.floor} {t('floor')}</option>)}
+              <option value="">{t("pair.chooseRoom")}</option>
+              {assignedOptionMissing && <option value={booking.reservedRoomId!}>{t("pair.currentRoom")} {booking.reservedRoomNumber}</option>}
+              {rooms.map((room) => <option value={room.id} key={room.id}>#{room.id} · {t("pair.roomNumber")} {room.roomNumber} · {room.floor} {t("pair.floor")}</option>)}
             </select>
           </label>
-          {booking.status === 1 && <label>{t('reassignmentReason')}<input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={200} /></label>}
+          {booking.status === 1 && <label>{t("pair.reassignmentReason")}<input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={200} /></label>}
           <div className="actions">
             {booking.status === 0 ? (
               <>
-                <button className="primary-button" disabled={busy || approvalBlocker != null} onClick={() => void run(() => approveReservation(id, selectedRoom), 'approved')}>{t('approve')}</button>
-                <button className="danger-button" disabled={busy} onClick={() => setConfirmAction('reject')}>{t('reject')}</button>
+                <button className="primary-button" disabled={busy || approvalBlocker != null} onClick={() => void run(() => approveReservation(id, selectedRoom), 'approved')}>{t("pair.approve")}</button>
+                <button className="danger-button" disabled={busy} onClick={() => setConfirmAction('reject')}>{t("pair.reject")}</button>
               </>
             ) : (
               <>
-                <button className="primary-button" disabled={busy || !selectedRoom || selectedRoom === booking.reservedRoomId} onClick={() => setConfirmAction('assign')}>{t('updateRoom')}</button>
+                <button className="primary-button" disabled={busy || !selectedRoom || selectedRoom === booking.reservedRoomId} onClick={() => setConfirmAction('assign')}>{t("pair.updateRoom")}</button>
                 {booking.reservationSource === 'STAFF_DIRECT' && !existingStayId && (
                   <button className="danger-button" disabled={busy} onClick={() => setConfirmAction('cancel')}>
-                    {t('hotelCancel')}
+                    {t("pair.hotelCancel")}
                   </button>
                 )}
               </>
             )}
           </div>
           {confirmAction === 'cancel' && (
-            <div className="inline-confirm" role="group" aria-label={t('cancelConfirm')}>
+            <div className="inline-confirm" role="group" aria-label={t("pair.cancelConfirm")}>
               <p>
-                {t('cancelExplanation')}
+                {t("pair.cancelExplanation")}
               </p>
-              <button type="button" onClick={() => setConfirmAction(null)}>{t('backAction')}</button>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t("pair.backAction")}</button>
               <button
                 type="button"
                 className="danger-button"
@@ -343,50 +347,50 @@ export function ReservationDetailPage() {
                   'cancelled',
                 )}
               >
-                {t('confirmHotelCancel')}
+                {t("pair.confirmHotelCancel")}
               </button>
             </div>
           )}
           {confirmAction === 'reject' && (
-            <div className="inline-confirm" role="group" aria-label={t('rejectConfirm')}>
-              <p>{t('rejectExplanation')}</p>
-              <button type="button" onClick={() => setConfirmAction(null)}>{t('cancel')}</button>
+            <div className="inline-confirm" role="group" aria-label={t("pair.rejectConfirm")}>
+              <p>{t("pair.rejectExplanation")}</p>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t("pair.cancel")}</button>
               <button
                 type="button"
                 className="danger-button"
                 disabled={busy}
                 onClick={() => confirmReservationAction(() => declineReservation(id), 'rejected')}
               >
-                {t('confirm')}
+                {t("pair.confirm")}
               </button>
             </div>
           )}
           {confirmAction === 'assign' && (
-            <div className="inline-confirm" role="group" aria-label={t('updateConfirm')}>
-              <p>{t('updateExplanation')}</p>
-              <button type="button" onClick={() => setConfirmAction(null)}>{t('cancel')}</button>
+            <div className="inline-confirm" role="group" aria-label={t("pair.updateConfirm")}>
+              <p>{t("pair.updateExplanation")}</p>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t("pair.cancel")}</button>
               <button
                 type="button"
                 className="primary-button"
                 disabled={busy || !selectedRoom}
                 onClick={() => confirmReservationAction(() => assignRoom(id, selectedRoom, reason), 'roomUpdated')}
               >
-                {t('confirm')}
+                {t("pair.confirm")}
               </button>
             </div>
           )}
-          {booking.status === 0 && approvalBlocker && <p className="warning-banner">{t('cannotApprove')}: {approvalBlocker}</p>}
+          {booking.status === 0 && approvalBlocker && <p className="warning-banner">{t("pair.cannotApprove")}: {approvalBlocker}</p>}
           {booking.status === 1 && booking.reservationSource !== 'STAFF_DIRECT' && !existingStayId &&
-            <p className="workflow-note">{t('staffOnlyCancel')}</p>}
+            <p className="workflow-note">{t("pair.staffOnlyCancel")}</p>}
         </article>
       )}
 
       {booking.status === 5 && deposit && deposit.available > 0 && (
         <article className="action-panel">
           <div>
-            <p className="kicker">DEPOSIT RECONCILIATION</p>
-            <h3>{t('reconcile')}</h3>
-            <p>{t('reconcileIntro')}</p>
+            <p className="kicker">{i18next.t('decor.depositReconciliation', { ns: 'common' })}</p>
+            <h3>{t("pair.reconcile")}</h3>
+            <p>{t("pair.reconcileIntro")}</p>
           </div>
           <button
             type="button"
@@ -394,12 +398,12 @@ export function ReservationDetailPage() {
             disabled={busy}
             onClick={() => setConfirmAction('reject')}
           >
-            {t('reconcileAction')}
+            {t("pair.reconcileAction")}
           </button>
           {confirmAction === 'reject' && (
-            <div className="inline-confirm" role="group" aria-label={t('reconcileConfirm')}>
-              <p>{t('reconcileExplanation')}</p>
-              <button type="button" onClick={() => setConfirmAction(null)}>{t('cancel')}</button>
+            <div className="inline-confirm" role="group" aria-label={t("pair.reconcileConfirm")}>
+              <p>{t("pair.reconcileExplanation")}</p>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t("pair.cancel")}</button>
               <button
                 type="button"
                 className="danger-button"
@@ -409,7 +413,7 @@ export function ReservationDetailPage() {
                   'reconciled',
                 )}
               >
-                {t('confirm')}
+                {t("pair.confirm")}
               </button>
             </div>
           )}
@@ -419,42 +423,42 @@ export function ReservationDetailPage() {
       {booking.status === 1 && !existingStayId && !stayReadError && (
         <article className="action-panel checkin-panel">
           <div>
-            <p className="kicker">ARRIVAL</p>
-            <h3>{t('checkIn')}</h3>
-            <p>{t('checkInIntro')}</p>
+            <p className="kicker">{i18next.t('decor.arrival', { ns: 'common' })}</p>
+            <h3>{t("pair.checkIn")}</h3>
+            <p>{t("pair.checkInIntro")}</p>
           </div>
           <dl className="detail-list compact">
-            <div><dt>{t('plannedArrival')}</dt><dd>{booking.checkInDate}</dd></div>
-            <div><dt>{t('plannedDeparture')}</dt><dd>{booking.checkOutDate}</dd></div>
-            <div><dt>{t('room')}</dt><dd>{booking.reservedRoomNumber} · {assignedRoom ? roomStatus(assignedRoom.status, locale) : t('roomLoading')}</dd></div>
-            <div><dt>{t('guests')}</dt><dd>{guests.length} {t('contract')} {booking.guestCount}</dd></div>
-            <div><dt>{t('usableDeposit')}</dt><dd>{money(deposit?.available || 0, 'CNY', locale)}</dd></div>
+            <div><dt>{t("pair.plannedArrival")}</dt><dd>{booking.checkInDate}</dd></div>
+            <div><dt>{t("pair.plannedDeparture")}</dt><dd>{booking.checkOutDate}</dd></div>
+            <div><dt>{t("pair.room")}</dt><dd>{booking.reservedRoomNumber} · {assignedRoom ? roomStatus(assignedRoom.status, locale) : t("pair.roomLoading")}</dd></div>
+            <div><dt>{t("pair.guests")}</dt><dd>{guests.length} {t("pair.contract")} {booking.guestCount}</dd></div>
+            <div><dt>{t("pair.usableDeposit")}</dt><dd>{money(deposit?.available || 0, 'CNY', locale)}</dd></div>
           </dl>
           <div className="actions">
-            <button className="primary-button" disabled={busy || !checkInReady} onClick={() => setConfirmAction('checkin')}>{t('confirmGuestCheckIn')}</button>
+            <button className="primary-button" disabled={busy || !checkInReady} onClick={() => setConfirmAction('checkin')}>{t("pair.confirmGuestCheckIn")}</button>
           </div>
-          {checkInBlocker && <p className="warning-banner">{t('cannotCheckIn')}: {checkInBlocker}</p>}
+          {checkInBlocker && <p className="warning-banner">{t("pair.cannotCheckIn")}: {checkInBlocker}</p>}
           {confirmAction === 'checkin' && (
-            <div className="inline-confirm" role="group" aria-label={t('checkInConfirm')}>
-              <p>{t('checkInExplanation')}</p>
-              <button type="button" onClick={() => setConfirmAction(null)}>{t('cancel')}</button>
+            <div className="inline-confirm" role="group" aria-label={t("pair.checkInConfirm")}>
+              <p>{t("pair.checkInExplanation")}</p>
+              <button type="button" onClick={() => setConfirmAction(null)}>{t("pair.cancel")}</button>
               <button
                 type="button"
                 className="primary-button"
                 disabled={busy || !checkInReady}
                 onClick={confirmCheckIn}
               >
-                {t('confirm')}
+                {t("pair.confirm")}
               </button>
             </div>
           )}
-          {assignedRoom && ![1, 2].includes(assignedRoom.status) && <p className="warning-banner">{t('roomCannotCheckIn')}: {roomStatus(assignedRoom.status, locale)}</p>}
+          {assignedRoom && ![1, 2].includes(assignedRoom.status) && <p className="warning-banner">{t("pair.roomCannotCheckIn")}: {roomStatus(assignedRoom.status, locale)}</p>}
         </article>
       )}
 
       {existingStayId && (
         <article className="success-banner linked-stay">
-          {t('linkedStay')} <Link to={`/stays/${existingStayId}`}>{t('openStay')} #{existingStayId}</Link>
+          {t("pair.linkedStay")} <Link to={`/stays/${existingStayId}`}>{t("pair.openStay")} #{existingStayId}</Link>
         </article>
       )}
     </section>
@@ -462,10 +466,7 @@ export function ReservationDetailPage() {
 }
 
 function roomStatus(status: number, locale: Locale) {
-  const states = locale === 'en'
-    ? { 0: 'Disabled', 1: 'Available', 2: 'Booked', 3: 'Maintenance', 4: 'Occupied' }
-    : { 0: '已停用', 1: '可售', 2: '已预订', 3: '维修中', 4: '入住中' }
-  return (states as Record<number, string>)[status] || `${locale === 'en' ? 'Status' : '状态'} ${status}`
+  return roomStatusLabel(status, locale)
 }
 
 function checkInBlockReason(
@@ -476,38 +477,38 @@ function checkInBlockReason(
   guestReadError: boolean,
   stayReadError: boolean,
   locale: Locale,
-  t: ReturnType<typeof useReservationDetailText>,
+  t: (key: string) => string,
 ): string | null {
-  if (stayReadError) return t('stayReadFailed')
-  if (guestReadError) return t('guestReadFailed')
+  if (stayReadError) return t("pair.stayReadFailed")
+  if (guestReadError) return t("pair.guestReadFailed")
   const primary = guests.find((entry) => entry.role === 'PRIMARY')?.guest
-  if (!primary) return t('noPrimary')
+  if (!primary) return t("pair.noPrimary")
   if (!primary.firstName || !primary.lastName || !primary.nationality
     || !primary.documentType || !primary.documentNumber) {
-    return t('primaryIncomplete')
+    return t("pair.primaryIncomplete")
   }
-  if (guests.length > booking.guestCount) return t('tooManyGuests')
-  if (!booking.reservedRoomId) return t('noAssignedRoom')
-  if (!assignedRoom) return t('assignedRoomFailed')
+  if (guests.length > booking.guestCount) return t("pair.tooManyGuests")
+  if (!booking.reservedRoomId) return t("pair.noAssignedRoom")
+  if (!assignedRoom) return t("pair.assignedRoomFailed")
   if (![1, 2].includes(assignedRoom.status)) {
-    return locale === 'en'
-      ? `Room status is ${roomStatus(assignedRoom.status, locale)}. Resolve the room status first.`
-      : `当前房态为 ${roomStatus(assignedRoom.status, locale)}，请先处理房态。`
+    return i18next.t('booking.roomStatusBlocker', {
+      ns: 'common', lng: locale, status: roomStatus(assignedRoom.status, locale),
+    })
   }
-  if (!hotelDate) return t('hotelDateFailed')
+  if (!hotelDate) return t("pair.hotelDateFailed")
   if (hotelDate !== booking.checkInDate) {
-    return locale === 'en'
-      ? `Planned arrival is ${booking.checkInDate}; hotel date is ${hotelDate}. Review the check-in date rule.`
-      : `计划入住日为 ${booking.checkInDate}，酒店今日为 ${hotelDate}；请核对日期规则。`
+    return i18next.t('booking.arrivalDateBlocker', {
+      ns: 'common', lng: locale, arrival: booking.checkInDate, hotelDate,
+    })
   }
   return null
 }
 
-function message(cause: unknown, t: ReturnType<typeof useReservationDetailText>) {
+function message(cause: unknown, t: (key: string) => string) {
   if (cause instanceof ApiError) {
-    if (cause.status === 409) return `${t('changed')}: ${cause.message}`
-    if (cause.status === 403) return t('noPermission')
-    if (cause.status === 404) return t('resourceMissing')
+    if (cause.status === 409) return `${t("pair.changed")}: ${cause.message}`
+    if (cause.status === 403) return t("pair.noPermission")
+    if (cause.status === 404) return t("pair.resourceMissing")
   }
-  return cause instanceof Error ? cause.message : t('requestFailed')
+  return cause instanceof Error ? cause.message : t("pair.requestFailed")
 }

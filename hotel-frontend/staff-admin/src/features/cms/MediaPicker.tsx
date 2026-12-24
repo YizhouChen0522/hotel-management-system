@@ -1,10 +1,12 @@
+import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listMedia, uploadMedia } from './cms-api'
 import { resolveApiUrl } from '../../lib/api/client'
 import { readSession } from '../../lib/auth/session'
 import type { CmsMedia, MediaType } from '../../types/cms'
 import { useLocale } from '../../i18n/useLocale'
-import { useBuilderText } from './builder-messages'
+import { displayError } from '../../i18n/error-display'
+
 
 type Props = {
   allowed: MediaType[]
@@ -15,7 +17,7 @@ type Props = {
 
 export function MediaPicker({ allowed, multiple = false, value, onChange }: Props) {
   const { locale } = useLocale()
-  const t = useBuilderText()
+  const t = useTranslation('features.cms.builder_messages').t
   const [items, setItems] = useState<CmsMedia[]>([])
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -29,7 +31,7 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
       setItems(response.items.filter((item) => item.status === 'ACTIVE' && allowedTypes.includes(item.assetType)))
       setError('')
     } catch (cause) {
-      setError(locale === 'en' ? t('mediaLoadFailed') : cause instanceof Error ? cause.message : t('mediaLoadFailed'))
+      setError(displayError(cause, t("pair.mediaLoadFailed"), locale))
     }
   }, [allowedTypes, locale, t])
 
@@ -42,7 +44,7 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
         setError('')
       })
       .catch((cause: unknown) => {
-        if (active) setError(locale === 'en' ? t('mediaLoadFailed') : cause instanceof Error ? cause.message : t('mediaLoadFailed'))
+        if (active) setError(displayError(cause, t("pair.mediaLoadFailed"), locale))
       })
     return () => {
       active = false
@@ -58,7 +60,7 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
       await load()
       onChange(multiple ? [...value, media.id] : [media.id])
     } catch (cause) {
-      setError(locale === 'en' ? t('uploadFailed') : cause instanceof Error ? cause.message : t('uploadFailed'))
+      setError(displayError(cause, t("pair.uploadFailed"), locale))
     } finally {
       setUploading(false)
     }
@@ -85,15 +87,15 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
             {item.assetType === 'IMAGE' ? (
               <CmsMediaThumbnail media={item} />
             ) : (
-              <span>{item.assetType}</span>
+              <span>{t("pair.video")}</span>
             )}
             <small>{item.originalFilename}</small>
           </button>
         ))}
       </div>
-      {!items.length && <p className="empty-state">{t('noMedia')}</p>}
+      {!items.length && <p className="empty-state">{t("pair.noMedia")}</p>}
       <label className="compact-upload">
-        {uploading ? t('uploading') : t('upload')}
+        {uploading ? t("pair.uploading") : t("pair.upload")}
         <input
           type="file"
           disabled={uploading}
@@ -110,7 +112,7 @@ export function MediaPicker({ allowed, multiple = false, value, onChange }: Prop
 }
 
 export function CmsMediaThumbnail({ media }: { media: CmsMedia }) {
-  const t = useBuilderText()
+  const t = useTranslation('features.cms.builder_messages').t
   const [source, setSource] = useState('')
   useEffect(() => {
     if (media.status !== 'ACTIVE') return
@@ -132,13 +134,13 @@ export function CmsMediaThumbnail({ media }: { media: CmsMedia }) {
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [media.id, media.status])
-  if (media.status !== 'ACTIVE') return <span>{t('archived')}</span>
-  return source ? <img src={source} alt={media.originalFilename} /> : <span>{t('loadingImage')}</span>
+  if (media.status !== 'ACTIVE') return <span>{t("pair.archived")}</span>
+  return source ? <img src={source} alt={media.originalFilename} /> : <span>{t("pair.loadingImage")}</span>
 }
 
 export function CmsMediaVideo({ media }: { media: CmsMedia }) {
   const { locale } = useLocale()
-  const t = useBuilderText()
+  const t = useTranslation('features.cms.builder_messages').t
   const [source, setSource] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -156,20 +158,20 @@ export function CmsMediaVideo({ media }: { media: CmsMedia }) {
       const response = await fetch(resolveApiUrl(`/api/admin/cms/builder/media/${media.id}/preview`), {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
-      if (!response.ok) throw new Error(t('videoUnavailable'))
+      if (!response.ok) throw new Error(t("pair.videoUnavailable"))
       setSource(URL.createObjectURL(await response.blob()))
     } catch (cause) {
-      setError(locale === 'en' ? t('videoUnavailable') : cause instanceof Error ? cause.message : t('videoUnavailable'))
+      setError(displayError(cause, t("pair.videoUnavailable"), locale))
     } finally {
       setLoading(false)
     }
   }
 
-  if (media.status !== 'ACTIVE') return <div className="media-placeholder">{t('archived')}</div>
+  if (media.status !== 'ACTIVE') return <div className="media-placeholder">{t("pair.archived")}</div>
   return <div>
     {source ? <video className="media-preview" src={source} controls preload="metadata" />
       : <button type="button" onClick={() => void loadPreview()} disabled={loading}>
-        {loading ? t('loadingVideo') : t('play')}
+        {loading ? t("pair.loadingVideo") : t("pair.play")}
       </button>}
     {error && <p className="error">{error}</p>}
   </div>

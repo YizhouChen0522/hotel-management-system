@@ -1,3 +1,6 @@
+import { displayError } from '../i18n/error-display'
+import { i18next } from '../i18n/instance'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getRoomTimeline } from '../features/front-desk/front-desk-api'
@@ -5,7 +8,8 @@ import { RoomTimelineGrid, RoomTimelineLegend } from '../features/front-desk/Roo
 import { ApiError } from '../lib/api/client'
 import type { RoomTimeline } from '../types/room-timeline'
 import { useLocale } from '../i18n/useLocale'
-import { useTimelineText } from '../features/front-desk/timeline-messages'
+import { businessDateStatusLabel } from '../i18n/business-labels'
+
 import '../features/front-desk/room-timeline.css'
 
 type Filters = {
@@ -20,7 +24,7 @@ const initial: Filters = { start: '', days: 14, roomNumber: '', roomTypeId: '', 
 
 export function RoomTimelinePage() {
   const { locale } = useLocale()
-  const t = useTimelineText()
+  const t = useTranslation('features.front_desk.timeline_messages').t
   const [draft, setDraft] = useState(initial)
   const [filters, setFilters] = useState(initial)
   const [timeline, setTimeline] = useState<RoomTimeline | null>(null)
@@ -39,8 +43,8 @@ export function RoomTimelinePage() {
     }).catch((cause: unknown) => {
       if (controller.signal.aborted) return
       setError(cause instanceof ApiError && cause.status === 403
-        ? t('noAccess')
-        : locale === 'en' ? t('loadFailed') : cause instanceof Error ? cause.message : t('loadFailed'))
+        ? t("pair.noAccess")
+        : displayError(cause, t("pair.loadFailed"), locale))
       setLoading(false)
     })
     return () => controller.abort()
@@ -60,57 +64,57 @@ export function RoomTimelinePage() {
   return <section className="room-timeline-page">
     <div className="page-heading">
       <div>
-        <p className="kicker">FRONT DESK · ROOMS</p>
-        <h2>{t('title')}</h2>
-        <p>{t('intro')}</p>
+        <p className="kicker">{i18next.t('decor.frontDeskRooms', { ns: 'common' })}</p>
+        <h2>{t("pair.title")}</h2>
+        <p>{t("pair.intro")}</p>
       </div>
       <div className="actions">
-        <Link to="/rooms">{t('back')}</Link>
-        <button type="button" onClick={() => { setLoading(true); setRefresh((value) => value + 1) }}>{t('refresh')}</button>
+        <Link to="/rooms">{t("pair.back")}</Link>
+        <button type="button" onClick={() => { setLoading(true); setRefresh((value) => value + 1) }}>{t("pair.refresh")}</button>
       </div>
     </div>
 
     {timeline && <>
-      <p className="workflow-note">{t('businessDate')} {timeline.time.businessDate} · {t('hotelDate')} {timeline.time.hotelDate}
-        {' · '}{t('start')} {timeline.startDate} · {timeline.days} {t('day')}</p>
+      <p className="workflow-note">{t("pair.businessDate")} {timeline.time.businessDate} · {t("pair.hotelDate")} {timeline.time.hotelDate}
+        {' · '}{t("pair.start")} {timeline.startDate} · {timeline.days} {t("pair.day")}</p>
       {timeline.time.businessDateStatus !== 'CURRENT' && <p className="warning-banner" role="alert">
-        {t('timeStatus')}: {timeline.time.businessDateStatus}. {timeline.time.reason}
+        {t("pair.timeStatus")}: {businessDateStatusLabel(timeline.time.businessDateStatus, locale)}. {timeline.time.reason}
       </p>}
     </>}
 
     <form className="timeline-filters" onSubmit={submit}>
-      <label>{t('start')}<input type="date" value={draft.start}
+      <label>{t("pair.start")}<input type="date" value={draft.start}
         onChange={(event) => setDraft({ ...draft, start: event.target.value })} /></label>
-      <label>{t('days')}<select value={draft.days}
+      <label>{t("pair.days")}<select value={draft.days}
         onChange={(event) => setDraft({ ...draft, days: Number(event.target.value) })}>
-        <option value={7}>7 {t('day')}</option><option value={14}>14 {t('day')}</option><option value={28}>28 {t('day')}</option>
+        <option value={7}>7 {t("pair.day")}</option><option value={14}>14 {t("pair.day")}</option><option value={28}>28 {t("pair.day")}</option>
       </select></label>
-      <label>{t('roomNumber')}<input value={draft.roomNumber} maxLength={50}
+      <label>{t("pair.roomNumber")}<input value={draft.roomNumber} maxLength={50}
         onChange={(event) => setDraft({ ...draft, roomNumber: event.target.value })}
-        placeholder={t('searchRoom')} /></label>
-      <label>{t('roomType')}<select value={draft.roomTypeId}
+        placeholder={t("pair.searchRoom")} /></label>
+      <label>{t("pair.roomType")}<select value={draft.roomTypeId}
         onChange={(event) => setDraft({ ...draft, roomTypeId: event.target.value })}>
-        <option value="">{t('allTypes')}</option>
+        <option value="">{t("pair.allTypes")}</option>
         {timeline?.roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
       </select></label>
-      <button type="submit">{t('apply')}</button>
+      <button type="submit">{t("pair.apply")}</button>
     </form>
 
     <RoomTimelineLegend />
-    <p className="timeline-explanation">{t('explanation')}</p>
-    {loading && <p className="notice" role="status">{t('loading')}</p>}
+    <p className="timeline-explanation">{t("pair.explanation")}</p>
+    {loading && <p className="notice" role="status">{t("pair.loading")}</p>}
     {error && <p className="error-banner" role="alert">{error}</p>}
     {timeline && <>
-      <p className="timeline-summary">{t('shown')} {timeline.rooms.length} / {timeline.totalRooms} {t('rooms')}.
-        {timeline.unassignedBookings > 0 && <> {timeline.unassignedBookings} {t('unassigned')}, <Link to="/reservations">{t('seeReservations')}</Link>.</>}
+      <p className="timeline-summary">{t("pair.shown")} {timeline.rooms.length} / {timeline.totalRooms} {t("pair.rooms")}.
+        {timeline.unassignedBookings > 0 && <> {timeline.unassignedBookings} {t("pair.unassigned")}, <Link to="/reservations">{t("pair.seeReservations")}</Link>.</>}
       </p>
       <RoomTimelineGrid timeline={timeline} />
       <div className="pager">
         <button type="button" disabled={filters.page <= 1 || loading}
-          onClick={() => turnPage(filters.page - 1)}>{t('previous')}</button>
-        <span>{t('page')} {timeline.page} · {t('perPage')} {timeline.pageSize}</span>
+          onClick={() => turnPage(filters.page - 1)}>{t("pair.previous")}</button>
+        <span>{t("pair.page")} {timeline.page} · {t("pair.perPage")} {timeline.pageSize}</span>
         <button type="button" disabled={loading || filters.page * timeline.pageSize >= timeline.totalRooms}
-          onClick={() => turnPage(filters.page + 1)}>{t('next')}</button>
+          onClick={() => turnPage(filters.page + 1)}>{t("pair.next")}</button>
       </div>
     </>}
   </section>

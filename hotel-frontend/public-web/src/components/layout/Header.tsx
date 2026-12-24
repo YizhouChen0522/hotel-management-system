@@ -1,11 +1,11 @@
 "use client";
+import { useTranslations } from 'next-intl';
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import type { PublicNavigation } from "@/types/cms";
 import { AuthGate } from "@/components/auth/AuthGate";
-import { useLocale } from "@/i18n/LocaleProvider";
 import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
 
 function href(i: PublicNavigation) {
@@ -24,7 +24,7 @@ export function Header({
     const [open, setOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const { session, logout } = useAuth();
-    const { t } = useLocale();
+    const t = useTranslations('common');
 
     useEffect(() => {
         const onScroll = () => setScrolled(scrollY > 40);
@@ -38,7 +38,7 @@ export function Header({
             <div className="header-inner">
                 <Link href="/" className="wordmark">
                     <span>{hotelName || 'Hotel'}</span>
-                    <small>STAY · DISCOVER · REMEMBER</small>
+                    <small>{t('decor.tagline')}</small>
                 </Link>
 
                 <button

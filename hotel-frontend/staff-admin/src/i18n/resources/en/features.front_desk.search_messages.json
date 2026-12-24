@@ -1,0 +1,14 @@
+{
+  "pair.title": "Exact search",
+  "pair.intro": "Select a record type, then enter its exact ID or room number. The same number may belong to different types.",
+  "pair.type": "Record type",
+  "pair.value": "Exact ID or number",
+  "pair.roomPlaceholder": "Enter the full room number",
+  "pair.idPlaceholder": "Enter the full numeric ID",
+  "pair.searching": "Searching…",
+  "pair.search": "Search",
+  "pair.noAccess": "You do not have permission to search front desk records.",
+  "pair.failure": "Search failed. Please try again.",
+  "pair.noMatch": "No matching record. Check the type and ID.",
+  "pair.open": "Open details"
+}

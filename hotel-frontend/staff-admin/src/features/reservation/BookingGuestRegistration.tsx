@@ -1,6 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { useRef, useState, type FormEvent } from 'react'
 import type { AddBookingGuestRequest } from '../../types/reservation'
-import { useLocale } from '../../i18n/useLocale'
 
 interface Props {
   registeredCount: number
@@ -27,7 +27,7 @@ export function BookingGuestRegistration({
   disabled,
   onRegister,
 }: Props) {
-  const { t } = useLocale()
+  const t = useTranslation('common').t
   const [profile, setProfile] = useState(emptyProfile)
   const [submitting, setSubmitting] = useState(false)
   const submitLock = useRef(false)

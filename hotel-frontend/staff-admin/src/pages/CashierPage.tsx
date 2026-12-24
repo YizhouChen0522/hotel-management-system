@@ -1,13 +1,15 @@
+import { i18next } from '../i18n/instance'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../features/auth/auth-context'
 import { closeShift, confirmHandover, countShift, getDrawer, getDrawers, getMyShifts, getPendingHandover, getShift, getShiftMovements, getShifts, openShift, type Drawer, type Handover, type Page, type Shift, type ShiftView } from '../features/finance/finance-api'
 import { dateTime, money } from '../features/reservation/format'
-import { cashierText } from '../features/finance/cashier-messages'
+
 import { useLocale } from '../i18n/useLocale'
+import { cashMovementLabel, cashierStatusLabel, financeDirectionLabel } from '../i18n/business-labels'
 
 export function CashierPage() {
   const { locale } = useLocale()
-  const l = useCallback((value: string) => cashierText(locale, value), [locale])
+  const l = useCallback((value: string) => i18next.t(value, { ns: 'features.finance.cashier_messages', lng: locale }), [locale])
   const { session } = useAuth()
   const [drawers, setDrawers] = useState<Drawer[]>([])
   const [drawerResult, setDrawerResult] = useState<Page<Drawer> | null>(null)
@@ -41,7 +43,7 @@ export function CashierPage() {
         setShifts(history)
         setError('')
       })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : l('收银数据读取失败')) })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : l("copy.could.not.load.cashier.data")) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [canSeeTeam, drawerPage, page, reload, l])
@@ -59,7 +61,7 @@ export function CashierPage() {
       setHandover(await getPendingHandover())
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l('交接确认失败'))
+      setError(cause instanceof Error ? cause.message : l("copy.could.not.confirm.handover"))
     } finally {
       setBusy(false)
     }
@@ -75,7 +77,7 @@ export function CashierPage() {
       setAction(null)
       setError('')
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l('班次详情读取失败'))
+      setError(cause instanceof Error ? cause.message : l("copy.could.not.load.shift.details"))
     }
   }
 
@@ -98,58 +100,58 @@ export function CashierPage() {
       setLoading(true)
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l('收银操作失败；请刷新核对班次'))
+      setError(cause instanceof Error ? cause.message : l("copy.cashier.action.failed.refresh.and.review.the.shift"))
     } finally {
       setBusy(false)
     }
   }
 
   return <section>
-    <div className="page-heading"><div><p className="kicker">FINANCE · CASHIER</p><h2>{l('收银工作台')}</h2><p>{l('开班、盘点、关班与交接均遵循后端营业日和现金规则。')}</p></div>
-      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l('刷新')}</button>
+    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.cashier', { ns: 'common' })}</p><h2>{l("copy.cashier.workbench")}</h2><p>{l("cashier.businessDateRules")}</p></div>
+      <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>
     {error && <p className="error-banner" role="alert">{error}</p>}
-    {loading && <p className="notice">{l('正在读取收银数据…')}</p>}
-    {handover && <article className="panel"><h3>{l('待确认现金交接 #')}{handover.id}</h3>
-      <p>{l('状态')} {handover.status} · {l('与上一班现金差异')} {money(handover.differenceAmount, handoverCurrency, locale)}</p>
-      {handover.status === 'OPEN' && <button type="button" disabled={busy} onClick={() => void acknowledgeHandover()}>{l('确认交接事实')}</button>}
-      {handover.status === 'REVIEW_REQUIRED' && <p className="warning-banner">{l('差异需由经理按现有流程复核。')}</p>}
+    {loading && <p className="notice">{l("copy.loading.cashier.data")}</p>}
+    {handover && <article className="panel"><h3>{l("copy.cash.handover.awaiting.confirmation")}{handover.id}</h3>
+      <p>{l("copy.status")} {cashierStatusLabel(handover.status, locale)} · {l("copy.difference.from.previous.shift")} {money(handover.differenceAmount, handoverCurrency, locale)}</p>
+      {handover.status === 'OPEN' && <button type="button" disabled={busy} onClick={() => void acknowledgeHandover()}>{l("copy.confirm.handover")}</button>}
+      {handover.status === 'REVIEW_REQUIRED' && <p className="warning-banner">{l("copy.a.manager.must.review.the.difference.through.the.existing.process")}</p>}
     </article>}
-    <article className="panel"><h3>{l('钱箱')}</h3>
+    <article className="panel"><h3>{l("copy.cash.drawer")}</h3>
       {drawers.length ? drawers.map((drawer) => <div className="record-row" key={drawer.id}>
         <strong>#{drawer.id} · {drawer.name} ({drawer.code})</strong>
-        <span>{drawer.currency} · {drawer.status} · {drawer.activeShiftId ? `${l('当前班次 #')}${drawer.activeShiftId}` : l('无活动班次')}</span>
-        {canOperate && drawer.status === 'ACTIVE' && !drawer.activeShiftId && <button type="button" onClick={() => { setDrawerId(String(drawer.id)); setAmount('0.00'); setAction('open') }}>{l('开启班次')}</button>}
-      </div>) : <p className="notice">{l('暂无可用钱箱；需由财务按正式流程建立。')}</p>}
-      {drawerResult && <div className="pager"><button type="button" disabled={drawerPage===1} onClick={() => { setDrawerPage(drawerPage-1); setLoading(true) }}>{l('上一页')}</button><span>{drawerPage}</span><button type="button" disabled={!drawerResult.hasNext} onClick={() => { setDrawerPage(drawerPage+1); setLoading(true) }}>{l('下一页')}</button></div>}
+        <span>{drawer.currency} · {cashierStatusLabel(drawer.status, locale)} · {drawer.activeShiftId ? `${l("copy.current.shift")}${drawer.activeShiftId}` : l("copy.no.active.shift")}</span>
+        {canOperate && drawer.status === 'ACTIVE' && !drawer.activeShiftId && <button type="button" onClick={() => { setDrawerId(String(drawer.id)); setAmount('0.00'); setAction('open') }}>{l("copy.open.shift")}</button>}
+      </div>) : <p className="notice">{l("cashier.noAvailableDrawer")}</p>}
+      {drawerResult && <div className="pager"><button type="button" disabled={drawerPage===1} onClick={() => { setDrawerPage(drawerPage-1); setLoading(true) }}>{l("copy.previous")}</button><span>{drawerPage}</span><button type="button" disabled={!drawerResult.hasNext} onClick={() => { setDrawerPage(drawerPage+1); setLoading(true) }}>{l("copy.next")}</button></div>}
     </article>
-    <article className="panel"><h3>{l(canSeeTeam ? '班次历史' : '我的班次')}</h3>
+    <article className="panel"><h3>{l(canSeeTeam ? "copy.shift.history" : "copy.my.shifts")}</h3>
       {shifts?.items.length ? shifts.items.map((shift) => <button className="finance-shift-row" type="button" key={shift.id} onClick={() => void selectShift(shift.id)}>
-        <strong>{l('班次 #')}{shift.id} · {shift.status}</strong><span>{l('钱箱')} #{shift.drawerId} · {l('员工 #')}{shift.operatorUserId}</span>
-        <span>{l('营业日')} {shift.openingBusinessDate} · {dateTime(shift.openedAt, locale)}</span>
-      </button>) : <p className="notice">{l('暂无班次。')}</p>}
-      {shifts && <div className="pager"><button type="button" disabled={page === 1} onClick={() => { setPage(page - 1); setLoading(true) }}>{l('上一页')}</button><span>{page}</span><button type="button" disabled={!shifts.hasNext} onClick={() => { setPage(page + 1); setLoading(true) }}>{l('下一页')}</button></div>}
+        <strong>{l("copy.shift")}{shift.id} · {cashierStatusLabel(shift.status, locale)}</strong><span>{l("copy.cash.drawer")} #{shift.drawerId} · {l("copy.employee")}{shift.operatorUserId}</span>
+        <span>{l("copy.business.date")} {shift.openingBusinessDate} · {dateTime(shift.openedAt, locale)}</span>
+      </button>) : <p className="notice">{l("copy.no.shifts.found")}</p>}
+      {shifts && <div className="pager"><button type="button" disabled={page === 1} onClick={() => { setPage(page - 1); setLoading(true) }}>{l("copy.previous")}</button><span>{page}</span><button type="button" disabled={!shifts.hasNext} onClick={() => { setPage(page + 1); setLoading(true) }}>{l("copy.next")}</button></div>}
     </article>
-    {selected && <article className="panel finance-detail"><h3>{l('班次 #')}{selected.shift.id} · {selected.shift.status}</h3>
-      <p>{l('期初')} {money(selected.shift.openingCount, selectedCurrency, locale)} · {l('后端预计结余')} {money(selected.expected, selectedCurrency, locale)} · {l('盘点')} {selected.shift.closingCount == null ? l('未盘点') : money(selected.shift.closingCount, selectedCurrency, locale)}</p>
-      {selected.variance && <p className="warning-banner">{l('现金差异')} {money(selected.variance.differenceAmount, selectedCurrency, locale)} · {selected.variance.status}. {l('后续复核按现有经理流程处理。')}</p>}
-      {selected.handover && <p>{l('交接 #')}{selected.handover.id} · {selected.handover.status} · {l('差异')} {money(selected.handover.differenceAmount, selectedCurrency, locale)}</p>}
+    {selected && <article className="panel finance-detail"><h3>{l("copy.shift")}{selected.shift.id} · {cashierStatusLabel(selected.shift.status, locale)}</h3>
+      <p>{l("copy.opening.count")} {money(selected.shift.openingCount, selectedCurrency, locale)} · {l("copy.expected.balance")} {money(selected.expected, selectedCurrency, locale)} · {l("copy.counted")} {selected.shift.closingCount == null ? l("copy.not.counted") : money(selected.shift.closingCount, selectedCurrency, locale)}</p>
+      {selected.variance && <p className="warning-banner">{l("copy.cash.variance")} {money(selected.variance.differenceAmount, selectedCurrency, locale)} · {cashierStatusLabel(selected.variance.status, locale)}. {l("copy.further.review.follows.the.existing.manager.process")}</p>}
+      {selected.handover && <p>{l("copy.handover")}{selected.handover.id} · {cashierStatusLabel(selected.handover.status, locale)} · {l("copy.difference")} {money(selected.handover.differenceAmount, selectedCurrency, locale)}</p>}
       {selected.shift.operatorUserId === session?.user.id && <div className="actions">
-        {selected.shift.status === 'ACTIVE' && <button type="button" onClick={() => { setAmount(String(selected.expected)); setAction('count') }}>{l('准备盘点')}</button>}
-        {selected.shift.status === 'CLOSING' && <button type="button" onClick={() => { setAmount(String(selected.shift.closingCount ?? selected.expected)); setAction('close') }}>{l('准备关班')}</button>}
+        {selected.shift.status === 'ACTIVE' && <button type="button" onClick={() => { setAmount(String(selected.expected)); setAction('count') }}>{l("copy.prepare.count")}</button>}
+        {selected.shift.status === 'CLOSING' && <button type="button" onClick={() => { setAmount(String(selected.shift.closingCount ?? selected.expected)); setAction('close') }}>{l("copy.prepare.closing")}</button>}
       </div>}
-      <h3>{l('现金流水')}</h3>
+      <h3>{l("copy.cash.movements")}</h3>
       {movements?.items.length ? movements.items.map((movement) => <div className="record-row" key={movement.id}>
-        <strong>#{movement.id} · {movement.direction} · {movement.movementType}</strong>
+        <strong>#{movement.id} · {financeDirectionLabel(movement.direction, locale)} · {cashMovementLabel(movement.movementType, locale)}</strong>
         <span>{money(movement.amount, movement.currency, locale)}</span><small>{dateTime(movement.occurredAt, locale)}</small>
-      </div>) : <p className="notice">{l('本班次暂无现金流水。')}</p>}
+      </div>) : <p className="notice">{l("copy.no.cash.movements.in.this.shift")}</p>}
     </article>}
     {action && <form className="panel finance-confirm" onSubmit={submit}>
-      <h3>{action === 'open' ? `${l('开启班次')} · ${l('钱箱')} #${drawerId}` : l(action === 'count' ? '确认盘点金额' : '确认关班')}</h3>
-      <p className="warning-banner">{l('请核对实际现金；系统按后端账本计算预计结余和差异。')}</p>
-      <label>{l('实际现金金额')}<input type="number" min="0" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
-      {action === 'close' && <label>{l('差异原因（有差异时必填）')}<textarea maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></label>}
-      <div className="actions"><button type="button" onClick={() => setAction(null)}>{l('取消')}</button><button type="submit" className="primary-button" disabled={busy || !amount}>{l(busy ? '处理中…' : '确认执行')}</button></div>
+      <h3>{action === 'open' ? `${l("copy.open.shift")} · ${l("copy.cash.drawer")} #${drawerId}` : l(action === 'count' ? "copy.confirm.counted.amount" : "copy.confirm.shift.closing")}</h3>
+      <p className="warning-banner">{l("cashier.countingGuidance")}</p>
+      <label>{l("copy.physical.cash.amount")}<input type="number" min="0" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+      {action === 'close' && <label>{l("copy.variance.reason.required.if.amounts.differ")}<textarea maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></label>}
+      <div className="actions"><button type="button" onClick={() => setAction(null)}>{l("copy.cancel")}</button><button type="submit" className="primary-button" disabled={busy || !amount}>{l(busy ? "copy.processing" : "copy.confirm")}</button></div>
     </form>}
   </section>
 }

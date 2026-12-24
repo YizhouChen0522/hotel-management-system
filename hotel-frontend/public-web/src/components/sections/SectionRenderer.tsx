@@ -2,8 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { AuthGate } from '@/components/auth/AuthGate'
 import type { PublicLocation, PublicPromotion, PublicScene, PublicSection } from '@/types/cms'
-import { serverLocale } from '@/i18n/server-locale'
-import { messages } from '@/i18n/messages'
+import { getTranslations } from 'next-intl/server'
 
 type Payload = Record<string, unknown>
 
@@ -41,9 +40,9 @@ type Props = {
 }
 
 export async function SectionRenderer({ section, promotions = [], location = null, scenes = [] }: Props) {
-  const t = messages[await serverLocale()]
+  const t = await getTranslations('common')
   const payload = parse(section.payload)
-  if (!payload) return <Empty type={section.type} message={t['section.preparing']} />
+  if (!payload) return <Empty type={section.type} message={t('section.preparing')} />
 
   switch (section.type) {
     case 'HERO': {
@@ -56,10 +55,10 @@ export async function SectionRenderer({ section, promotions = [], location = nul
             : <Picture src={mediaUrl} alt="" className="hero-media" />)}
           <div className="hero-shade" />
           <div className="hero-copy">
-            <p className="eyebrow">A SENSE OF PLACE</p>
-            <h1>{stringValue(payload.title) || t['section.heroFallback']}</h1>
+            <p className="eyebrow">{t('section.placeKicker')}</p>
+            <h1>{stringValue(payload.title) || t('section.heroFallback')}</h1>
             <p>{stringValue(payload.subtitle) || ''}</p>
-            <AuthGate label={t['section.explore']} target="/booking" />
+            <AuthGate label={t('section.explore')} target="/booking" />
           </div>
         </section>
       )
@@ -67,18 +66,18 @@ export async function SectionRenderer({ section, promotions = [], location = nul
     case 'TEXT':
       return (
         <section className="story-section">
-          <p className="eyebrow">OUR STORY</p>
+          <p className="eyebrow">{t('section.storyKicker')}</p>
           <h2>{stringValue(payload.title) || ''}</h2>
           <p>{stringValue(payload.body) || ''}</p>
         </section>
       )
     case 'CTA': {
       const target = safeTarget(stringValue(payload.href)) || '/booking'
-      const label = stringValue(payload.label) || t['section.learnMore']
+      const label = stringValue(payload.label) || t('section.learnMore')
       return (
         <section className="cta-section">
           <div>
-            <p className="eyebrow">DISCOVER MORE</p>
+            <p className="eyebrow">{t('section.discoverKicker')}</p>
             <h2>{stringValue(payload.title) || ''}</h2>
             <p>{stringValue(payload.description) || ''}</p>
           </div>
@@ -95,15 +94,15 @@ export async function SectionRenderer({ section, promotions = [], location = nul
           <Picture src={url} alt={stringValue(payload.alt) || ''} />
           {stringValue(payload.caption) && <p>{stringValue(payload.caption)}</p>}
         </section>
-      ) : <Empty type={section.type} message={t['section.preparing']} />
+      ) : <Empty type={section.type} message={t('section.preparing')} />
     }
     case 'GALLERY': {
       const urls = stringArray(payload.mediaUrls)
       return urls.length ? (
         <section className="gallery-section">
           <div className="section-heading">
-            <p className="eyebrow">GALLERY</p>
-            <h2>{stringValue(payload.title) || t['section.galleryFallback']}</h2>
+            <p className="eyebrow">{t('section.galleryKicker')}</p>
+            <h2>{stringValue(payload.title) || t('section.galleryFallback')}</h2>
           </div>
           <div className="gallery-grid">
             {urls.map((url, index) => (
@@ -111,7 +110,7 @@ export async function SectionRenderer({ section, promotions = [], location = nul
             ))}
           </div>
         </section>
-      ) : <Empty type={section.type} message={t['section.preparing']} />
+      ) : <Empty type={section.type} message={t('section.preparing')} />
     }
     case 'VIDEO': {
       const url = stringValue(payload.mediaUrl)
@@ -119,18 +118,18 @@ export async function SectionRenderer({ section, promotions = [], location = nul
         <section className="video-section">
           <video src={url} controls playsInline preload="metadata" />
           <div>
-            <p className="eyebrow">FILM</p>
-            <h2>{stringValue(payload.title) || t['section.videoFallback']}</h2>
+            <p className="eyebrow">{t('section.filmKicker')}</p>
+            <h2>{stringValue(payload.title) || t('section.videoFallback')}</h2>
           </div>
         </section>
-      ) : <Empty type={section.type} message={t['section.preparing']} />
+      ) : <Empty type={section.type} message={t('section.preparing')} />
     }
     case 'PROMOTION_LIST':
       return (
         <section className="promotion-section">
           <div className="section-heading">
-            <p className="eyebrow">OFFERS</p>
-            <h2>{stringValue(payload.title) || t['section.offersFallback']}</h2>
+            <p className="eyebrow">{t('promotions.eyebrow')}</p>
+            <h2>{stringValue(payload.title) || t('section.offersFallback')}</h2>
           </div>
           {promotions.length ? (
             <div className="card-grid">
@@ -138,33 +137,33 @@ export async function SectionRenderer({ section, promotions = [], location = nul
                 <article className="content-card" key={promotion.id}>
                   {promotion.coverMediaUrl && <Picture src={promotion.coverMediaUrl} alt={promotion.title} />}
                   <div>
-                    <p className="eyebrow">CURATED OFFER</p>
+                    <p className="eyebrow">{t('decor.curatedOffer')}</p>
                     <h3>{promotion.title}</h3>
                     <p>{promotion.subtitle || promotion.description}</p>
                     {safeTarget(promotion.ctaTarget) && (
-                      <a href={safeTarget(promotion.ctaTarget)!}>{promotion.ctaType || t['section.learnMore']} →</a>
+                      <a href={safeTarget(promotion.ctaTarget)!}>{promotion.ctaType || t('section.learnMore')} →</a>
                     )}
                   </div>
                 </article>
               ))}
             </div>
-          ) : <p className="quiet-empty">{t['section.noOffers']}</p>}
+          ) : <p className="quiet-empty">{t('section.noOffers')}</p>}
         </section>
       )
     case 'ROOM_TYPE_SHOWCASE':
       return (
         <section className="story-section">
-          <p className="eyebrow">ROOMS & SUITES</p>
-          <h2>{stringValue(payload.title) || t['section.roomsFallback']}</h2>
-          <p>{stringValue(payload.description) || t['section.roomsDescription']}</p>
-          <Link className="button-primary" href="/rooms">{t['section.browseRooms']}</Link>
+          <p className="eyebrow">{t('section.roomsKicker')}</p>
+          <h2>{stringValue(payload.title) || t('section.roomsFallback')}</h2>
+          <p>{stringValue(payload.description) || t('section.roomsDescription')}</p>
+          <Link className="button-primary" href="/rooms">{t('section.browseRooms')}</Link>
         </section>
       )
     case 'LOCATION':
       return location ? (
         <section className="location-section">
           <div>
-            <p className="eyebrow">FIND US</p>
+            <p className="eyebrow">{t('section.locationKicker')}</p>
             <h2>{location.hotelName}</h2>
             <p>{location.address}</p>
             {location.phone && <p>{location.phone}</p>}
@@ -173,14 +172,14 @@ export async function SectionRenderer({ section, promotions = [], location = nul
               target="_blank"
               rel="noreferrer"
             >
-              {t['section.viewLocation']}
+              {t('section.viewLocation')}
             </a>
           </div>
           <div className="coordinate-art">
             <span>{location.latitude}</span><i /><span>{location.longitude}</span>
           </div>
         </section>
-      ) : <Empty type={section.type} message={t['section.preparing']} />
+      ) : <Empty type={section.type} message={t('section.preparing')} />
     case 'MODEL_SCENE': {
       const selected = typeof payload.sceneId === 'number'
         ? scenes.filter((scene) => scene.id === payload.sceneId)
@@ -188,34 +187,34 @@ export async function SectionRenderer({ section, promotions = [], location = nul
       return selected.length ? (
         <section className="scene-section">
           <div className="section-heading">
-            <p className="eyebrow">VIRTUAL PREVIEW</p>
-            <h2>{stringValue(payload.title) || t['section.previewFallback']}</h2>
+            <p className="eyebrow">{t('section.previewKicker')}</p>
+            <h2>{stringValue(payload.title) || t('section.previewFallback')}</h2>
           </div>
           {selected.map((scene) => (
             <article key={scene.id}>
               {scene.previewMediaUrl && <Picture src={scene.previewMediaUrl} alt={scene.name} />}
               <div>
                 <h3>{scene.name}</h3>
-                <p>{scene.sceneType} · PUBLIC ORBIT PREVIEW</p>
-                <small>{t['section.sceneNotice']}</small>
+                <p>{scene.sceneType} · {t('section.orbitPreview')}</p>
+                <small>{t('section.sceneNotice')}</small>
               </div>
             </article>
           ))}
         </section>
-      ) : <Empty type={section.type} message={t['section.preparing']} />
+      ) : <Empty type={section.type} message={t('section.preparing')} />
     }
     case 'CUSTOM_STRUCTURED':
       return (
         <section className="story-section">
-          <p className="eyebrow">JOURNAL</p>
+          <p className="eyebrow">{t('section.journalKicker')}</p>
           <h2>{stringValue(payload.title) || ''}</h2>
           <p>{stringValue(payload.summary) || stringValue(payload.body) || ''}</p>
           {safeTarget(stringValue(payload.href)) && (
-            <a href={safeTarget(stringValue(payload.href))!}>{t['section.readMore']}</a>
+            <a href={safeTarget(stringValue(payload.href))!}>{t('section.readMore')}</a>
           )}
         </section>
       )
     default:
-      return <Empty type={section.type} message={t['section.preparing']} />
+      return <Empty type={section.type} message={t('section.preparing')} />
   }
 }

@@ -2,12 +2,12 @@ import { apiFetch } from '../../lib/api/client'
 import type { Page } from './finance-api'
 
 export const expenseStatus: Record<number, string> = {
-  0: '草稿',
-  1: '待审批',
-  2: '已批准',
-  3: '已支付',
-  4: '已拒绝',
-  5: '已取消',
+  0: 'copy.draft',
+  1: 'copy.pending.approval',
+  2: 'copy.approved',
+  3: 'copy.paid',
+  4: 'copy.rejected',
+  5: 'copy.cancelled',
 }
 
 export type ArAccountRow = {

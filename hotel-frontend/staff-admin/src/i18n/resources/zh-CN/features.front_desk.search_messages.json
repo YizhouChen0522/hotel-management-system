@@ -1,0 +1,14 @@
+{
+  "pair.title": "精确搜索",
+  "pair.intro": "先选择业务类型，再输入准确的 ID 或房号；数字可能同时属于不同类型。",
+  "pair.type": "搜索类型",
+  "pair.value": "准确编号",
+  "pair.roomPlaceholder": "输入完整房号",
+  "pair.idPlaceholder": "输入完整数字 ID",
+  "pair.searching": "查询中…",
+  "pair.search": "查询",
+  "pair.noAccess": "当前账号没有前台搜索权限。",
+  "pair.failure": "搜索失败，请重试。",
+  "pair.noMatch": "没有找到匹配记录，请核对类型和编号。",
+  "pair.open": "打开详情"
+}

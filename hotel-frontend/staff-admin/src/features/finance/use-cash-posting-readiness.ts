@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getDrawer, getMyShifts, getShift } from './finance-api'
 import { readLocale } from '../../i18n/locale'
-import { financeDetailText } from './finance-detail-copy'
+import { i18next } from '../../i18n/instance'
 
 type CashReadiness = {
   loading: boolean
@@ -50,7 +50,10 @@ export function useCashPostingReadiness(reload: number, enabled = true): CashRea
             expected: null,
             error: cause instanceof Error
               ? cause.message
-              : financeDetailText(readLocale(), '收银班次读取失败'),
+              : i18next.t('copy.could.not.load.cashier.shift', {
+                ns: 'features.finance.finance_detail_copy',
+                lng: readLocale(),
+              }),
           })
         }
       })

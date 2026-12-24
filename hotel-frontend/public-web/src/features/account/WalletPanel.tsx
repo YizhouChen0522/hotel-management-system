@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from 'next-intl'
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -7,13 +8,15 @@ import type { WalletAccount, WalletTopUp, WalletTransaction } from "@/types/fina
 import { accountApi } from "./account-api";
 import { currency, dateTime } from "./format";
 import { useLocale } from "@/i18n/LocaleProvider";
-import { useAccountText } from "@/i18n/account-messages";
+
 import { customerError } from "@/i18n/errors";
-import { paymentState } from "@/i18n/status";
+import { paymentState, walletSourceLabel } from "@/i18n/status";
 
 export function WalletPanel() {
   const { locale } = useLocale();
-  const a = useAccountText();
+  const a = useTranslations('account');
+  const common = useTranslations('common');
+  const statusT = useTranslations('common');
   const { session, logout } = useAuth();
   const [wallet, setWallet] = useState<WalletAccount | null>(null);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
@@ -43,7 +46,7 @@ export function WalletPanel() {
       setHasMoreTopUps(requests.length === 100);
     } catch (reason) {
       if (reason instanceof ClientApiError && reason.status === 401) logout();
-      setError(customerError(reason, locale, a('钱包加载失败')));
+      setError(customerError(reason, locale, a("copy.could.not.load.your.wallet")));
     } finally {
       setLoading(false);
     }
@@ -64,7 +67,7 @@ export function WalletPanel() {
       ]);
       setHasMoreTransactions(next.length === 100);
     } catch (reason) {
-      setError(customerError(reason, locale, a('资金记录加载失败')));
+      setError(customerError(reason, locale, a("copy.could.not.load.wallet.transactions")));
     } finally {
       setLoadingMore(false);
     }
@@ -85,7 +88,7 @@ export function WalletPanel() {
       ]);
       setHasMoreTopUps(next.length === 100);
     } catch (reason) {
-      setError(customerError(reason, locale, a('充值记录加载失败')));
+      setError(customerError(reason, locale, a("copy.could.not.load.top.up.requests")));
     } finally {
       setLoadingMore(false);
     }
@@ -101,7 +104,7 @@ export function WalletPanel() {
     if (!session) return;
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError(a('请输入有效的充值金额'));
+      setError(a("copy.enter.a.valid.top.up.amount"));
       return;
     }
     setBusy(true);
@@ -115,7 +118,7 @@ export function WalletPanel() {
       setTopUps((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       setAmount("");
     } catch (reason) {
-      setError(customerError(reason, locale, a('充值申请提交失败')));
+      setError(customerError(reason, locale, a("copy.could.not.submit.the.top.up.request")));
     } finally {
       setBusy(false);
     }
@@ -124,56 +127,56 @@ export function WalletPanel() {
   return (
     <section className="account-shell">
       <header className="account-heading">
-        <div><p className="eyebrow">CUSTOMER WALLET</p><h1>{a('钱包')}</h1></div>
-        <button className="button-secondary" onClick={() => void load()}>{a('刷新')}</button>
+        <div><p className="eyebrow">{common('decor.customerWallet')}</p><h1>{a("copy.wallet")}</h1></div>
+        <button className="button-secondary" onClick={() => void load()}>{a("copy.refresh")}</button>
       </header>
-      {loading && <p className="quiet-empty">{a('正在读取钱包…')}</p>}
+      {loading && <p className="quiet-empty">{a("copy.loading.wallet")}</p>}
       {error && <p className="form-error">{error}</p>}
       {wallet && (
         <div className="wallet-balance">
-          <span>{a('可用余额')}</span>
+          <span>{a("copy.available.balance")}</span>
           <strong>{currency(wallet.balance, wallet.currency, locale)}</strong>
-          <small>{paymentState(wallet.status, locale)}</small>
+          <small>{paymentState(wallet.status, statusT)}</small>
         </div>
       )}
 
       <div className="finance-columns">
         <section className="sub-panel">
-          <h2>{a('充值申请')}</h2>
+          <h2>{a("copy.top.up.requests")}</h2>
           <form onSubmit={submit} className="inline-form">
-            <label>{a('金额')}<input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="0.00" /></label>
-            <button className="button-primary" disabled={busy}>{busy ? a('提交中…') : a('提交申请')}</button>
+            <label>{a("copy.amount")}<input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="0.00" /></label>
+            <button className="button-primary" disabled={busy}>{busy ? a("copy.submitting") : a("copy.submit.request")}</button>
           </form>
-          <p className="form-help">{a('充值需由酒店员工确认。提交成功只代表 PENDING，不会立即增加余额。')}</p>
+          <p className="form-help">{a("wallet.topUpPendingNotice")}</p>
           <div className="record-list">
-            {topUps.length === 0 && !loading && <p className="quiet-empty">{a('暂无充值申请。')}</p>}
+            {topUps.length === 0 && !loading && <p className="quiet-empty">{a("copy.no.top.up.requests.yet")}</p>}
             {topUps.map((item) => (
               <article key={item.id} className="record-row">
                 <div><strong>{currency(item.amount, wallet?.currency, locale)}</strong><small>{dateTime(item.createTime, locale)}</small></div>
-                <span className={`text-status ${item.status.toLowerCase()}`}>{paymentState(item.status, locale)}</span>
+                <span className={`text-status ${item.status.toLowerCase()}`}>{paymentState(item.status, statusT)}</span>
               </article>
             ))}
             {hasMoreTopUps && (
               <button className="button-secondary" disabled={loadingMore} onClick={loadMoreTopUps}>
-                {a('加载更多充值记录')}
+                {a("copy.load.more.top.up.requests")}
               </button>
             )}
           </div>
         </section>
 
         <section className="sub-panel">
-          <h2>{a('资金记录')}</h2>
+          <h2>{a("copy.transactions")}</h2>
           <div className="record-list">
-            {transactions.length === 0 && !loading && <p className="quiet-empty">{a('暂无资金记录。')}</p>}
+            {transactions.length === 0 && !loading && <p className="quiet-empty">{a("copy.no.wallet.transactions.yet")}</p>}
             {transactions.map((item) => (
               <article key={item.id} className="record-row">
-                <div><strong>{paymentState(item.type, locale)}</strong><small>{item.sourceType} · {dateTime(item.createTime, locale)}</small></div>
-                <div className="money-stack"><b>{currency(item.amount, wallet?.currency, locale)}</b><small>{a('余额')} {currency(item.balanceAfter, wallet?.currency, locale)}</small></div>
+                <div><strong>{paymentState(item.type, statusT)}</strong><small>{walletSourceLabel(item.sourceType, statusT)} · {dateTime(item.createTime, locale)}</small></div>
+                <div className="money-stack"><b>{currency(item.amount, wallet?.currency, locale)}</b><small>{a("copy.balance")} {currency(item.balanceAfter, wallet?.currency, locale)}</small></div>
               </article>
             ))}
             {hasMoreTransactions && (
               <button className="button-secondary" disabled={loadingMore} onClick={loadMoreTransactions}>
-                {a('加载更多资金记录')}
+                {a("copy.load.more.transactions")}
               </button>
             )}
           </div>

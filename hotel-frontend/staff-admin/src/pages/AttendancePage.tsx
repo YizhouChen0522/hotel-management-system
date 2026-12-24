@@ -1,12 +1,13 @@
+import { i18next } from '../i18n/instance'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../features/auth/auth-context'
 import { correctionAction, corrections, createCorrection, currentAttendance, myAttendance, punch, teamAttendance, type AttendanceCorrection, type AttendanceSession, type Page } from '../features/workforce/workforce-api'
-import { attendanceText } from '../features/workforce/attendance-messages'
 import { useLocale } from '../i18n/useLocale'
+import { attendanceCorrectionLabel } from '../i18n/business-labels'
 
 export function AttendancePage() {
   const { locale } = useLocale()
-  const l = useCallback((value: string) => attendanceText(locale, value), [locale])
+  const l = useCallback((key: string) => i18next.t(key, { ns: 'features.workforce.attendance_messages', lng: locale }), [locale])
   const { session } = useAuth()
   const canManage = session?.roles.some((role) => ['HR_ADMIN', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
   const canPunch = !session?.roles.includes('OWNER')
@@ -41,7 +42,7 @@ export function AttendancePage() {
       : teamAttendance(page, filters.employeeId, filters.from, filters.to)
     Promise.all([list, currentAttendance()])
       .then(([rows, open]) => { if (active) { setResult(rows); setCurrent(open); setError('') } })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : l('考勤读取失败')) })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : l("copy.could.not.load.attendance")) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [tab, page, filters, reload, l])
@@ -50,7 +51,7 @@ export function AttendancePage() {
     let active = true
     corrections(correctionPage, correctionTab === 'pending')
       .then((value) => { if (active) { setCorrectionResult(value); setCorrectionError('') } })
-      .catch((cause: unknown) => { if (active) setCorrectionError(cause instanceof Error ? cause.message : l('考勤调整读取失败')) })
+      .catch((cause: unknown) => { if (active) setCorrectionError(cause instanceof Error ? cause.message : l("copy.could.not.load.corrections")) })
     return () => { active = false }
   }, [correctionTab, correctionPage, reload, l])
 
@@ -69,7 +70,7 @@ export function AttendancePage() {
       await punch(action, crypto.randomUUID())
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l('打卡失败'))
+      setError(cause instanceof Error ? cause.message : l("copy.clock.action.failed"))
     } finally {
       setBusy(false)
     }
@@ -93,7 +94,7 @@ export function AttendancePage() {
       setCorrectionPage(1)
       setReload((value) => value + 1)
     } catch (cause) {
-      setCorrectionError(cause instanceof Error ? cause.message : l('考勤调整申请失败'))
+      setCorrectionError(cause instanceof Error ? cause.message : l("copy.could.not.submit.correction"))
     } finally {
       setBusy(false)
     }
@@ -108,56 +109,56 @@ export function AttendancePage() {
       setDecisionNote('')
       setReload((value) => value + 1)
     } catch (cause) {
-      setCorrectionError(cause instanceof Error ? cause.message : l('考勤调整处理失败'))
+      setCorrectionError(cause instanceof Error ? cause.message : l("copy.could.not.process.correction"))
     } finally {
       setBusy(false)
     }
   }
 
   return <section className="panel">
-    <div className="page-heading"><div><h1>{l('考勤')}</h1><p>{l('打卡时间由酒店后端记录')}</p></div><button onClick={() => setReload((value) => value + 1)}>{l('刷新')}</button></div>
-    {canPunch && <div className="actions"><p>{current ? `${l('当前已签到')} · #${current.id} · ${current.effectiveCheckIn}` : l('当前未签到')}</p><button disabled={busy || loading} onClick={() => void record(current ? 'check-out' : 'check-in')}>{l(current ? '签退' : '签到')}</button></div>}
-    <div className="actions"><button aria-pressed={tab === 'mine'} onClick={() => { setTab('mine'); setPage(1); setLoading(true) }}>{l('我的考勤')}</button>{canManage && <button aria-pressed={tab === 'team'} onClick={() => { setTab('team'); setPage(1); setLoading(true) }}>{l('授权管理视图')}</button>}</div>
+    <div className="page-heading"><div><h1>{l("copy.attendance")}</h1><p>{l("copy.clock.times.are.recorded.by.the.hotel.server")}</p></div><button onClick={() => setReload((value) => value + 1)}>{l("copy.refresh")}</button></div>
+    {canPunch && <div className="actions"><p>{current ? `${l("copy.checked.in")} · #${current.id} · ${current.effectiveCheckIn}` : l("copy.not.checked.in")}</p><button disabled={busy || loading} onClick={() => void record(current ? 'check-out' : 'check-in')}>{l(current ? "copy.check.out" : "copy.check.in")}</button></div>}
+    <div className="actions"><button aria-pressed={tab === 'mine'} onClick={() => { setTab('mine'); setPage(1); setLoading(true) }}>{l("copy.my.attendance")}</button>{canManage && <button aria-pressed={tab === 'team'} onClick={() => { setTab('team'); setPage(1); setLoading(true) }}>{l("copy.authorized.team.view")}</button>}</div>
     <form className="filter-bar" onSubmit={search}>
-      <label>{l('开始时间')}<input type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
-      <label>{l('结束时间')}<input type="datetime-local" value={to} onChange={(event) => setTo(event.target.value)} /></label>
-      {tab === 'team' && <label>{l('员工 ID')}<input inputMode="numeric" value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} /></label>}
-      <button type="submit">{l('筛选')}</button>
+      <label>{l("copy.start.time")}<input type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
+      <label>{l("copy.end.time")}<input type="datetime-local" value={to} onChange={(event) => setTo(event.target.value)} /></label>
+      {tab === 'team' && <label>{l("copy.employee.id")}<input inputMode="numeric" value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} /></label>}
+      <button type="submit">{l("copy.filter")}</button>
     </form>
     {error && <p className="error-banner" role="alert">{error}</p>}
-    {loading ? <p>{l('正在读取考勤…')}</p> : !result?.items.length ? <p className="notice">{l('没有考勤记录。')}</p> : <>
-      {result.items.map((item) => <div className="record-row" key={item.id}><div><strong>#{item.id} · {l('员工 #')}{item.employeeId}</strong><p>{l('签到')}：{item.effectiveCheckIn}</p><p>{l('签退')}：{item.effectiveCheckOut || l('进行中')} · {item.exceptionCode || l('无异常')}</p></div></div>)}
-      <div className="pager"><span>{locale === 'en' ? `${result.total} records · Page ${result.page}` : `共 ${result.total} 条 · 第 ${result.page} 页`}</span><button disabled={page <= 1} onClick={() => { setPage(page - 1); setLoading(true) }}>{l('上一页')}</button><button disabled={!result.hasNext} onClick={() => { setPage(page + 1); setLoading(true) }}>{l('下一页')}</button></div>
+    {loading ? <p>{l("copy.loading.attendance")}</p> : !result?.items.length ? <p className="notice">{l("copy.no.attendance.records")}</p> : <>
+      {result.items.map((item) => <div className="record-row" key={item.id}><div><strong>#{item.id} · {l("copy.employee")}{item.employeeId}</strong><p>{l("copy.check.in")}：{item.effectiveCheckIn}</p><p>{l("copy.check.out")}：{item.effectiveCheckOut || l("copy.in.progress")} · {item.exceptionCode || l("copy.no.exception")}</p></div></div>)}
+      <div className="pager"><span>{i18next.t('list.recordsPage', { ns: 'common', lng: locale, count: result.total, page: result.page })}</span><button disabled={page <= 1} onClick={() => { setPage(page - 1); setLoading(true) }}>{l("copy.previous")}</button><button disabled={!result.hasNext} onClick={() => { setPage(page + 1); setLoading(true) }}>{l("copy.next")}</button></div>
     </>}
     <hr />
-    <h2>{l('考勤异常与调整')}</h2>
+    <h2>{l("copy.attendance.exceptions.and.corrections")}</h2>
     <div className="actions">
-      <button aria-pressed={correctionTab === 'mine'} onClick={() => { setCorrectionTab('mine'); setCorrectionPage(1) }}>{l('我的申请')}</button>
-      {canManage && <button aria-pressed={correctionTab === 'pending'} onClick={() => { setCorrectionTab('pending'); setCorrectionPage(1) }}>{l('待我审批')}</button>}
+      <button aria-pressed={correctionTab === 'mine'} onClick={() => { setCorrectionTab('mine'); setCorrectionPage(1) }}>{l("copy.my.requests")}</button>
+      {canManage && <button aria-pressed={correctionTab === 'pending'} onClick={() => { setCorrectionTab('pending'); setCorrectionPage(1) }}>{l("copy.awaiting.my.review")}</button>}
     </div>
     {correctionTab === 'mine' && canPunch && <form className="form-grid" onSubmit={requestCorrection}>
-      <label>{l('调整类型')}<select value={correctionType} onChange={(event) => setCorrectionType(event.target.value)}>
-        {['MISSING_CHECK_IN', 'MISSING_CHECK_OUT', 'ADJUST_CHECK_IN', 'ADJUST_CHECK_OUT'].map((type) => <option key={type} value={type}>{type}</option>)}
+      <label>{l("copy.correction.type")}<select value={correctionType} onChange={(event) => setCorrectionType(event.target.value)}>
+        {['MISSING_CHECK_IN', 'MISSING_CHECK_OUT', 'ADJUST_CHECK_IN', 'ADJUST_CHECK_OUT'].map((type) => <option key={type} value={type}>{attendanceCorrectionLabel(type, locale)}</option>)}
       </select></label>
-      {correctionType !== 'MISSING_CHECK_IN' && <label>{l('考勤记录 ID')}<input required inputMode="numeric" value={correctionSessionId} onChange={(event) => setCorrectionSessionId(event.target.value)} /></label>}
-      <label>{l('调整后签到时间')}<input type="datetime-local" value={requestedCheckIn} onChange={(event) => setRequestedCheckIn(event.target.value)} /></label>
-      <label>{l('调整后签退时间')}<input type="datetime-local" value={requestedCheckOut} onChange={(event) => setRequestedCheckOut(event.target.value)} /></label>
-      <label>{l('原因')}<textarea required maxLength={500} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} /></label>
-      <button disabled={busy}>{l('提交调整申请')}</button>
+      {correctionType !== 'MISSING_CHECK_IN' && <label>{l("copy.attendance.record.id")}<input required inputMode="numeric" value={correctionSessionId} onChange={(event) => setCorrectionSessionId(event.target.value)} /></label>}
+      <label>{l("copy.corrected.check.in.time")}<input type="datetime-local" value={requestedCheckIn} onChange={(event) => setRequestedCheckIn(event.target.value)} /></label>
+      <label>{l("copy.corrected.check.out.time")}<input type="datetime-local" value={requestedCheckOut} onChange={(event) => setRequestedCheckOut(event.target.value)} /></label>
+      <label>{l("copy.reason")}<textarea required maxLength={500} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} /></label>
+      <button disabled={busy}>{l("copy.submit.correction.request")}</button>
     </form>}
-    {correctionTab === 'pending' && <label>{l('审批说明（拒绝时必填）')}<textarea value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} /></label>}
+    {correctionTab === 'pending' && <label>{l("copy.review.note.required.to.reject")}<textarea value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} /></label>}
     {correctionError && <p className="error-banner" role="alert">{correctionError}</p>}
-    {!correctionResult?.items.length ? <p className="notice">{l('没有考勤调整申请。')}</p> : <>
+    {!correctionResult?.items.length ? <p className="notice">{l("copy.no.correction.requests")}</p> : <>
       {correctionResult.items.map((item) => <div className="record-row" key={item.id}><div>
-        <strong>{l('调整 #')}{item.id} · {item.correctionType} · {l(['待审批', '已批准', '已拒绝'][item.status] || String(item.status))}</strong>
-        <p>{l('员工 #')}{item.employeeId} · {l('考勤')} #{item.sessionId || l('新记录')} · {item.reason}</p>
-        <p>{l('签到')}：{item.requestedCheckIn || l('保留原值')} · {l('签退')}：{item.requestedCheckOut || l('保留原值')}</p>
-        {item.decisionNote && <p>{l('审批说明：')}{item.decisionNote}</p>}
+        <strong>{l("copy.correction")}{item.id} · {attendanceCorrectionLabel(item.correctionType, locale)} · {l(['copy.pending.review', 'copy.approved', 'copy.rejected'][item.status] || String(item.status))}</strong>
+        <p>{l("copy.employee")}{item.employeeId} · {l("copy.attendance")} #{item.sessionId || l("copy.new.record")} · {item.reason}</p>
+        <p>{l("copy.check.in")}：{item.requestedCheckIn || l("copy.keep.original")} · {l("copy.check.out")}：{item.requestedCheckOut || l("copy.keep.original")}</p>
+        {item.decisionNote && <p>{l("copy.review.note")}{item.decisionNote}</p>}
       </div><div className="actions">
-        {correctionTab === 'pending' && item.approverUserIdSnapshot === null && <button disabled={busy} onClick={() => void reviewCorrection(item.id, 'claim')}>{l('认领')}</button>}
-        {correctionTab === 'pending' && item.approverUserIdSnapshot === session?.user.id && <><button disabled={busy} onClick={() => void reviewCorrection(item.id, 'approve')}>{l('批准')}</button><button disabled={busy || !decisionNote.trim()} onClick={() => void reviewCorrection(item.id, 'reject')}>{l('拒绝')}</button></>}
+        {correctionTab === 'pending' && item.approverUserIdSnapshot === null && <button disabled={busy} onClick={() => void reviewCorrection(item.id, 'claim')}>{l("copy.claim")}</button>}
+        {correctionTab === 'pending' && item.approverUserIdSnapshot === session?.user.id && <><button disabled={busy} onClick={() => void reviewCorrection(item.id, 'approve')}>{l("copy.approve")}</button><button disabled={busy || !decisionNote.trim()} onClick={() => void reviewCorrection(item.id, 'reject')}>{l("copy.reject")}</button></>}
       </div></div>)}
-      <div className="pager"><span>{locale === 'en' ? `${correctionResult.total} requests · Page ${correctionResult.page}` : `共 ${correctionResult.total} 条 · 第 ${correctionResult.page} 页`}</span><button disabled={correctionPage <= 1} onClick={() => setCorrectionPage(correctionPage - 1)}>{l('上一页')}</button><button disabled={!correctionResult.hasNext} onClick={() => setCorrectionPage(correctionPage + 1)}>{l('下一页')}</button></div>
+      <div className="pager"><span>{i18next.t('list.recordsPage', { ns: 'common', lng: locale, count: correctionResult.total, page: correctionResult.page })}</span><button disabled={correctionPage <= 1} onClick={() => setCorrectionPage(correctionPage - 1)}>{l("copy.previous")}</button><button disabled={!correctionResult.hasNext} onClick={() => setCorrectionPage(correctionPage + 1)}>{l("copy.next")}</button></div>
     </>}
   </section>
 }

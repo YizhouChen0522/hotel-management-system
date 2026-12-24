@@ -1,5 +1,6 @@
+import { i18next } from '../i18n/instance'
 import { useLocale } from '../i18n/useLocale'
-import { remainingPageText } from '../i18n/remaining-page-copy'
+import { payrollEventLabel } from '../i18n/business-labels'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../features/auth/auth-context'
@@ -9,7 +10,7 @@ import { dateTime, money } from '../features/reservation/format'
 
 export function PayrollDetailPage() {
   const { locale } = useLocale()
-  const l = (value: string) => remainingPageText(locale, value)
+  const l = (key: string) => i18next.t(key, { ns: 'i18n.remaining_page_copy', lng: locale })
   const id = Number(useParams().id)
   const { session } = useAuth()
   const canCalculate = session?.roles.some((role) => ['HR_ADMIN', 'OWNER', 'SUPER_ADMIN'].includes(role))
@@ -31,7 +32,14 @@ export function PayrollDetailPage() {
       .then(([run, rows, events]) => {
         if (active) { setPeriod(run); setSlips(rows); setHistory(events); setError('') }
       })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : remainingPageText(locale, '工资批次读取失败')) })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : i18next.t('copy.could.not.load.payroll.run', {
+            ns: 'i18n.remaining_page_copy',
+            lng: locale,
+          }))
+        }
+      })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [id, slipPage, historyPage, reload, locale])
@@ -45,33 +53,33 @@ export function PayrollDetailPage() {
       setConfirm(null)
       setReload((value) => value + 1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : l('工资批次操作失败'))
+      setError(cause instanceof Error ? cause.message : l("copy.payroll.action.failed"))
     } finally {
       setBusy(false)
     }
   }
 
   return <section className="panel">
-    <p><Link to="/hr/payroll">{l('← 工资批次')}</Link></p>
+    <p><Link to="/hr/payroll">{l("copy.payroll.runs")}</Link></p>
     {error && <p className="error-banner" role="alert">{error}</p>}
-    {loading ? <p>{l('正在读取工资批次…')}</p> : period && <>
-      <div className="page-heading"><div><h1>{locale === 'en' ? 'Payroll run' : '工资批次'} #{period.id}</h1><p>{l(periodStatus[period.status] || String(period.status))} · {period.currency}</p></div><button onClick={() => setReload((value) => value + 1)}>{l('刷新')}</button></div>
-      <div className="form-grid"><p>{l('周期：')}{dateTime(period.periodStart, locale)} — {dateTime(period.periodEnd, locale)}</p><p>{l('计算政策：')}{period.policyId ? `#${period.policyId}` : l('未绑定')}</p><p>{l('创建人：')}#{period.createdBy}</p><p>{l('审批人：')}{period.approvedBy ? `#${period.approvedBy}` : l('待审批')}</p><p>{l('审批时间：')}{dateTime(period.approvedAt, locale)}</p><p>{l('发放时间：')}{dateTime(period.paidAt, locale)}</p></div>
+    {loading ? <p>{l("copy.loading.payroll.run")}</p> : period && <>
+      <div className="page-heading"><div><h1>{i18next.t('payroll.runTitle', { ns: 'common', lng: locale, id: period.id })}</h1><p>{l(periodStatus[period.status] || String(period.status))} · {period.currency}</p></div><button onClick={() => setReload((value) => value + 1)}>{l("copy.refresh")}</button></div>
+      <div className="form-grid"><p>{l("copy.period")}{dateTime(period.periodStart, locale)} — {dateTime(period.periodEnd, locale)}</p><p>{l("copy.calculation.policy")}{period.policyId ? `#${period.policyId}` : l("copy.not.assigned")}</p><p>{l("copy.created.by")}#{period.createdBy}</p><p>{l("copy.approved.by")}{period.approvedBy ? `#${period.approvedBy}` : l("copy.pending.approval")}</p><p>{l("copy.approved.at")}{dateTime(period.approvedAt, locale)}</p><p>{l("copy.paid.at")}{dateTime(period.paidAt, locale)}</p></div>
       <div className="actions">
-        {canCalculate && period.status <= 1 && <button disabled={busy} onClick={() => setConfirm('calculate')}>{l('重新计算')}</button>}
-        {canApprove && period.status === 1 && period.createdBy !== session?.user.id && <button disabled={busy} onClick={() => setConfirm('approve')}>{l('批准批次')}</button>}
-        {canApprove && period.status === 3 && <button disabled={busy} onClick={() => setConfirm('close')}>{l('关闭批次')}</button>}
+        {canCalculate && period.status <= 1 && <button disabled={busy} onClick={() => setConfirm('calculate')}>{l("copy.recalculate")}</button>}
+        {canApprove && period.status === 1 && period.createdBy !== session?.user.id && <button disabled={busy} onClick={() => setConfirm('approve')}>{l("copy.approve.run")}</button>}
+        {canApprove && period.status === 3 && <button disabled={busy} onClick={() => setConfirm('close')}>{l("copy.close.run")}</button>}
       </div>
-      {confirm && <div className="warning-banner"><p>{l('请确认执行')}{l(confirm === 'calculate' ? '计算' : confirm === 'approve' ? '批准' : '关闭')}{l('。后端将重新检查批次状态与权限。')}</p><div className="actions"><button disabled={busy} onClick={() => void act()}>{l('确认操作')}</button><button disabled={busy} onClick={() => setConfirm(null)}>{l('返回')}</button></div></div>}
-      <h2>{l('工资单')}</h2>
-      {!slips?.items.length ? <p className="notice">{l('批次尚无工资单，请先计算。')}</p> : <>
-        {slips.items.map((slip) => <div className="record-row" key={slip.id}><div><Link to={`/hr/payroll/payslips/${slip.id}`}><strong>{l('工资单 #')}{slip.id} · {l('员工 #')}{slip.employeeId}</strong></Link><p>{l(payslipStatus[slip.status] || String(slip.status))} · {l('应发')} {money(slip.grossPay, slip.currency, locale)} · {l('实发')} {money(slip.netPay, slip.currency, locale)}</p>{slip.blockedReason && <p className="error-banner">{l('阻塞：')}{slip.blockedReason}</p>}{slip.sourceChangeDetected && <p className="warning-banner">{l('批准后考勤或请假来源发生变化，需人工核查。')}</p>}</div></div>)}
-        <div className="pager"><span>{locale === 'en' ? `${slips.total} payslips · page ${slips.page}` : `共 ${slips.total} 张 · 第 ${slips.page} 页`}</span><button disabled={slipPage <= 1} onClick={() => setSlipPage(slipPage - 1)}>{l('上一页')}</button><button disabled={!slips.hasNext} onClick={() => setSlipPage(slipPage + 1)}>{l('下一页')}</button></div>
+      {confirm && <div className="warning-banner"><p>{l("copy.confirm")}{l(confirm === 'calculate' ? "copy.calculate" : confirm === 'approve' ? "copy.approve" : "copy.close")}{l("copy.the.server.will.recheck.run.status.and.permissions")}</p><div className="actions"><button disabled={busy} onClick={() => void act()}>{l("copy.confirm.action")}</button><button disabled={busy} onClick={() => setConfirm(null)}>{l("copy.back")}</button></div></div>}
+      <h2>{l("copy.payslips")}</h2>
+      {!slips?.items.length ? <p className="notice">{l("copy.this.run.has.no.payslips.calculate.it.first")}</p> : <>
+        {slips.items.map((slip) => <div className="record-row" key={slip.id}><div><Link to={`/hr/payroll/payslips/${slip.id}`}><strong>{l("copy.payslip")}{slip.id} · {l("copy.employee")}{slip.employeeId}</strong></Link><p>{l(payslipStatus[slip.status] || String(slip.status))} · {l("copy.gross")} {money(slip.grossPay, slip.currency, locale)} · {l("copy.net")} {money(slip.netPay, slip.currency, locale)}</p>{slip.blockedReason && <p className="error-banner">{l("copy.blocked.label")}{slip.blockedReason}</p>}{slip.sourceChangeDetected && <p className="warning-banner">{l("copy.attendance.or.leave.changed.after.approval.manual.review.is.required")}</p>}</div></div>)}
+        <div className="pager"><span>{i18next.t('payroll.payslipsPage', { ns: 'common', lng: locale, count: slips.total, page: slips.page })}</span><button disabled={slipPage <= 1} onClick={() => setSlipPage(slipPage - 1)}>{l("copy.previous")}</button><button disabled={!slips.hasNext} onClick={() => setSlipPage(slipPage + 1)}>{l("copy.next")}</button></div>
       </>}
-      <h2>{l('操作历史')}</h2>
-      {!history?.items.length ? <p className="notice">{l('暂无操作历史。')}</p> : <>
-        {history.items.map((event) => <div className="record-row" key={event.id}><div><strong>{event.actionType}</strong><p>{dateTime(event.createTime, locale)} · {l('操作人 #')}{event.actorUserId}{event.payslipId ? ` · ${l('工资单 #')}${event.payslipId}` : ''}</p>{event.detail && <p>{event.detail}</p>}</div></div>)}
-        <div className="pager"><span>{locale === 'en' ? `${history.total} events · page ${history.page}` : `共 ${history.total} 条 · 第 ${history.page} 页`}</span><button disabled={historyPage <= 1} onClick={() => setHistoryPage(historyPage - 1)}>{l('上一页')}</button><button disabled={!history.hasNext} onClick={() => setHistoryPage(historyPage + 1)}>{l('下一页')}</button></div>
+      <h2>{l("copy.action.history")}</h2>
+      {!history?.items.length ? <p className="notice">{l("copy.no.action.history")}</p> : <>
+        {history.items.map((event) => <div className="record-row" key={event.id}><div><strong>{payrollEventLabel(event.actionType, locale)}</strong><p>{dateTime(event.createTime, locale)} · {l("copy.operator")}{event.actorUserId}{event.payslipId ? ` · ${l("copy.payslip")}${event.payslipId}` : ''}</p>{event.detail && <p>{event.detail}</p>}</div></div>)}
+        <div className="pager"><span>{i18next.t('list.recordsPage', { ns: 'common', lng: locale, count: history.total, page: history.page })}</span><button disabled={historyPage <= 1} onClick={() => setHistoryPage(historyPage - 1)}>{l("copy.previous")}</button><button disabled={!history.hasNext} onClick={() => setHistoryPage(historyPage + 1)}>{l("copy.next")}</button></div>
       </>}
     </>}
   </section>

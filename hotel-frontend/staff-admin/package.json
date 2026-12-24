@@ -7,12 +7,15 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "i18n:check": "node ../i18n-tools/check-resources.cjs && node ../i18n-tools/check-interpolation.cjs",
     "preview": "vite preview"
   },
   "dependencies": {
     "@puckeditor/core": "^0.24.3",
+    "i18next": "27.2.15",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-i18next": "18.0.4",
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
