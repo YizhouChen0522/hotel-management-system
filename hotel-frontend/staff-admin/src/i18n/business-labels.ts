@@ -65,8 +65,11 @@ const financeDirectionKeys: Record<string, string> = {
 
 const fundingKeys: Record<string, string> = {
   WALLET: 'funding.wallet',
+  HOTEL_WALLET: 'funding.hotelWallet',
   CASH: 'funding.cash',
   CARD: 'funding.card',
+  BANK_TRANSFER: 'funding.bankTransfer',
+  DEPOSIT_TRANSFER: 'funding.depositTransfer',
   CREDIT_CARD: 'payment.creditCard',
   DEBIT_CARD: 'payment.debitCard',
   ONLINE: 'payment.online',
@@ -117,8 +120,15 @@ const arAccountStatusKeys: Record<string, string> = {
 
 const folioItemKeys: Record<string, string> = {
   ROOM_CHARGE: 'folioItem.roomCharge',
+  ROOM_RATE_ADJUSTMENT: 'folioItem.roomRateAdjustment',
   SERVICE_CHARGE: 'folioItem.serviceCharge',
   DAMAGE_CHARGE: 'folioItem.damageCharge',
+  DISCOUNT: 'folioItem.discount',
+  FEE_REVERSAL: 'folioItem.feeReversal',
+  EARLY_CHECKOUT_REVERSAL: 'folioItem.earlyCheckoutReversal',
+  LATE_CHECKOUT_FEE: 'folioItem.lateCheckoutFee',
+  LATE_CHECKOUT_CONFLICT_FEE: 'folioItem.lateCheckoutConflictFee',
+  STAY_FEE_REVERSAL: 'folioItem.stayFeeReversal',
   ADJUSTMENT: 'folioItem.adjustment',
 }
 
@@ -160,6 +170,7 @@ const expenseCategoryKeys: Record<string, string> = {
   UTILITIES: 'expenseCategory.utilities',
   TAX: 'expenseCategory.tax',
   VENDOR: 'expenseCategory.vendor',
+  PAYROLL: 'expenseCategory.payroll',
   OTHER: 'expenseCategory.other',
 }
 
@@ -282,6 +293,7 @@ const payrollBlockedReasonKeys: Record<string, string> = {
   NO_ACTIVE_COMPENSATION_PROFILE: 'payrollBlocked.noActiveCompensation',
   COMPENSATION_CURRENCY_MISMATCH: 'payrollBlocked.currencyMismatch',
   LEAVE_CROSSES_PAYROLL_PERIOD: 'payrollBlocked.leaveCrossesPeriod',
+  UNCLOSED_ATTENDANCE_SESSION: 'payrollBlocked.unclosedAttendanceSession',
   MISSING_MONTHLY_UNPAID_LEAVE_POLICY: 'payrollBlocked.missingMonthlyUnpaidPolicy',
   MISSING_HOURLY_PAID_LEAVE_POLICY: 'payrollBlocked.missingHourlyPaidPolicy',
 }
@@ -449,4 +461,39 @@ export function timelineEventLabel(
     return i18next.t(key, { ns: 'common', lng: locale })
   }
   return event.label
+}
+
+export function folioItemDescriptionLabel(
+  itemType: string,
+  description: string | null | undefined,
+  locale: Locale,
+): string {
+  const text = (description || '').trim()
+  if (!text) return folioItemLabel(itemType, locale)
+
+  if (itemType === 'ROOM_CHARGE') {
+    const base = text.match(/^(?:Room charge|ROOM_CHARGE) for (\d{4}-\d{2}-\d{2})$/)
+    if (base) return i18next.t('folioDesc.roomCharge', { ns: 'common', lng: locale, date: base[1] })
+    const afterRoom = text.match(/^Room charge for (\d{4}-\d{2}-\d{2}) after room change$/)
+    if (afterRoom) return i18next.t('folioDesc.roomChargeAfterRoomChange', { ns: 'common', lng: locale, date: afterRoom[1] })
+    const afterType = text.match(/^Room charge for (\d{4}-\d{2}-\d{2}) after room type change$/)
+    if (afterType) return i18next.t('folioDesc.roomChargeAfterRoomTypeChange', { ns: 'common', lng: locale, date: afterType[1] })
+  } else if (itemType === 'ROOM_RATE_ADJUSTMENT') {
+    const rev = text.match(/^Reversal of room charge for (\d{4}-\d{2}-\d{2}) due to room change$/)
+    if (rev) return i18next.t('folioDesc.roomChangeReversal', { ns: 'common', lng: locale, date: rev[1] })
+  } else if (itemType === 'EARLY_CHECKOUT_REVERSAL') {
+    const rev = text.match(/^EARLY_CHECKOUT_REVERSAL of item (\d+)$/)
+    if (rev) return i18next.t('folioDesc.earlyCheckoutReversal', { ns: 'common', lng: locale, id: rev[1] })
+  } else if (itemType === 'STAY_FEE_REVERSAL') {
+    const rev = text.match(/^STAY_FEE_REVERSAL of item (\d+)$/)
+    if (rev) return i18next.t('folioDesc.stayFeeReversal', { ns: 'common', lng: locale, id: rev[1] })
+  } else if (itemType === 'LATE_CHECKOUT_FEE') {
+    const late = text.match(/^LATE_CHECKOUT_FEE for (\d{4}-\d{2}-\d{2})$/)
+    if (late) return i18next.t('folioDesc.lateCheckoutFee', { ns: 'common', lng: locale, date: late[1] })
+  } else if (itemType === 'LATE_CHECKOUT_CONFLICT_FEE') {
+    const late = text.match(/^LATE_CHECKOUT_CONFLICT_FEE for (\d{4}-\d{2}-\d{2})$/)
+    if (late) return i18next.t('folioDesc.lateCheckoutConflictFee', { ns: 'common', lng: locale, date: late[1] })
+  }
+
+  return text
 }

@@ -75,10 +75,11 @@ function StayRow({ stay }: { stay: DashboardStay }) {
 
 function AttentionRow({ room }: { room: RoomBoardItem }) {
   const dt = useTranslation('features.front_desk.dashboard_messages').t
+  const common = useTranslation('common').t
   const { locale } = useLocale()
   const details = [
     room.roomStatus === 3 ? roomStatusLabel(room.roomStatus, locale) : null,
-    room.turnoverId != null && room.turnoverStatus != null && room.turnoverStatus < 2 ? `Turnover #${room.turnoverId} ${dt("copy.pending")}` : null,
+    room.turnoverId != null && room.turnoverStatus != null && room.turnoverStatus < 2 ? `${common('label.turnover')} #${room.turnoverId} ${dt("copy.pending")}` : null,
     room.turnoverId != null && room.inspectionStatus !== 1 ? dt("copy.cleaning.or.inspection.pending") : null,
     room.blockingWorkOrderCount > 0 ? `${room.blockingWorkOrderCount} ${dt("copy.blocking.work.orders")}` : null,
   ].filter(Boolean)

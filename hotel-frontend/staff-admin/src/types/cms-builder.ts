@@ -1,5 +1,6 @@
 export type BuilderTheme = 'BUSINESS' | 'SPRING' | 'NEW_YEAR'
 export type BuilderBlockType = 'TEXT' | 'IMAGE' | 'VIDEO'
+export type DetailTitleLocale = 'zh-CN' | 'en'
 
 export interface BuilderBlock {
   id: string
@@ -20,6 +21,8 @@ export interface BuilderPage {
   locale: string
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
   title: string
+  titleEn: string | null
+  detailTitleLocale: DetailTitleLocale
   themeKey: BuilderTheme
   version: number
   visibleFrom: string | null
@@ -33,6 +36,8 @@ export interface BuilderVersion {
   id: number
   version: number
   title: string
+  titleEn: string | null
+  detailTitleLocale: DetailTitleLocale
   status: string
   themeKey: BuilderTheme
   visibleFrom: string | null
@@ -45,6 +50,8 @@ export interface BuilderSummary {
   slug: string
   locale: string
   title: string
+  titleEn: string | null
+  detailTitleLocale: DetailTitleLocale
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
   version: number
   published: boolean
@@ -55,6 +62,8 @@ export interface BuilderCreate {
   slug: string
   locale: string
   title: string
+  titleEn: string | null
+  detailTitleLocale: DetailTitleLocale
   themeKey: BuilderTheme
 }
 
@@ -66,6 +75,8 @@ export interface BuilderCreateDraft extends BuilderCreate {
 
 export interface BuilderSave {
   title: string
+  titleEn: string | null
+  detailTitleLocale: DetailTitleLocale
   themeKey: BuilderTheme
   expectedVersion: number
   visibleFrom: string | null

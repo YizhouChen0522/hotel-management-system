@@ -1,10 +1,13 @@
 package com.johnny.hotel.businessdate;
 
+import com.johnny.hotel.config.CacheConfig;
 import com.johnny.hotel.exception.BusinessException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +19,7 @@ public class BusinessDateService {
     private final Clock clock;
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.BUSINESS_DATE_CURRENT, key = "'current'")
     public void initializeOnce() {
         var control = db.lockExclusive();
         if (control == null) {
@@ -34,7 +38,12 @@ public class BusinessDateService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Cacheable(
+            cacheNames = CacheConfig.BUSINESS_DATE_CURRENT,
+            key = "'current'",
+            unless = "#result == null",
+            condition = "!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()"
+    )
     public BusinessDateControl current() {
         var control = db.current();
         if (control == null || control.getBusinessDate() == null) {

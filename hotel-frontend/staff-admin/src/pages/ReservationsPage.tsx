@@ -1,4 +1,5 @@
 import { displayError } from '../i18n/error-display'
+import { reservationSourceLabel } from '../i18n/business-labels'
 import { i18next } from '../i18n/instance'
 import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
@@ -66,7 +67,7 @@ export function ReservationsPage() {
     <section>
       <div className="page-heading">
         <div>
-          <p className="kicker">{i18next.t('decor.frontDesk', { ns: 'common' })}</p>
+          <p className="kicker">{i18next.t('decor.frontDesk', { ns: 'common', lng: locale })}</p>
           <h2>{t("pair.heading")}</h2>
           <p>{t("pair.intro")}</p>
         </div>
@@ -105,7 +106,7 @@ export function ReservationsPage() {
                     <td data-label={t("pair.booker")}><strong>{booking.bookerName || t("pair.noName")}</strong><small>{booking.bookerEmail || `Guest #${booking.bookerGuestProfileId ?? '—'}`}</small></td>
                     <td data-label={t("pair.roomDates")}><strong>{booking.roomTypeName || `Room Type #${booking.roomTypeId}`}</strong><small>{booking.checkInDate} → {booking.checkOutDate}</small></td>
                     <td data-label={t("pair.guests")}>{booking.guestCount}</td>
-                    <td data-label={t("pair.source")}>{booking.reservationSource}</td>
+                    <td data-label={t("pair.source")}>{reservationSourceLabel(booking.reservationSource, locale)}</td>
                     <td data-label={t("pair.amount")}>{money(booking.totalPrice, 'CNY', locale)}</td>
                     <td data-label={t("pair.status")}><span className={`status-badge status-${booking.status}`}>{reservationStatus(booking.status, locale)}</span></td>
                     <td className="record-action"><Link className="text-link" to={`/reservations/${booking.id}`}>{t("pair.action")}</Link></td>

@@ -15,7 +15,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/staff/tasks/inbox")
-@PreAuthorize("hasAnyRole('STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('STAFF', 'FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN')")
 public class TaskInboxController {
     private final TaskInboxService service;
 

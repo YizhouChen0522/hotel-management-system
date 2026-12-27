@@ -8,12 +8,13 @@ import { ClientApiError } from "@/lib/api/client-fetch";
 import type { InvoiceView } from "@/types/financial";
 import { accountApi } from "./account-api";
 import { currency, dateTime } from "./format";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocale as useIntlLocale } from 'next-intl';
+import { parseLocale } from '@/i18n/locale';
 
 import { customerError } from "@/i18n/errors";
 
 export function InvoiceList() {
-  const { locale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const a = useTranslations('account');
   const common = useTranslations('common');
   const { session, logout } = useAuth();
@@ -50,7 +51,7 @@ export function InvoiceList() {
 
   return (
     <section className="account-shell">
-      <header className="account-heading"><div><p className="eyebrow">{common('decor.invoices')}</p><h1>{a("copy.official.invoices")}</h1><p>{a("copy.an.invoice.is.an.immutable.snapshot.of.the.stay.bill.when.issued")}</p></div></header>
+      <header className="account-heading"><div><p className="eyebrow"><Link href="/account">{common('nav.backAccount')}</Link></p><p className="eyebrow">{common('decor.invoices')}</p><h1>{a("copy.official.invoices")}</h1><p>{a("copy.an.invoice.is.an.immutable.snapshot.of.the.stay.bill.when.issued")}</p></div></header>
       {loading && <p className="quiet-empty">{a("copy.loading.invoices")}</p>}
       {error && <p className="form-error">{error}</p>}
       {!loading && !error && items.length === 0 && <p className="quiet-empty">{a("copy.no.invoices.have.been.issued.yet")}</p>}

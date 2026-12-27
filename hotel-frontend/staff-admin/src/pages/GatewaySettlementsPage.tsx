@@ -25,13 +25,13 @@ export function GatewaySettlementsPage() {
     return () => { active = false }
   }, [page, reload, l, locale])
 
-  return <section><div className="page-heading"><div><p className="kicker">{i18next.t('decor.gateway', { ns: 'common' })}</p><h2>{l("copy.gateway.settlement.batches")}</h2></div>
+  return <section><div className="page-heading"><div><p className="kicker">{i18next.t('decor.gateway', { ns: 'common', lng: locale })}</p><h2>{l("copy.gateway.settlement.batches")}</h2></div>
     <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button></div>
     {error && <p className="error-banner" role="alert">{error}</p>}
     {loading && <p className="notice">{l("copy.loading.settlement.batches")}</p>}
     {result && <><p className="notice">{i18next.t('list.recordsPage', { ns: 'common', lng: locale, count: result.total, page })}</p>
       {result.items.length ? <div className="finance-refund-list">{result.items.map((batch) => <Link className="panel finance-refund-row" key={batch.id} to={`/finance/gateway-settlements/${batch.id}`}>
-        <strong>{i18next.t('label.batch', { ns: 'common' })} #{batch.id} · {batch.provider} / {batch.providerBatchId}</strong>
+        <strong>{i18next.t('label.batch', { ns: 'common', lng: locale })} #{batch.id} · {batch.provider} / {batch.providerBatchId}</strong>
         <span>{gatewayStatusText(locale, batch.status)} · {l("copy.reconciliation")} {gatewayStatusText(locale, batch.reconciliationStatus)}</span>
         <span>{l("copy.declared")} {money(batch.declaredGross, batch.currency, locale)} · {l("copy.calculated")} {money(batch.calculatedGross, batch.currency, locale)}</span>
         {(batch.exceptionReasonCode || batch.exceptionReason) && <small>{settlementReasonLabel(batch.exceptionReasonCode, batch.exceptionReason, locale)}</small>}
@@ -80,7 +80,7 @@ export function GatewaySettlementDetailPage() {
   }
 
   const batch = detail?.batch
-  return <section><div className="page-heading"><div><p className="kicker">{i18next.t('decor.gateway', { ns: 'common' })}</p><h2>{i18next.t('label.batch', { ns: 'common' })} #{id}</h2></div><Link to="/finance/gateway-settlements">{l("copy.back.to.batch.list")}</Link></div>
+  return <section><div className="page-heading"><div><p className="kicker">{i18next.t('decor.gateway', { ns: 'common', lng: locale })}</p><h2>{i18next.t('label.batch', { ns: 'common', lng: locale })} #{id}</h2></div><Link to="/finance/gateway-settlements">{l("copy.back.to.batch.list")}</Link></div>
     {(!validId || error) && <p className="error-banner" role="alert">{validId ? error : l("copy.invalid.batch.id")}</p>}
     {validId && loading && <p className="notice">{l("copy.loading.gateway.reconciliation.facts")}</p>}
     {batch && detail && <><article className="panel finance-detail"><h3>{batch.provider} / {batch.providerBatchId}</h3>
@@ -96,7 +96,7 @@ export function GatewaySettlementDetailPage() {
     <div className="finance-columns"><article className="panel"><h3>{l("copy.provider.details")}</h3>{detail.items.map((item) => <div className="record-row" key={item.id}>
       <strong>#{item.id} · {gatewayStatusText(locale, item.status)} · {money(item.grossAmount, batch.currency, locale)}</strong><span>{financeSourceLabel(item.sourceType, locale)} #{item.sourceId}</span><small>{settlementReasonLabel(item.exceptionReasonCode, item.exceptionReason, locale) || l("copy.matched")}</small>
     </div>)}</article><article className="panel"><h3>{l("copy.reconciliation.history")}</h3>{detail.reconciliationHistory.map((attempt) => <div className="record-row" key={attempt.id}>
-      <strong>{l("copy.attempt")}{attempt.attemptNo}{l("copy.occurrence.suffix")} · {gatewayStatusText(locale, attempt.status)}</strong><span>{settlementReasonLabel(attempt.exceptionReasonCode, attempt.exceptionReason, locale) || l("copy.matched")}</span><small>{dateTime(attempt.createTime, locale)}</small>
+      <strong>{i18next.t('gateway.attemptNumber', { ns: 'common', lng: locale, count: attempt.attemptNo })} · {gatewayStatusText(locale, attempt.status)}</strong><span>{settlementReasonLabel(attempt.exceptionReasonCode, attempt.exceptionReason, locale) || l("copy.matched")}</span><small>{dateTime(attempt.createTime, locale)}</small>
     </div>)}</article></div></>}
   </section>
 }

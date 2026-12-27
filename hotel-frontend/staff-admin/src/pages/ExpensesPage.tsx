@@ -110,7 +110,7 @@ export function ExpensesPage() {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">{i18next.t('decor.expenses', { ns: 'common' })}</p><h2>{l("copy.expense.management")}</h2>
+      <div><p className="kicker">{i18next.t('decor.expenses', { ns: 'common', lng: locale })}</p><h2>{l("copy.expense.management")}</h2>
         <p>{l("expense.lifecycleGuidance")}</p></div>
       <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>

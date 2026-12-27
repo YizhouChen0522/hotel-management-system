@@ -8,7 +8,7 @@ import { roomStatus, taskStatus, workOrderPriority, workOrderStatus } from '../f
 import { ApiError } from '../lib/api/client'
 import type { RoomBoardItem } from '../types/front-desk'
 import type { WorkOrderFilters, WorkOrderPage } from '../types/work-order'
-import { type WorkOrderListKey } from '../i18n/keys'
+type WorkOrderListKey = string
 import { useLocale } from '../i18n/useLocale'
 
 function filterState(roomId: string): WorkOrderFilters {
@@ -96,7 +96,7 @@ function WorkOrdersContent({ roomFromLink }: { roomFromLink: string }) {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">{i18next.t('decor.maintenance', { ns: 'common' })}</p><h2>{t("pair.title")}</h2><p>{t("pair.intro")}</p></div>
+      <div><p className="kicker">{i18next.t('decor.maintenance', { ns: 'common', lng: locale })}</p><h2>{t("pair.title")}</h2><p>{t("pair.intro")}</p></div>
       <div className="actions">
         <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t("pair.refresh")}</button>
         <button type="button" className="primary-button" onClick={() => setCreating((value) => !value)}>{t(creating ? "pair.closeForm" : "pair.create")}</button>

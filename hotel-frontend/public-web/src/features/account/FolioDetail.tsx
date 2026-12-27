@@ -8,13 +8,14 @@ import { ClientApiError } from "@/lib/api/client-fetch";
 import type { Folio, FolioRefund, InvoiceView } from "@/types/financial";
 import { accountApi } from "./account-api";
 import { currency, dateTime, folioStatus } from "./format";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocale as useIntlLocale } from 'next-intl';
+import { parseLocale } from '@/i18n/locale';
 
 import { customerError } from "@/i18n/errors";
-import { folioItemLabel, paymentState } from "@/i18n/status";
+import { folioItemDescriptionLabel, folioItemLabel, paymentState } from "@/i18n/status";
 
 export function FolioDetail({ bookingId }: { bookingId: number }) {
-  const { locale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const a = useTranslations('account');
   const common = useTranslations('common');
   const statusT = useTranslations('common');
@@ -95,7 +96,7 @@ export function FolioDetail({ bookingId }: { bookingId: number }) {
           {folio.items.map((item) => (
             <div className="data-row" key={item.id}>
               <span>{item.businessDate}</span>
-              <span><strong>{item.description || folioItemLabel(item.itemType, common)}</strong><small>{folioItemLabel(item.itemType, common)}</small></span>
+              <span><strong>{folioItemDescriptionLabel(item.itemType, item.description, common)}</strong><small>{folioItemLabel(item.itemType, common)}</small></span>
               <span>{item.quantity} × {displayMoney(item.unitPrice, folio.currency)}</span>
               <b>{displayMoney(item.amount, folio.currency)}</b>
             </div>

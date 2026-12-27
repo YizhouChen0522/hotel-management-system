@@ -52,6 +52,12 @@ public class StayApplicationService {
     private final com.johnny.hotel.guest.GuestMapper guestMapper;
     private final com.johnny.hotel.guest.GuestAccess stayAccess;
     private final com.johnny.hotel.booking.deposit.DepositTransferService depositTransfers;
+    private final com.johnny.hotel.businessdate.BusinessDateService businessDates;
+
+    private LocalDate operatingDate() {
+        var control = businessDates == null ? null : businessDates.current();
+        return control != null && control.getBusinessDate() != null ? control.getBusinessDate() : LocalDate.now(clock);
+    }
     @Transactional
     public Stay checkIn(
             Long bookingId,
@@ -88,7 +94,7 @@ public class StayApplicationService {
             throw BusinessException.coded("CHECKIN_ROOM_NOT_ASSIGNED", "Booking does not have an assigned room");
         }
 
-        require(LocalDate.now(clock).equals(booking.getCheckInDate()), "CHECKIN_ARRIVAL_DATE", "Check-in is supported only on the contracted arrival date");
+        require(operatingDate().equals(booking.getCheckInDate()), "CHECKIN_ARRIVAL_DATE", "Check-in is supported only on the contracted arrival date");
         validateSnapshot(booking);
         BookingPriceVersion activePriceVersion =
                 bookingPriceVersionMapper
@@ -238,7 +244,7 @@ public class StayApplicationService {
         ));
         return stays.byBooking(bookingId);
     }
-    @Transactional(noRollbackFor=com.johnny.hotel.exception.WalletSettlementIncompleteException.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, noRollbackFor=com.johnny.hotel.exception.WalletSettlementIncompleteException.class)
     public Stay checkOut(Long stayId, Long currentUserId) {
         stayAccess.employee(currentUserId);
         Stay stay=lockActualStay(stayId);Long bookingId=stay.getBookingId();
@@ -260,7 +266,7 @@ public class StayApplicationService {
         audit(booking, currentUserId, "CHECK_OUT");
         return stays.byBooking(bookingId);
     }
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Stay changeRoomDuringStay(Long stayId, ChangeRoomDuringStayRequest request, Long currentUserId) {
         stayAccess.employee(currentUserId);
         Stay stay=lockActualStay(stayId);Long bookingId=stay.getBookingId();

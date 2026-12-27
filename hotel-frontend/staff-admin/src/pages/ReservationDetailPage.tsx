@@ -39,7 +39,7 @@ import {
 import type { Room as AssignedRoom } from '../types/reservation'
 import { useLocale } from '../i18n/useLocale'
 import { financialStatusLabel, fundingSourceLabel, guestRoleLabel, reservationSourceLabel } from '../i18n/business-labels'
-import { type ReservationDetailMessageKey } from '../i18n/keys'
+type ReservationDetailMessageKey = string
 import type { Locale } from '../i18n/locale'
 
 export function ReservationDetailPage() {
@@ -56,7 +56,7 @@ export function ReservationDetailPage() {
   const [rooms, setRooms] = useState<Room[]>([])
   const [assignedRoom, setAssignedRoom] = useState<AssignedRoom | null>(null)
   const [existingStayId, setExistingStayId] = useState<number | null>(null)
-  const [hotelDate, setHotelDate] = useState<string | null>(null)
+  const [businessDate, setBusinessDate] = useState<string | null>(null)
   const [guestReadError, setGuestReadError] = useState(false)
   const [roomReadError, setRoomReadError] = useState(false)
   const [stayReadError, setStayReadError] = useState(false)
@@ -81,7 +81,7 @@ export function ReservationDetailPage() {
         hasReservationDeposit ? getDepositRefunds(id) : Promise.resolve(null),
         getPriceSnapshot(id),
         getEligibleRooms(id),
-        apiFetch<{ hotelDate: string }>('/api/admin/time-context'),
+        apiFetch<{ hotelDate: string; businessDate: string }>('/api/admin/time-context'),
       ])
       setBooking(current)
       setGuests(guestResult.status === 'fulfilled' ? guestResult.value : [])
@@ -92,7 +92,7 @@ export function ReservationDetailPage() {
       setPrice(priceResult.status === 'fulfilled' ? priceResult.value : null)
       setRooms(roomResult.status === 'fulfilled' ? roomResult.value : [])
       setRoomReadError(roomResult.status === 'rejected')
-      setHotelDate(timeResult.status === 'fulfilled' ? timeResult.value.hotelDate : null)
+      setBusinessDate(timeResult.status === 'fulfilled' ? (timeResult.value.businessDate || timeResult.value.hotelDate) : null)
       setRoomId(current.reservedRoomId ? String(current.reservedRoomId) : '')
       const [assignedRoomResult, stayResult] = await Promise.allSettled([
         current.reservedRoomId ? getRoom(current.reservedRoomId) : Promise.resolve(null),
@@ -196,7 +196,7 @@ export function ReservationDetailPage() {
     booking,
     guests,
     assignedRoom,
-    hotelDate,
+    businessDate,
     guestReadError,
     stayReadError,
     locale,
@@ -209,7 +209,7 @@ export function ReservationDetailPage() {
       <Link className="back-link" to="/reservations">← {t("pair.back")}</Link>
       <div className="page-heading">
         <div>
-          <p className="kicker">{i18next.t('label.reservation', { ns: 'common' })} #{booking.id}</p>
+          <p className="kicker">{i18next.t('label.reservation', { ns: 'common', lng: locale })} #{booking.id}</p>
           <h2>{booking.bookerName || t("pair.bookerUnknown")}</h2>
           <p>{booking.roomTypeName} · {booking.checkInDate} {t("pair.to")} {booking.checkOutDate}</p>
         </div>
@@ -230,7 +230,7 @@ export function ReservationDetailPage() {
         <article className="panel">
           <div className="panel-heading"><div><h3>{t("pair.contractBooker")}</h3><p>{t("pair.contractIntro")}</p></div></div>
           <dl className="detail-list">
-            <div><dt>{i18next.t('label.booking', { ns: 'common' })} ID</dt><dd>#{booking.id}</dd></div>
+            <div><dt>{i18next.t('label.booking', { ns: 'common', lng: locale })} ID</dt><dd>#{booking.id}</dd></div>
             <div><dt>{t("pair.booker")}</dt><dd>{booking.bookerName || '—'}</dd></div>
             <div><dt>{t("pair.contact")}</dt><dd>{booking.bookerEmail || booking.bookerPhone || '—'}</dd></div>
             <div><dt>{t("pair.roomType")}</dt><dd>{booking.roomTypeName} (#{booking.roomTypeId})</dd></div>
@@ -271,7 +271,7 @@ export function ReservationDetailPage() {
 
       <div className="detail-columns">
         <article className="panel">
-          <div className="panel-heading"><div><h3>{t("pair.depositPayments")}</h3><p>{i18next.t('label.reservationDepositLedger', { ns: 'common' })}</p></div></div>
+          <div className="panel-heading"><div><h3>{t("pair.depositPayments")}</h3><p>{i18next.t('label.reservationDepositLedger', { ns: 'common', lng: locale })}</p></div></div>
           {booking.reservationSource === 'WALK_IN' ? (
             <p className="empty-state">{t("pair.walkInFolio")}</p>
           ) : (
@@ -302,7 +302,7 @@ export function ReservationDetailPage() {
       {(booking.status === 0 || booking.status === 1) && !existingStayId && (
         <article className="action-panel">
           <div>
-            <p className="kicker">{i18next.t('decor.roomControl', { ns: 'common' })}</p>
+            <p className="kicker">{i18next.t('decor.roomControl', { ns: 'common', lng: locale })}</p>
             <h3>{booking.status === 0 ? t("pair.approveAssign") : t("pair.reassign")}</h3>
             <p>{t("pair.roomHint")}</p>
           </div>
@@ -388,7 +388,7 @@ export function ReservationDetailPage() {
       {booking.status === 5 && deposit && deposit.available > 0 && (
         <article className="action-panel">
           <div>
-            <p className="kicker">{i18next.t('decor.depositReconciliation', { ns: 'common' })}</p>
+            <p className="kicker">{i18next.t('decor.depositReconciliation', { ns: 'common', lng: locale })}</p>
             <h3>{t("pair.reconcile")}</h3>
             <p>{t("pair.reconcileIntro")}</p>
           </div>
@@ -423,7 +423,7 @@ export function ReservationDetailPage() {
       {booking.status === 1 && !existingStayId && !stayReadError && (
         <article className="action-panel checkin-panel">
           <div>
-            <p className="kicker">{i18next.t('decor.arrival', { ns: 'common' })}</p>
+            <p className="kicker">{i18next.t('decor.arrival', { ns: 'common', lng: locale })}</p>
             <h3>{t("pair.checkIn")}</h3>
             <p>{t("pair.checkInIntro")}</p>
           </div>
@@ -473,7 +473,7 @@ function checkInBlockReason(
   booking: Reservation,
   guests: BookingGuest[],
   assignedRoom: AssignedRoom | null,
-  hotelDate: string | null,
+  businessDate: string | null,
   guestReadError: boolean,
   stayReadError: boolean,
   locale: Locale,
@@ -495,10 +495,10 @@ function checkInBlockReason(
       ns: 'common', lng: locale, status: roomStatus(assignedRoom.status, locale),
     })
   }
-  if (!hotelDate) return t("pair.hotelDateFailed")
-  if (hotelDate !== booking.checkInDate) {
+  if (!businessDate) return t("pair.hotelDateFailed")
+  if (businessDate !== booking.checkInDate) {
     return i18next.t('booking.arrivalDateBlocker', {
-      ns: 'common', lng: locale, arrival: booking.checkInDate, hotelDate,
+      ns: 'common', lng: locale, arrival: booking.checkInDate, hotelDate: businessDate,
     })
   }
   return null

@@ -77,7 +77,7 @@ export function StaysPage() {
     <section>
       <div className="page-heading">
         <div>
-          <p className="kicker">{i18next.t('decor.inHouseOperations', { ns: 'common' })}</p>
+          <p className="kicker">{i18next.t('decor.inHouseOperations', { ns: 'common', lng: locale })}</p>
           <h2>{t("pair.heading")}</h2>
           <p>{t("pair.intro")}</p>
         </div>
@@ -112,7 +112,7 @@ export function StaysPage() {
               <tbody>
                 {rows.map(({ stay, booking, room }) => (
                   <tr key={stay.id}>
-                    <td data-label={t("pair.stay")}><strong>{i18next.t('label.stay', { ns: 'common' })} #{stay.id}</strong><small>{i18next.t('label.booking', { ns: 'common' })} #{stay.bookingId}</small></td>
+                    <td data-label={t("pair.stay")}><strong>{i18next.t('label.stay', { ns: 'common', lng: locale })} #{stay.id}</strong><small>{i18next.t('label.booking', { ns: 'common', lng: locale })} #{stay.bookingId}</small></td>
                     <td data-label={t("pair.guestBooker")}><strong>{booking?.bookerName || `Guest #${stay.primaryGuestId}`}</strong><small>{booking?.bookerEmail || t("pair.detailGuest")}</small></td>
                     <td data-label={t("pair.room")}><strong>{room ? `${t("pair.room")} ${room.roomNumber}` : t("pair.roomUnavailable")}</strong><small>{room?.roomTypeName || ''}</small></td>
                     <td data-label={t("pair.planned")}>{booking ? <><strong>{booking.checkInDate}</strong><small>{t("pair.to")} {booking.checkOutDate}</small></> : '—'}</td>

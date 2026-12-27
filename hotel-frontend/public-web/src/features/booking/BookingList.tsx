@@ -5,13 +5,14 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { bookingApi } from "@/features/booking/booking-api";
 import { dateText, money, statusText } from "@/features/booking/format";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocale as useIntlLocale } from 'next-intl';
+import { parseLocale } from '@/i18n/locale';
 import { customerError } from "@/i18n/errors";
 import { ClientApiError } from "@/lib/api/client-fetch";
 import type { PageResult, Booking } from "@/types/booking";
 
 export function BookingList() {
-  const { locale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const t = useTranslations('common');
   const { session, logout } = useAuth();
   const [data, setData] = useState<PageResult<Booking> | null>(null);
@@ -24,7 +25,7 @@ export function BookingList() {
       setError(customerError(e, locale, t('booking.requestError')));
     });
   }, [session, page, logout, t, locale]);
-  return <section className="list-panel"><div className="list-heading"><div><p className="eyebrow">{t('decor.myReservations')}</p><h1>{t('nav.bookings')}</h1></div><Link className="button-primary" href="/booking">{t('bookings.new')}</Link></div>
+  return <section className="list-panel"><div className="list-heading"><div><p className="eyebrow"><Link href="/account">{t('nav.backAccount')}</Link></p><p className="eyebrow">{t('decor.myReservations')}</p><h1>{t('nav.bookings')}</h1></div><Link className="button-primary" href="/booking">{t('bookings.new')}</Link></div>
     {error && <p className="form-error">{error}</p>}
     {data && data.items.length === 0 && <p className="quiet-empty compact">{t('bookings.empty')}</p>}
     <div className="booking-list">{data?.items.map((item) => <Link href={`/bookings/${item.id}`} className="booking-row" key={item.id}><div><small>#{item.id}</small><h2>{item.roomTypeName || `${t('booking.roomType')} ${item.roomTypeId}`}</h2><p>{dateText(item.checkInDate, locale)} — {dateText(item.checkOutDate, locale)} · {item.guestCount} {t('booking.guests')}</p></div><div><span className={`status status-${item.status}`}>{statusText(item.status, t)}</span><strong>{money(item.totalPrice, 'CNY', locale)}</strong></div></Link>)}</div>

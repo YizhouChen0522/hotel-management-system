@@ -94,7 +94,7 @@ export function WorkOrderDetailPage() {
   return <section>
     <Link className="back-link" to="/work-orders">← {t("pair.back")}</Link>
     <div className="page-heading">
-      <div><p className="kicker">{i18next.t('decor.maintenance', { ns: 'common' })}</p><h2>{t("pair.order")} #{id}</h2><p>{t("pair.intro")}</p></div>
+      <div><p className="kicker">{i18next.t('decor.maintenance', { ns: 'common', lng: locale })}</p><h2>{t("pair.order")} #{id}</h2><p>{t("pair.intro")}</p></div>
       <button type="button" onClick={refresh}>{t("pair.refresh")}</button>
     </div>
     {!Number.isInteger(id) || id < 1 ? <p className="error-banner">{t("pair.invalid")}</p> : null}

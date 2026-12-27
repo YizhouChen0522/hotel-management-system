@@ -47,6 +47,12 @@ public class BookingServiceImpl implements BookingService {
     private final com.johnny.hotel.reservation.ReservationLifecycleService reservationLifecycle;
     private final com.johnny.hotel.pagination.PaginationSupport pagination;
     private final com.johnny.hotel.group.RoomTypeCapacityGuard groupCapacity;
+    private final com.johnny.hotel.businessdate.BusinessDateService businessDates;
+
+    private LocalDate operatingDate() {
+        var control = businessDates == null ? null : businessDates.current();
+        return control != null && control.getBusinessDate() != null ? control.getBusinessDate() : LocalDate.now(clock);
+    }
 
     private com.johnny.hotel.pagination.PageResult<BookingVO> page(com.johnny.hotel.pagination.PaginationSupport.Window w,List<Booking> rows,long total){return pagination.result(w,rows.stream().map(this::toVO).toList(),total);}
 
@@ -198,7 +204,7 @@ public class BookingServiceImpl implements BookingService {
             return toVO(existingPortal);
         }
         dates(request.getCheckInDate(), request.getCheckOutDate());
-        require(!request.getCheckInDate().isBefore(LocalDate.now(clock)), "BOOKING_HISTORICAL_UNSUPPORTED", "Historical bookings are not supported");
+        require(!request.getCheckInDate().isBefore(operatingDate()), "BOOKING_HISTORICAL_UNSUPPORTED", "Historical bookings are not supported");
         require(request.getGuestCount() != null && request.getGuestCount() > 0, "Guest count must be positive");
         RoomType roomType =
                 roomTypeMapper.selectById(request.getRoomTypeId());
@@ -301,7 +307,7 @@ public class BookingServiceImpl implements BookingService {
     @Override public com.johnny.hotel.pagination.PageResult<BookingVO> pageBookingsByCheckOutDateRange(LocalDate from,LocalDate to,Integer page,Integer size){validateDateRange(from,to);var w=pagination.window(page,size,true);return page(w,bookingMapper.selectPageByCheckOutDateRange(from,to,w.offset(),pagination.limit(w)),bookingMapper.countByCheckOutDateRange(from,to));}
 
     @Override
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public BookingVO createWalkInContract(com.johnny.hotel.walkin.WalkInContractCommand command,Long operatorId) {
         guestAccess.employee(operatorId);
         require(command!=null && command.requestKey()!=null && command.requestKey().matches("[A-Za-z0-9_-]{8,64}"),"Invalid walk-in request key");
@@ -318,7 +324,7 @@ public class BookingServiceImpl implements BookingService {
             return toVO(existing);
         }
         dates(command.checkInDate(),command.checkOutDate());
-        require(command.checkInDate().equals(LocalDate.now(clock)),"Walk-in arrival must be the current hotel date");
+        require(command.checkInDate().equals(operatingDate()),"Walk-in arrival must be the current hotel date");
         require(command.guestCount()!=null&&command.guestCount()>0,"Guest count must be positive");
         var booker=guestMapper.profile(command.bookerGuestId());require(booker!=null&&Integer.valueOf(1).equals(booker.getStatus()),"Active booker GuestProfile is required");
         var type=roomTypeMapper.selectById(command.roomTypeId());require(type!=null&&type.getStatus()==RoomTypeStatus.ENABLED.getCode(),"Room type does not exist or is disabled");
@@ -339,7 +345,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public BookingVO approveBooking(Long bookingId,
                                     ApproveBookingRequest request,
                                     Long currentUserId) {
@@ -351,7 +357,7 @@ public class BookingServiceImpl implements BookingService {
             throw new BusinessException("Booking does not exist");
         }
         require(stays.byBooking(bookingId)==null,"BOOKING_ALREADY_CHECKED_IN","Reservation already converted to a Stay");
-        require(!booking.getCheckInDate().isBefore(LocalDate.now(clock)), "Expired arrivals cannot be assigned or repriced");
+        require(!booking.getCheckInDate().isBefore(operatingDate()), "Expired arrivals cannot be assigned or repriced");
 
         if (booking.getStatus() != BookingStatus.PENDING.getCode()) {
             throw new BusinessException(
@@ -594,7 +600,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         if (request.getCheckInDate()
-                .isBefore(LocalDate.now(clock))) {
+                .isBefore(operatingDate())) {
 
             throw new BusinessException(
                     "Check-in date cannot be in the past"
@@ -694,7 +700,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public BookingVO reassignRoom(Long bookingId,
                                   ReassignRoomRequest request,
                                   Long currentUserId) {
@@ -706,7 +712,7 @@ public class BookingServiceImpl implements BookingService {
             throw new BusinessException("Booking does not exist");
         }
         require(stays.byBooking(bookingId)==null,"BOOKING_ALREADY_CHECKED_IN","Reservation already converted to a Stay");
-        require(!booking.getCheckInDate().isBefore(LocalDate.now(clock)), "Expired arrivals cannot be assigned or repriced");
+        require(!booking.getCheckInDate().isBefore(operatingDate()), "Expired arrivals cannot be assigned or repriced");
 
         if (booking.getStatus() != BookingStatus.APPROVED.getCode()) {
             throw new BusinessException(
@@ -768,6 +774,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         int oldRoomUpdated = oldRoom.getStatus()==RoomStatus.BOOKED.getCode()
+                && !bookingMapper.hasOtherApprovedReservation(oldRoomId, bookingId)
                 ? roomMapper.transitionStatus(oldRoomId, RoomStatus.BOOKED.getCode(), RoomStatus.AVAILABLE.getCode()) : 1;
 
         if (oldRoomUpdated != 1) {
@@ -818,7 +825,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public BookingVO changeRoomType(
             Long bookingId,
             ChangeBookingRoomTypeRequest request,
@@ -833,7 +840,7 @@ public class BookingServiceImpl implements BookingService {
             );
         }
         require(stays.byBooking(bookingId)==null,"BOOKING_ALREADY_CHECKED_IN","Reservation already converted to a Stay");
-        require(!booking.getCheckInDate().isBefore(LocalDate.now(clock)), "Expired arrivals cannot be assigned or repriced");
+        require(!booking.getCheckInDate().isBefore(operatingDate()), "Expired arrivals cannot be assigned or repriced");
         validateSnapshot(booking);
 
         if (booking.getStatus() != BookingStatus.APPROVED.getCode()) {
@@ -897,6 +904,10 @@ public class BookingServiceImpl implements BookingService {
             );
         }
 
+        if (booking.getGroupBlockId() == null) {
+            groupCapacity.requireMarketCapacity(newRoomType.getId(), booking.getCheckInDate(), booking.getCheckOutDate());
+        }
+
         Map<Long, Room> lockedRooms =
                 lockRoomsInOrder(
                         oldRoomId,
@@ -948,6 +959,7 @@ public class BookingServiceImpl implements BookingService {
 
 
         int oldRoomUpdated = oldRoom.getStatus()==RoomStatus.BOOKED.getCode()
+                && !bookingMapper.hasOtherApprovedReservation(oldRoomId, bookingId)
                 ? roomMapper.transitionStatus(oldRoomId, RoomStatus.BOOKED.getCode(), RoomStatus.AVAILABLE.getCode()) : 1;
 
         if (oldRoomUpdated != 1) {

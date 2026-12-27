@@ -14,7 +14,7 @@ import { i18next } from '../i18n/instance'
 import type { Locale } from '../i18n/locale'
 import { formatHotelDateTime } from '../i18n/format'
 import { displayError } from '../i18n/error-display'
-import type { BuilderBlock, BuilderPage, BuilderTheme, BuilderVersion } from '../types/cms-builder'
+import type { BuilderBlock, BuilderPage, BuilderTheme, BuilderVersion, DetailTitleLocale } from '../types/cms-builder'
 
 function message(cause: unknown, locale: Locale) {
   if (cause instanceof ApiError && cause.status === 409) {
@@ -36,6 +36,8 @@ export function CmsPageDetailPage() {
   const [page, setPage] = useState<BuilderPage | null>(null)
   const [versions, setVersions] = useState<BuilderVersion[]>([])
   const [title, setTitle] = useState('')
+  const [titleEn, setTitleEn] = useState('')
+  const [detailTitleLocale, setDetailTitleLocale] = useState<DetailTitleLocale>('zh-CN')
   const [slug, setSlug] = useState(() => `page-${crypto.randomUUID().slice(0, 8)}`)
   const [slugEdited, setSlugEdited] = useState(false)
   const [theme, setTheme] = useState<BuilderTheme>('BUSINESS')
@@ -65,6 +67,8 @@ export function CmsPageDetailPage() {
     setPage(next)
     setVersions(history)
     setTitle(next.title)
+    setTitleEn(next.titleEn || '')
+    setDetailTitleLocale(next.detailTitleLocale === 'en' ? 'en' : 'zh-CN')
     setTheme(next.themeKey)
     setVisibleFrom(next.visibleFrom?.slice(0, 16) || '')
     setVisibleUntil(next.visibleUntil?.slice(0, 16) || '')
@@ -101,7 +105,9 @@ export function CmsPageDetailPage() {
     try {
       if (isNew) {
         const created = await createBuilderDraft({
-          slug, locale: 'zh-CN', title: title.trim(), themeKey: theme,
+          slug, locale: 'zh-CN', title: title.trim(),
+          titleEn: titleEn.trim() || null, detailTitleLocale,
+          themeKey: theme,
           visibleFrom: visibleFrom || null, visibleUntil: visibleUntil || null, blocks,
         })
         setDirty(false)
@@ -110,7 +116,8 @@ export function CmsPageDetailPage() {
       }
       if (!page) return
       await saveBuilderPage(id, {
-        title: title.trim(), themeKey: theme, expectedVersion: page.version,
+        title: title.trim(), titleEn: titleEn.trim() || null, detailTitleLocale,
+        themeKey: theme, expectedVersion: page.version,
         visibleFrom: visibleFrom || null, visibleUntil: visibleUntil || null,
         replaceLegacy, blocks,
       })
@@ -208,6 +215,25 @@ export function CmsPageDetailPage() {
     <div className="panel content-metadata">
       <div className="form-grid">
         <label>{t("pair.title")}<input value={title} maxLength={200} onChange={(event) => changeTitle(event.target.value)} /></label>
+        <label>{t("pair.titleEn")}<input value={titleEn} maxLength={200} onChange={(event) => { setTitleEn(event.target.value); setDirty(true) }} /></label>
+        <div className="wide" role="radiogroup" aria-label={t("pair.detailTitleLocale")}>
+          <span style={{ display: 'block', marginBottom: 6, fontSize: 13, fontWeight: 650, color: '#44564e' }}>{t("pair.detailTitleLocale")}</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontWeight: 500 }}>
+              <input type="radio" name="detailTitleLocale" value="zh-CN" style={{ width: 'auto', minHeight: 'auto' }}
+                checked={detailTitleLocale === 'zh-CN'}
+                onChange={() => { setDetailTitleLocale('zh-CN'); setDirty(true) }} />
+              {t("pair.titleZhOption")}
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontWeight: 500 }}>
+              <input type="radio" name="detailTitleLocale" value="en" style={{ width: 'auto', minHeight: 'auto' }}
+                checked={detailTitleLocale === 'en'}
+                onChange={() => { setDetailTitleLocale('en'); setDirty(true) }} />
+              {t("pair.titleEnOption")}
+            </label>
+          </div>
+          <small style={{ marginTop: 4 }}>{t("pair.detailTitleLocaleHint")}</small>
+        </div>
         {isNew && <label>{t("pair.slug")} /dynamic/<input value={slug} maxLength={120}
           onChange={(event) => {
             setSlugEdited(true)
@@ -226,7 +252,7 @@ export function CmsPageDetailPage() {
     </div>
 
     {preview ? <div className={`builder-preview theme-${theme.toLowerCase()}`}>
-      <h1>{title}</h1>
+      <h1>{detailTitleLocale === 'en' && titleEn.trim() ? titleEn.trim() : title}</h1>
       {blocks.map((block) => <BuilderBlockView block={block} key={block.id} />)}
       {blocks.length === 0 && <p>{t("pair.noBlocks")}</p>}
     </div> : <BuilderCanvas key={page?.version || 'new'} blocks={blocks} theme={theme} onChange={(next) => {

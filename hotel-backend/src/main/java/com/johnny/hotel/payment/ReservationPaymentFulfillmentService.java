@@ -32,7 +32,17 @@ public class ReservationPaymentFulfillmentService {
         var checkout=db.lockCheckout(attempt.getCheckoutSessionId());require(checkout!=null,"Checkout session is missing");
         require(attempt.getAmount().compareTo(checkout.getQuotedTotal())==0&&attempt.getCurrency().equals(checkout.getCurrency()),"Frozen checkout amount mismatch");
         var existing=bookings.selectByPortalRequestKeyForUpdate(checkout.getRequestKey());
-        if(existing!=null){require(existing.getUserId().equals(checkout.getCustomerUserId())&&existing.getTotalPrice().compareTo(checkout.getQuotedTotal())==0,"Checkout request key conflicts with another booking");one(db.fulfilled(attemptId,existing.getId()));return existing.getId();}
+        if(existing!=null){
+            require(existing.getUserId().equals(checkout.getCustomerUserId())&&existing.getTotalPrice().compareTo(checkout.getQuotedTotal())==0,"Checkout request key conflicts with another booking");
+            var existingAccount=deposits.byBooking(existing.getId());
+            boolean matchedDeposit=existingAccount!=null&&deposits.payments(existingAccount.getId()).stream().anyMatch(p->
+                    attempt.getRequestKey().equals(p.getRequestKey())
+                            || String.valueOf(attempt.getId()).equals(p.getReferenceNo()));
+            require(matchedDeposit,"Existing booking deposit does not match this payment attempt");
+            one(db.fulfilled(attemptId,existing.getId()));
+            db.checkoutStatus(checkout.getId(),"PAYMENT_PENDING","FULFILLED");
+            return existing.getId();
+        }
         var booker=guests.byUser(checkout.getCustomerUserId());
         if(booker==null){var user=users.selectById(checkout.getCustomerUserId());require(user!=null,"Customer account does not exist");String display=user.getRealName()==null||user.getRealName().isBlank()?user.getUsername():user.getRealName().trim();String[] names=display.split("\\s+",2);booker=GuestProfile.builder().linkedUserId(user.getId()).firstName(names[0]).lastName(names.length==2?names[1]:names[0]).phone(user.getPhone()).email(user.getEmail()).status(1).build();one(guests.insertProfile(booker));}
         var booking=Booking.builder().userId(checkout.getCustomerUserId()).bookerGuestProfileId(booker.getId()).createdByUserId(checkout.getCustomerUserId())

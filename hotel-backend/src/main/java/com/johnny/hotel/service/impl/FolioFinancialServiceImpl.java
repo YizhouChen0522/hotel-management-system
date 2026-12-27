@@ -61,7 +61,9 @@ public class FolioFinancialServiceImpl implements FolioFinancialService {
         BigDecimal refundedAmount = refundMapper.forFolio(folio.getId()).stream()
                 .filter(r -> r.getStatus() == com.johnny.hotel.enums.RefundStatus.SUCCESS.getCode())
                 .map(com.johnny.hotel.wallet.Refund::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal arTransferredAmount = arMapper.folioTransfers(folio.getId());
+        BigDecimal arTransferredAmount = arMapper.lockFolioTransfers(folio.getId()).stream()
+                .map(com.johnny.hotel.ar.ArLedgerEntry::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal balanceAmount = totalAmount.subtract(paidAmount).add(refundedAmount).subtract(arTransferredAmount);
 
         int newStatus = com.johnny.hotel.enums.FolioStatus.forBalance(balanceAmount).getCode();

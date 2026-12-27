@@ -58,7 +58,7 @@ export function RefundsPage() {
   }
 
   return <section>
-    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.refunds', { ns: 'common' })}</p><h2>{l("copy.refund.management")}</h2><p>{l("refund.channelWorkflowGuidance")}</p></div>
+    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.refunds', { ns: 'common', lng: locale })}</p><h2>{l("copy.refund.management")}</h2><p>{l("refund.channelWorkflowGuidance")}</p></div>
       <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>
     <div className="filter-bar">
@@ -71,7 +71,7 @@ export function RefundsPage() {
       <p className="notice">{i18next.t('list.refundsPage', { ns: 'common', lng: locale, count: result.total, page: result.page })}</p>
       {result.items.length ? <div className="finance-refund-list">{result.items.map((item) => <button className="panel finance-refund-row" type="button" key={`${item.type}-${item.id}`} onClick={() => { setSelected(item); setDecision(null); setReason(''); setRequestKey(`finance-${crypto.randomUUID()}`) }}>
         <strong>#{item.id} · {l(item.type === 'FOLIO_WALLET' ? "copy.folio.wallet" : "copy.deposit.wallet")}</strong>
-        <span>{i18next.t('label.booking', { ns: 'common' })} #{item.bookingId}{item.folioId ? ` · Folio #${item.folioId}` : ''}</span>
+        <span>{i18next.t('label.booking', { ns: 'common', lng: locale })} #{item.bookingId}{item.folioId ? ` · Folio #${item.folioId}` : ''}</span>
         <span>{money(item.amount, item.currency, locale)} · {statusLabel[item.status]}</span>
         <small>{item.requesterName || `${l("copy.user")}${item.requestedBy}`} · {dateTime(item.createTime, locale)}</small>
       </button>)}</div> : <p className="notice">{l("copy.no.refunds.match.these.filters")}</p>}
@@ -79,7 +79,7 @@ export function RefundsPage() {
     </>}
     {selected && <article className="panel finance-detail">
       <div className="actions"><h3>{l("copy.refund")}{selected.id}</h3><button type="button" onClick={() => { setSelected(null); setDecision(null) }}>{l("copy.close.details")}</button></div>
-      <p>{l("copy.source.label")}{l(selected.type === 'FOLIO_WALLET' ? "copy.folio.wallet" : "copy.deposit.wallet")} · {i18next.t('label.booking', { ns: 'common' })} #{selected.bookingId}{selected.folioId ? ` · Folio #${selected.folioId}` : ''}</p>
+      <p>{l("copy.source.label")}{l(selected.type === 'FOLIO_WALLET' ? "copy.folio.wallet" : "copy.deposit.wallet")} · {i18next.t('label.booking', { ns: 'common', lng: locale })} #{selected.bookingId}{selected.folioId ? ` · Folio #${selected.folioId}` : ''}</p>
       <p>{l("copy.amount.label")}<strong>{money(selected.amount, selected.currency, locale)}</strong> · {l("copy.destination")}{fundingSourceLabel(selected.destination, locale)} · {l("copy.status.label")}{statusLabel[selected.status]}</p>
       <p>{l("copy.requested.by")}{selected.requesterName || `#${selected.requestedBy}`} · {l("copy.requested.at")}{dateTime(selected.createTime, locale)}</p>
       <p>{l("copy.request.reason")}{selected.reason}</p>

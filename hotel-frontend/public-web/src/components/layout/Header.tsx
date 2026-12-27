@@ -8,17 +8,10 @@ import type { PublicNavigation } from "@/types/cms";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
 
-function href(i: PublicNavigation) {
-    if (i.targetType === 'EXTERNAL_URL') return i.targetValue || '#';
-    if (i.targetType === 'INTERNAL_PAGE') return i.targetValue === 'home' ? '/' : i.targetValue ? `/dynamic/${i.targetValue}` : '/';
-    return i.targetType === 'BOOKING' ? '/booking' : '/account';
-}
-
 export function Header({
-    navigation,
     hotelName,
 }: {
-    navigation: PublicNavigation[];
+    navigation?: PublicNavigation[];
     hotelName?: string;
 }) {
     const [open, setOpen] = useState(false);
@@ -50,35 +43,10 @@ export function Header({
                 </button>
 
                 <nav className={open ? 'main-nav open' : 'main-nav'}>
-                    <Link className="nav-link" href="/rooms">{t('nav.rooms')}</Link>
                     <Link className="nav-link" href="/hotel">{t('nav.hotel')}</Link>
-                    <Link className="nav-link" href="/activities">{t('nav.activities')}</Link>
-                    <Link className="nav-link" href="/promotions">{t('nav.promotions')}</Link>
+                    <Link className="nav-link" href="/rooms">{t('nav.rooms')}</Link>
+                    <AuthGate label={t('nav.booking')} target="/booking" className="nav-link" />
                     <Link className="nav-link" href="/dynamic">{t('nav.dynamic')}</Link>
-
-                    {navigation.map(i =>
-                        i.targetType === 'BOOKING' || i.targetType === 'CUSTOMER_ACCOUNT' ? (
-                            <AuthGate
-                                key={i.label}
-                                label={i.label}
-                                target={href(i)}
-                                className="nav-link"
-                            />
-                        ) : i.targetType === 'INTERNAL_PAGE' ? (
-                            <Link className="nav-link" key={i.label} href={href(i)}>
-                                {i.label}
-                            </Link>
-                        ) : (
-                            <a
-                                className="nav-link"
-                                key={i.label}
-                                href={href(i)}
-                                target={i.openMode === 'NEW_TAB' ? '_blank' : undefined}
-                            >
-                                {i.label}
-                            </a>
-                        )
-                    )}
 
                     <LocaleSwitcher />
 

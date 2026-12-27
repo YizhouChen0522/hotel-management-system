@@ -4,6 +4,7 @@ import com.johnny.hotel.booking.deposit.DepositRefund;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
+import java.util.Set;
 import static com.johnny.hotel.service.support.BillingRules.*;
 
 /** Deposit account is locked before Wallet; BLOCKED only restricts top-up, never refunds. */
@@ -27,7 +28,7 @@ public class DepositRefundPosting {
         require(source.getSettlementId() != null && source.getReceiptId() != null,
                 "Settlement refund lacks an original receipt");
         var wallet = wallets.lock(source.getWalletId());
-        require(wallet != null && wallet.getStatus() == 1,
+        require(wallet != null && Set.of(WalletStatus.ACTIVE.getCode(), WalletStatus.BLOCKED.getCode()).contains(wallet.getStatus()),
                 "Original customer wallet is unavailable");
         posting.creditDepositRefund(wallet, source, actor);
     }

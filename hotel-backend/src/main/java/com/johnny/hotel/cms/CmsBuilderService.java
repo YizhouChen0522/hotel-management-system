@@ -6,12 +6,16 @@ import com.johnny.hotel.cms.CmsModels.Media;
 import com.johnny.hotel.cms.CmsModels.Page;
 import com.johnny.hotel.cms.CmsModels.PageVersion;
 import com.johnny.hotel.cms.CmsModels.Section;
+import com.johnny.hotel.config.CacheConfig;
 import com.johnny.hotel.entity.SysAuditLog;
 import com.johnny.hotel.exception.BusinessException;
 import com.johnny.hotel.mapper.SysAuditLogMapper;
 import com.johnny.hotel.pagination.PageResult;
 import com.johnny.hotel.pagination.PaginationSupport;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,9 +50,10 @@ public class CmsBuilderService {
     @Transactional
     public CmsBuilderModels.Page createDraft(CmsBuilderModels.CreateDraft request) {
         CmsBuilderModels.Page created = create(new CmsBuilderModels.Create(
-                request.slug(), request.locale(), request.title(), request.themeKey()));
+                request.slug(), request.locale(), request.title(),
+                request.titleEn(), request.detailTitleLocale(), request.themeKey()));
         return save(created.id(), new CmsBuilderModels.Save(
-                request.title(), request.themeKey(), created.version(),
+                request.title(), request.titleEn(), request.detailTitleLocale(), request.themeKey(), created.version(),
                 request.visibleFrom(), request.visibleUntil(), false, request.blocks()));
     }
 
@@ -62,6 +67,8 @@ public class CmsBuilderService {
                         (String) row.get("slug"),
                         (String) row.get("locale"),
                         (String) row.get("title"),
+                        (String) row.get("title_en"),
+                        detailTitleLocaleOrDefault((String) row.get("detail_title_locale")),
                         (String) row.get("status"),
                         ((Number) row.get("version_no")).intValue(),
                         ((Number) row.get("published")).intValue() != 0,
@@ -78,6 +85,8 @@ public class CmsBuilderService {
         require(Set.of("zh-CN", "en").contains(request.locale()), "Unsupported locale");
         theme(request.themeKey());
         String title = title(request.title());
+        String titleEn = optionalTitle(request.titleEn());
+        String detailTitleLocale = detailTitleLocale(request.detailTitleLocale());
         Page page = Page.builder().slug(slug).locale(request.locale()).createdBy(actor).build();
         try {
             require(db.insertPage(page) == 1, "Page creation failed");
@@ -85,7 +94,8 @@ public class CmsBuilderService {
             throw new BusinessException(409, "Slug already exists. Open the existing page to edit and publish a new version.");
         }
         PageVersion draft = PageVersion.builder().pageId(page.getId()).versionNo(1)
-                .status("DRAFT").title(title).themeKey(request.themeKey())
+                .status("DRAFT").title(title).titleEn(titleEn).detailTitleLocale(detailTitleLocale)
+                .themeKey(request.themeKey())
                 .createdBy(actor).updatedBy(actor).build();
         require(db.insertBuilderVersion(draft) == 1, "Draft creation failed");
         audit(actor, "CMS_PAGE_CREATED", page.getId(), draft.getVersionNo());
@@ -105,8 +115,9 @@ public class CmsBuilderService {
         access.writer();
         require(db.page(id) != null, "Page not found");
         return db.versions(id).stream().map(version -> new CmsBuilderModels.Version(
-                version.getId(), version.getVersionNo(), version.getTitle(), version.getStatus(),
-                themeOrDefault(version.getThemeKey()), version.getVisibleFrom(),
+                version.getId(), version.getVersionNo(), version.getTitle(),
+                version.getTitleEn(), detailTitleLocaleOrDefault(version.getDetailTitleLocale()),
+                version.getStatus(), themeOrDefault(version.getThemeKey()), version.getVisibleFrom(),
                 version.getVisibleUntil(), version.getPublishedAt())).toList();
     }
 
@@ -119,6 +130,8 @@ public class CmsBuilderService {
         require(current != null, "Page version not found");
         conflict(current.getVersionNo().equals(request.expectedVersion()), "Page changed. Reload before saving.");
         String title = title(request.title());
+        String titleEn = optionalTitle(request.titleEn());
+        String detailTitleLocale = detailTitleLocale(request.detailTitleLocale());
         theme(request.themeKey());
         require(request.visibleFrom() == null || request.visibleUntil() == null
                 || request.visibleFrom().isBefore(request.visibleUntil()), "End time must be after start time");
@@ -133,12 +146,15 @@ public class CmsBuilderService {
         PageVersion draft = db.draft(id);
         if (draft == null) {
             draft = PageVersion.builder().pageId(id).versionNo(db.maxVersion(id) + 1)
-                    .status("DRAFT").title(title).themeKey(request.themeKey())
+                    .status("DRAFT").title(title).titleEn(titleEn).detailTitleLocale(detailTitleLocale)
+                    .themeKey(request.themeKey())
                     .visibleFrom(request.visibleFrom()).visibleUntil(request.visibleUntil())
                     .createdBy(actor).updatedBy(actor).build();
             require(db.insertBuilderVersion(draft) == 1, "Draft creation failed");
         } else {
             draft.setTitle(title);
+            draft.setTitleEn(titleEn);
+            draft.setDetailTitleLocale(detailTitleLocale);
             draft.setThemeKey(request.themeKey());
             draft.setVisibleFrom(request.visibleFrom());
             draft.setVisibleUntil(request.visibleUntil());
@@ -160,6 +176,11 @@ public class CmsBuilderService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.CMS_BUILDER_PUBLIC_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.CMS_BUILDER_PUBLIC_PAGE, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.CMS_PUBLIC_PAGE, allEntries = true)
+    })
     public CmsBuilderModels.Page publish(Long id, CmsBuilderModels.Publish request) {
         Long actor = access.writer();
         Page page = db.lockPage(id);
@@ -178,6 +199,11 @@ public class CmsBuilderService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.CMS_BUILDER_PUBLIC_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.CMS_BUILDER_PUBLIC_PAGE, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.CMS_PUBLIC_PAGE, allEntries = true)
+    })
     public void unpublish(Long id) {
         Long actor = access.writer();
         require(db.lockPage(id) != null, "Page not found");
@@ -185,23 +211,35 @@ public class CmsBuilderService {
         audit(actor, "CMS_PAGE_UNPUBLISHED", id, 0);
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.CMS_BUILDER_PUBLIC_LIST,
+            key = "#locale == null ? 'zh-CN' : #locale",
+            condition = "!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()"
+    )
     public List<CmsBuilderModels.PublicSummary> publicList(String locale) {
         String selected = supportedLocale(locale);
         LocalDateTime instant = now();
         List<CmsBuilderModels.PublicSummary> pages = new ArrayList<>(db.activePages(selected, instant).stream().map(row -> new CmsBuilderModels.PublicSummary(
                 (String) row.get("slug"), (String) row.get("title"),
+                (String) row.get("title_en"), detailTitleLocaleOrDefault((String) row.get("detail_title_locale")),
                 themeOrDefault((String) row.get("theme_key")), (LocalDateTime) row.get("published_at")))
                 .toList());
         for (Map<String, Object> row : db.legacyActivePages(selected, instant)) {
             String slug = (String) row.get("slug");
             if (pages.stream().noneMatch(page -> page.slug().equals(slug))) {
                 pages.add(new CmsBuilderModels.PublicSummary(slug, (String) row.get("title"),
+                        (String) row.get("title_en"), detailTitleLocaleOrDefault((String) row.get("detail_title_locale")),
                         "BUSINESS", (LocalDateTime) row.get("published_at")));
             }
         }
         return pages;
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.CMS_BUILDER_PUBLIC_PAGE,
+            key = "#slug + ':' + (#locale == null ? 'zh-CN' : #locale)",
+            condition = "!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()"
+    )
     public CmsBuilderModels.PublicPage publicPage(String slug, String locale) {
         String selected = supportedLocale(locale);
         LocalDateTime instant = now();
@@ -227,6 +265,7 @@ public class CmsBuilderService {
                     block.color(), block.alignment()));
         }
         return new CmsBuilderModels.PublicPage(page.getSlug(), page.getLocale(), version.getTitle(),
+                version.getTitleEn(), detailTitleLocaleOrDefault(version.getDetailTitleLocale()),
                 themeOrDefault(version.getThemeKey()), version.getVersionNo(),
                 version.getPublishedAt(), blocks);
     }
@@ -246,7 +285,8 @@ public class CmsBuilderService {
             else legacy++;
         }
         return new CmsBuilderModels.Page(page.getId(), page.getSlug(), page.getLocale(),
-                version.getStatus(), version.getTitle(), themeOrDefault(version.getThemeKey()),
+                version.getStatus(), version.getTitle(), version.getTitleEn(),
+                detailTitleLocaleOrDefault(version.getDetailTitleLocale()), themeOrDefault(version.getThemeKey()),
                 version.getVersionNo(), version.getVisibleFrom(), version.getVisibleUntil(),
                 version.getPublishedAt(), legacy, blocks);
     }
@@ -303,6 +343,25 @@ public class CmsBuilderService {
         String title = value.trim();
         require(!title.isEmpty() && title.length() <= 200, "Title must contain 1–200 characters");
         return title;
+    }
+
+    private String optionalTitle(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) return null;
+        require(trimmed.length() <= 200, "English title must be at most 200 characters");
+        return trimmed;
+    }
+
+    private String detailTitleLocale(String value) {
+        if (value == null || value.isBlank()) return "zh-CN";
+        String trimmed = value.trim();
+        require(Set.of("zh-CN", "en").contains(trimmed), "Unsupported detail title locale");
+        return trimmed;
+    }
+
+    private String detailTitleLocaleOrDefault(String value) {
+        return Set.of("zh-CN", "en").contains(value) ? value : "zh-CN";
     }
 
     private void theme(String key) {

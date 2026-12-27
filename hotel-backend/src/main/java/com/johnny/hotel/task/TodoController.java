@@ -2,7 +2,7 @@ package com.johnny.hotel.task;
 import com.johnny.hotel.common.Result; import jakarta.validation.Valid; import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize; import org.springframework.web.bind.annotation.*; import java.util.List;
 @RestController @RequiredArgsConstructor @RequestMapping("/api/todos")
-@PreAuthorize("hasAnyRole('STAFF','MANAGER','OWNER','SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('STAFF','FINANCE','MANAGER','OWNER','SUPER_ADMIN')")
 public class TodoController {
  private final TodoService service;
  @GetMapping("/my") public Result<com.johnny.hotel.pagination.PageResult<Todo>> mine(@RequestParam(required=false)Integer page,@RequestParam(required=false)Integer pageSize,@RequestParam(required=false)Integer size){return Result.success(service.page(page,pageSize!=null?pageSize:size));}

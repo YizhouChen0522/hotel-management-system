@@ -55,24 +55,24 @@ import com.johnny.hotel.cms.CmsModels.*;import org.apache.ibatis.annotations.*;i
  Page pageBySlug(@Param("slug") String slug, @Param("locale") String locale);
 
  @Select("<script>SELECT p.id,p.slug,p.locale,p.update_time,"
-         + "v.title,v.status,v.version_no,"
+         + "v.title,v.title_en,v.detail_title_locale,v.status,v.version_no,"
          + "EXISTS(SELECT 1 FROM site_page_version published WHERE published.page_id=p.id AND published.status='PUBLISHED') AS published "
          + "FROM site_page p JOIN site_page_version v ON v.id=(SELECT latest.id FROM site_page_version latest "
          + "WHERE latest.page_id=p.id AND latest.builder_enabled=1 ORDER BY CASE WHEN latest.status='DRAFT' THEN 0 ELSE 1 END,latest.version_no DESC LIMIT 1) "
-         + "<where><if test='query!=null'>p.slug LIKE CONCAT('%',#{query},'%') OR v.title LIKE CONCAT('%',#{query},'%')</if></where> "
+         + "<where><if test='query!=null'>p.slug LIKE CONCAT('%',#{query},'%') OR v.title LIKE CONCAT('%',#{query},'%') OR v.title_en LIKE CONCAT('%',#{query},'%')</if></where> "
          + "ORDER BY p.update_time DESC,p.id DESC LIMIT #{offset},#{size}</script>")
  List<Map<String,Object>> builderPages(@Param("query") String query, @Param("offset") int offset, @Param("size") int size);
 
  @Select("<script>SELECT COUNT(*) FROM site_page p JOIN site_page_version v ON v.id=(SELECT latest.id FROM site_page_version latest "
          + "WHERE latest.page_id=p.id AND latest.builder_enabled=1 ORDER BY CASE WHEN latest.status='DRAFT' THEN 0 ELSE 1 END,latest.version_no DESC LIMIT 1) "
-         + "<where><if test='query!=null'>p.slug LIKE CONCAT('%',#{query},'%') OR v.title LIKE CONCAT('%',#{query},'%')</if></where></script>")
+         + "<where><if test='query!=null'>p.slug LIKE CONCAT('%',#{query},'%') OR v.title LIKE CONCAT('%',#{query},'%') OR v.title_en LIKE CONCAT('%',#{query},'%')</if></where></script>")
  long builderPageCount(@Param("query") String query);
 
- @Insert("INSERT INTO site_page_version(page_id,version_no,status,title,theme_key,visible_from,visible_until,builder_enabled,created_by,updated_by) VALUES(#{pageId},#{versionNo},#{status},#{title},#{themeKey},#{visibleFrom},#{visibleUntil},1,#{createdBy},#{updatedBy})")
+ @Insert("INSERT INTO site_page_version(page_id,version_no,status,title,title_en,detail_title_locale,theme_key,visible_from,visible_until,builder_enabled,created_by,updated_by) VALUES(#{pageId},#{versionNo},#{status},#{title},#{titleEn},#{detailTitleLocale},#{themeKey},#{visibleFrom},#{visibleUntil},1,#{createdBy},#{updatedBy})")
  @Options(useGeneratedKeys=true,keyProperty="id")
  int insertBuilderVersion(PageVersion version);
 
- @Update("UPDATE site_page_version SET title=#{title},theme_key=#{themeKey},visible_from=#{visibleFrom},visible_until=#{visibleUntil},builder_enabled=1,updated_by=#{updatedBy},version_no=version_no+1 WHERE id=#{id} AND status='DRAFT' AND version_no=#{versionNo}")
+ @Update("UPDATE site_page_version SET title=#{title},title_en=#{titleEn},detail_title_locale=#{detailTitleLocale},theme_key=#{themeKey},visible_from=#{visibleFrom},visible_until=#{visibleUntil},builder_enabled=1,updated_by=#{updatedBy},version_no=version_no+1 WHERE id=#{id} AND status='DRAFT' AND version_no=#{versionNo}")
  int updateBuilderDraft(PageVersion version);
 
  @Delete("DELETE FROM site_section WHERE page_version_id=#{versionId}")
@@ -88,9 +88,9 @@ import com.johnny.hotel.cms.CmsModels.*;import org.apache.ibatis.annotations.*;i
  @Select("SELECT * FROM site_page_version WHERE page_id=#{pageId} ORDER BY version_no DESC")
  List<PageVersion> versions(Long pageId);
 
- @Select("SELECT p.id,p.slug,p.locale,v.id version_id,v.version_no,v.title,v.theme_key,v.published_at,v.visible_until FROM site_page p JOIN site_page_version v ON v.id=(SELECT sv.id FROM site_page_version sv WHERE sv.page_id=p.id AND sv.status='PUBLISHED' AND sv.builder_enabled=1 AND (sv.visible_from IS NULL OR sv.visible_from<=#{now}) ORDER BY sv.version_no DESC LIMIT 1) WHERE p.locale=#{locale} AND (v.visible_until IS NULL OR v.visible_until>#{now}) ORDER BY v.published_at DESC,p.id DESC")
+ @Select("SELECT p.id,p.slug,p.locale,v.id version_id,v.version_no,v.title,v.title_en,v.detail_title_locale,v.theme_key,v.published_at,v.visible_until FROM site_page p JOIN site_page_version v ON v.id=(SELECT sv.id FROM site_page_version sv WHERE sv.page_id=p.id AND sv.status='PUBLISHED' AND sv.builder_enabled=1 AND (sv.visible_from IS NULL OR sv.visible_from<=#{now}) ORDER BY sv.version_no DESC LIMIT 1) WHERE p.locale=#{locale} AND (v.visible_until IS NULL OR v.visible_until>#{now}) ORDER BY v.published_at DESC,p.id DESC")
  List<Map<String,Object>> activePages(@Param("locale") String locale, @Param("now") LocalDateTime now);
 
- @Select("SELECT p.slug,v.title,v.published_at FROM site_page p JOIN site_page_version v ON v.id=(SELECT sv.id FROM site_page_version sv WHERE sv.page_id=p.id AND sv.status='PUBLISHED' AND (sv.visible_from IS NULL OR sv.visible_from<=#{now}) ORDER BY sv.version_no DESC LIMIT 1) WHERE p.locale=#{locale} AND p.slug<>'home' AND v.builder_enabled=0 ORDER BY v.published_at DESC,p.id DESC")
+ @Select("SELECT p.slug,v.title,v.title_en,v.detail_title_locale,v.published_at FROM site_page p JOIN site_page_version v ON v.id=(SELECT sv.id FROM site_page_version sv WHERE sv.page_id=p.id AND sv.status='PUBLISHED' AND (sv.visible_from IS NULL OR sv.visible_from<=#{now}) ORDER BY sv.version_no DESC LIMIT 1) WHERE p.locale=#{locale} AND p.slug<>'home' AND v.builder_enabled=0 ORDER BY v.published_at DESC,p.id DESC")
  List<Map<String,Object>> legacyActivePages(@Param("locale") String locale, @Param("now") LocalDateTime now);
 }

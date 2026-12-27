@@ -64,7 +64,7 @@ export function RoomTimelinePage() {
   return <section className="room-timeline-page">
     <div className="page-heading">
       <div>
-        <p className="kicker">{i18next.t('decor.frontDeskRooms', { ns: 'common' })}</p>
+        <p className="kicker">{i18next.t('decor.frontDeskRooms', { ns: 'common', lng: locale })}</p>
         <h2>{t("pair.title")}</h2>
         <p>{t("pair.intro")}</p>
       </div>

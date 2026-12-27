@@ -35,7 +35,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(async (value: Registration) => {
     await clientApi<Customer>("/api/public/auth/customer/register", { method: "POST", ...jsonBody(value) });
   }, []);
-  const logout = useCallback(() => save(null), [save]);
+  const logout = useCallback(() => {
+    const token = session?.token;
+    if (token) {
+      void fetch("/api/public/auth/customer/logout", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
+    save(null);
+  }, [save, session?.token]);
   const value = useMemo(() => ({ session, ready, login, register, logout }), [session, ready, login, register, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

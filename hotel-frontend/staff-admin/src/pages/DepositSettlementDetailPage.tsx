@@ -72,14 +72,14 @@ export function DepositSettlementDetailPage() {
   }, [id, validId, reload, l])
 
   return <section>
-    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.depositSettlement', { ns: 'common' })}</p><h2>{i18next.t('label.settlement', { ns: 'common' })} #{id}</h2></div>
+    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.depositSettlement', { ns: 'common', lng: locale })}</p><h2>{i18next.t('label.settlement', { ns: 'common', lng: locale })} #{id}</h2></div>
       <div className="actions"><Link to="/finance/deposit-settlements">{l("copy.back.to.queue")}</Link><button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button></div>
     </div>
     {(!validId || error) && <p className="error-banner" role="alert">{validId ? error : l("copy.invalid.settlement.id")}</p>}
     {validId && loading && <p className="notice">{l("copy.loading.settlement.facts")}</p>}
     {row && <><article className="panel finance-detail"><h3>{settlementKindLabel(row.kind, locale)} · {l(row.status === 0 ? "copy.awaiting.channel.verification" : "copy.processed")}</h3>
-      <div className="room-board-facts"><span>{i18next.t('label.booking', { ns: 'common' })} <Link to={`/finance/bookings/${row.bookingId}`}>#{row.bookingId}</Link></span>
-        <span>{i18next.t('label.depositAccount', { ns: 'common' })} #{row.accountId}</span><strong>{l("copy.amount")} {money(row.amount, row.currency, locale)}</strong>
+      <div className="room-board-facts"><span>{i18next.t('label.booking', { ns: 'common', lng: locale })} <Link to={`/finance/bookings/${row.bookingId}`}>#{row.bookingId}</Link></span>
+        <span>{i18next.t('label.depositAccount', { ns: 'common', lng: locale })} #{row.accountId}</span><strong>{l("copy.amount")} {money(row.amount, row.currency, locale)}</strong>
         <span>{l("copy.original.payment.channels")} {row.sourceChannels ? fundingSourceLabel(row.sourceChannels, locale) : l("copy.historical.channel.unknown")}</span><span>{l("copy.refund.channel")} {fundingSourceLabel(row.targetChannel, locale)}</span>
         <span>{l("copy.creator.id")}{row.createdBy} · {dateTime(row.createTime, locale)}</span>
         {row.processedBy && <span>{l("copy.processed.by")}#{row.processedBy} · {dateTime(row.processedTime, locale)}</span>}
@@ -107,7 +107,7 @@ export function DepositSettlementDetailPage() {
     </article>}
     {row.kind === 'REFUND' && row.sourceChannels === 'MOCK' && <article className="panel">
       <h3>{l("copy.mock.provider.refund.execution")}</h3>
-      {providerRefund ? <p>{l("copy.operation")}{providerRefund.id} · {paymentStatusLabel(providerRefund.status, locale)} · {money(providerRefund.amount, providerRefund.currency, locale)} · {i18next.t('label.providerRefundId', { ns: 'common' })} {providerRefund.providerRefundId || l("copy.awaiting.trusted.callback")}</p>
+      {providerRefund ? <p>{l("copy.operation")}{providerRefund.id} · {paymentStatusLabel(providerRefund.status, locale)} · {money(providerRefund.amount, providerRefund.currency, locale)} · {i18next.t('label.providerRefundId', { ns: 'common', lng: locale })} {providerRefund.providerRefundId || l("copy.awaiting.trusted.callback")}</p>
         : <p>{l("deposit.providerPendingGuidance")}</p>}
       {row.status === 0 && eligibility?.eligible && providerRefund?.status !== 'PENDING' && <><button type="button" disabled={busy} onClick={() => setConfirming((value) => !value)}>{l("copy.start.mock.provider.refund")}</button>
         {confirming && <div className="finance-confirm"><p>{l("copy.this.action.does.not.immediately.mark.the.refund.successful")}</p>

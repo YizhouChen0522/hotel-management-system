@@ -117,6 +117,11 @@ export const router = createBrowserRouter([
             { path: '/rooms/timeline', element: <RoomTimelinePage /> },
             { path: '/work-orders', element: <WorkOrdersPage /> },
             { path: '/work-orders/:id', element: <WorkOrderDetailPage /> },
+          ],
+        },
+        {
+          element: <RoleGuard allowed={['STAFF', 'FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN']} />,
+          children: [
             { path: '/tasks', element: <TaskInboxPage /> },
             { path: '/tasks/:taskId', element: <TaskDetailPage /> },
           ],

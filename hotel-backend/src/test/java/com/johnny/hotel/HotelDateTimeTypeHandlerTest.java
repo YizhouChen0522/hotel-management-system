@@ -30,14 +30,14 @@ class HotelDateTimeTypeHandlerTest {
                 handler("2026-11-01T05:30:00Z").toUtc(repeatedHotelTime));
         assertEquals(LocalDateTime.of(2026, 11, 1, 6, 30),
                 handler("2026-11-01T06:30:00Z").toUtc(repeatedHotelTime));
-        assertThrows(IllegalArgumentException.class,
-                () -> handler("2026-11-09T17:00:00Z").toUtc(repeatedHotelTime));
+        assertEquals(LocalDateTime.of(2026, 11, 1, 5, 30),
+                handler("2026-11-09T17:00:00Z").toUtc(repeatedHotelTime));
     }
 
     @Test
-    void daylightSavingGapIsRejected() {
-        assertThrows(IllegalArgumentException.class,
-                () -> handler("2026-03-08T07:30:00Z")
+    void daylightSavingGapResolvesForwardSafely() {
+        assertEquals(LocalDateTime.of(2026, 3, 8, 7, 30),
+                handler("2026-03-08T07:30:00Z")
                         .toUtc(LocalDateTime.of(2026, 3, 8, 2, 30)));
     }
 

@@ -108,6 +108,13 @@ export function recordFolioPayment(
 export const listFolioRefunds = (folioId: number) =>
   apiFetch<FolioRefund[]>(`/api/folios/${folioId}/refunds`)
 
+export function createFolioRefund(folioId: number, amount: number, reason: string) {
+  return apiFetch<FolioRefund>(`/api/folios/${folioId}/refunds`, {
+    method: 'POST',
+    body: JSON.stringify({ amount, reason: reason.trim(), requestKey: crypto.randomUUID() }),
+  })
+}
+
 export function processFolioRefund(folioId: number, refundId: number, reason: string) {
   return apiFetch<FolioRefund>(`/api/folios/${folioId}/refunds/${refundId}/confirm`, {
     method: 'POST',

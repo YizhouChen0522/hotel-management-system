@@ -1,5 +1,5 @@
 "use client";
-import { useTranslations } from 'next-intl'
+import Link from "next/link"; import { useTranslations } from 'next-intl'
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -7,13 +7,14 @@ import { ClientApiError, requestKey } from "@/lib/api/client-fetch";
 import type { WalletAccount, WalletTopUp, WalletTransaction } from "@/types/financial";
 import { accountApi } from "./account-api";
 import { currency, dateTime } from "./format";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocale as useIntlLocale } from 'next-intl';
+import { parseLocale } from '@/i18n/locale';
 
 import { customerError } from "@/i18n/errors";
 import { paymentState, walletSourceLabel } from "@/i18n/status";
 
 export function WalletPanel() {
-  const { locale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const a = useTranslations('account');
   const common = useTranslations('common');
   const statusT = useTranslations('common');
@@ -127,7 +128,7 @@ export function WalletPanel() {
   return (
     <section className="account-shell">
       <header className="account-heading">
-        <div><p className="eyebrow">{common('decor.customerWallet')}</p><h1>{a("copy.wallet")}</h1></div>
+        <div><p className="eyebrow"><Link href="/account">{common('nav.backAccount')}</Link></p><p className="eyebrow">{common('decor.customerWallet')}</p><h1>{a("copy.wallet")}</h1></div>
         <button className="button-secondary" onClick={() => void load()}>{a("copy.refresh")}</button>
       </header>
       {loading && <p className="quiet-empty">{a("copy.loading.wallet")}</p>}

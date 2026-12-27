@@ -71,7 +71,8 @@ public class ReservationLifecycleService {
         var money=a==null?null:balance(a);
         BigDecimal before=money==null?BigDecimal.ZERO.setScale(2):money.balance();
         BigDecimal available=money==null?BigDecimal.ZERO.setScale(2):money.available();
-        int lead=(int)Math.max(0,ChronoUnit.DAYS.between(LocalDate.now(clock),b.getCheckInDate()));
+        var businessDate=businessDates.postingDate();
+        int lead=(int)Math.max(0,ChronoUnit.DAYS.between(businessDate,b.getCheckInDate()));
         BigDecimal percent=null, refund=BigDecimal.ZERO.setScale(2);
         if("HOTEL".equals(initiator))refund=available;
         else if(b.getReservationPolicyId()!=null){
@@ -81,7 +82,6 @@ public class ReservationLifecycleService {
             refund=target.subtract(already).max(BigDecimal.ZERO).min(available).setScale(2);
         }else require(available.signum()==0,"BOOKING_CANCELLATION_POLICY_REQUIRED","Legacy reservation with deposit requires an explicit cancellation policy decision");
         var forfeit=available.subtract(refund).setScale(2);
-        var businessDate=businessDates.postingDate();
         if(a!=null){settle(a,b,"REFUND",refund,actor,"cancel-refund:"+bookingId,businessDate);settle(a,b,"FORFEIT",forfeit,actor,"cancel-forfeit:"+bookingId,businessDate);}
         groupSlots.returnAfterCancellation(b);
         one(bookings.transitionStatus(bookingId,b.getStatus(),BookingStatus.CANCELLED.getCode()));
@@ -121,6 +121,7 @@ public class ReservationLifecycleService {
                     "BOOKING_PENDING_DEPOSIT_REFUND",
                     "Resolve existing deposit refund requests before rejecting the reservation");
         }
+        var businessDate = businessDates.postingDate();
         if (refundable.signum() > 0) {
             require(deposit != null, "Funded reservation is missing its deposit account");
             var receipts = deposits.payments(deposit.getId());
@@ -132,7 +133,7 @@ public class ReservationLifecycleService {
                     "Original deposit source cannot be assigned to a supported refund channel");
             requireRejectSource(booking, deposit, receipts.get(0));
             settle(deposit, booking, "REFUND", refundable, actor,
-                    "reject-refund:" + bookingId, businessDates.postingDate());
+                    "reject-refund:" + bookingId, businessDate);
         }
 
         groupSlots.returnAfterCancellation(booking);
@@ -147,7 +148,7 @@ public class ReservationLifecycleService {
                 .reason(historical ? "Reconcile historical hotel rejection" : "Hotel rejected reservation")
                 .policyId(booking.getReservationPolicyId())
                 .leadDays((int) Math.max(0, ChronoUnit.DAYS.between(
-                        LocalDate.now(clock), booking.getCheckInDate())))
+                        businessDate, booking.getCheckInDate())))
                 .depositBefore(before)
                 .refundObligation(refundable)
                 .forfeitedAmount(BigDecimal.ZERO.setScale(2))

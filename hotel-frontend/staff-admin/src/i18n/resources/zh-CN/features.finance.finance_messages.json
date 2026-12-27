@@ -85,5 +85,20 @@
   "pair.noRefunds": "暂无退款。",
   "pair.noAr": "暂无应收记录。",
   "pair.relatedMovements": "相关资金记录",
-  "pair.noRelatedMovements": "暂无直接关联资金记录。"
+  "pair.noRelatedMovements": "暂无直接关联资金记录。",
+  "pair.invoices": "正式发票",
+  "pair.noInvoices": "暂无已开具发票。",
+  "pair.invoiceIssued": "已开具",
+  "pair.invoiceVoided": "已作废",
+  "pair.invoiceRequiresClosed": "仅已完成并关闭（余额为 0）的住宿账单可开具正式发票。",
+  "pair.issueInvoice": "开具正式发票",
+  "pair.recipientName": "发票抬头 / 收票人",
+  "pair.recipientEmail": "收票邮箱（选填）",
+  "pair.billingAddress": "账单地址（选填）",
+  "pair.taxIdentifier": "税号（选填）",
+  "pair.voidInvoice": "作废发票",
+  "pair.voidReason": "作废原因",
+  "pair.invoiceIssuedNotice": "已开具正式发票。",
+  "pair.invoiceVoidedNotice": "发票已作废。",
+  "pair.invoiceActionFailed": "发票操作失败"
 }

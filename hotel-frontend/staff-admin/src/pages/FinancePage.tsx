@@ -38,7 +38,7 @@ export function FinancePage() {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">{i18next.t('decor.financeOperations', { ns: 'common' })}</p><h2>{t("pair.overview")}</h2><p>{t("pair.overviewIntro")}</p></div>
+      <div><p className="kicker">{i18next.t('decor.financeOperations', { ns: 'common', lng: locale })}</p><h2>{t("pair.overview")}</h2><p>{t("pair.overviewIntro")}</p></div>
       <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t("pair.refresh")}</button>
     </div>
     <div className="actions">
@@ -69,7 +69,7 @@ export function FinancePage() {
       <div className="finance-columns">
         <article className="panel"><h3>{t("pair.pendingSettlements")}</h3>
           {settlements?.items.length ? settlements.items.map((item) => <div className="record-row" key={item.id}>
-            <Link to={`/finance/deposit-settlements/${item.id}`}>{i18next.t('label.settlement', { ns: 'common' })} #{item.id} · {i18next.t('label.booking', { ns: 'common' })} #{item.bookingId}</Link>
+            <Link to={`/finance/deposit-settlements/${item.id}`}>{i18next.t('label.settlement', { ns: 'common', lng: locale })} #{item.id} · {i18next.t('label.booking', { ns: 'common', lng: locale })} #{item.bookingId}</Link>
             <strong>{money(item.amount, 'CNY', locale)} · {settlementKindLabel(item.kind, locale)}</strong><small>{dateTime(item.createTime, locale)}</small>
           </div>) : <p className="notice">{t("pair.noPending")}</p>}
         </article>

@@ -94,7 +94,7 @@ export function TaskInboxPage() {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">{i18next.t('decor.tasks', { ns: 'common' })}</p><h2>{l("copy.task.inbox")}</h2><p>{l("copy.task.status.assignment.and.action.rules.come.from.the.server")}</p></div>
+      <div><p className="kicker">{i18next.t('decor.tasks', { ns: 'common', lng: locale })}</p><h2>{l("copy.task.inbox")}</h2><p>{l("copy.task.status.assignment.and.action.rules.come.from.the.server")}</p></div>
       <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>
     <div className="room-status-filters" aria-label={l("copy.task.scope")}>
@@ -125,9 +125,9 @@ export function TaskInboxPage() {
       <p className="room-board-count">{i18next.t('list.tasksPage', { ns: 'common', lng: locale, count: result.total, page: result.page })}</p>
       {result.items.length === 0 ? <p className="notice">{l("copy.no.tasks.match.these.filters")}</p> : <div className="work-order-list">
         {result.items.map((task) => <article className="panel task-inbox-card" key={task.id}>
-          <div className="panel-heading"><div><small>{taskTypeLabel(task.taskType, locale)} · {i18next.t('label.task', { ns: 'common' })} #{task.id}</small><h3>{task.title}</h3></div><strong>{taskStatus(task.status, locale)}</strong></div>
+          <div className="panel-heading"><div><small>{taskTypeLabel(task.taskType, locale)} · {i18next.t('label.task', { ns: 'common', lng: locale })} #{task.id}</small><h3>{task.title}</h3></div><strong>{taskStatus(task.status, locale)}</strong></div>
           <p>{task.description || l("copy.no.description")}</p>
-          <div className="room-board-facts"><span>{task.roomNumber ? `${l("copy.room")} ${task.roomNumber}` : task.targetRole ? `${l("copy.target.role")} ${roleLabel(task.targetRole, locale)}` : l("copy.general.task")}{task.priority != null ? ` · ${l("copy.priority")} ${workOrderPriority(task.priority, locale)}` : ''}</span><span>{l("copy.assignee")}：{task.assignees || l("copy.unclaimed.unassigned")}</span><span>{l("copy.created")} {dateTime(task.createTime, locale)} · {l("copy.updated")} {dateTime(task.updateTime, locale)}</span></div>
+          <div className="room-board-facts"><span>{task.roomNumber ? `${l("copy.room")} ${task.roomNumber}` : task.targetRole ? `${l("copy.target.role")} ${roleLabel(task.targetRole, locale)}` : l("copy.general.task")}{task.priority != null ? ` · ${l("copy.priority")} ${workOrderPriority(task.priority, locale)}` : ''}</span><span>{l("copy.assignee")}: {task.assignees || l("copy.unclaimed.unassigned")}</span><span>{l("copy.created")} {dateTime(task.createTime, locale)} · {l("copy.updated")} {dateTime(task.updateTime, locale)}</span></div>
           <div className="room-board-links"><Link to={`/tasks/${task.id}`}>{l("copy.view.task.details")}</Link>{destination(task) && <Link to={destination(task)!}>{l("copy.open.related.record")}</Link>}</div>
           {task.status !== 2 && task.status !== 3 && <div className="task-inbox-actions">
             {task.claimable && <button type="button" disabled={busyId != null} onClick={() => void run(task, () => claimTask(task.id), 'copy.claimed')}>{l("copy.claim")}</button>}

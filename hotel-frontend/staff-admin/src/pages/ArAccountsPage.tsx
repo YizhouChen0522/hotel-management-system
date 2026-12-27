@@ -87,7 +87,7 @@ export function ArAccountsPage() {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">{i18next.t('decor.arAccounts', { ns: 'common' })}</p><h2>{l("copy.accounts.receivable")}</h2>
+      <div><p className="kicker">{i18next.t('decor.arAccounts', { ns: 'common', lng: locale })}</p><h2>{l("copy.accounts.receivable")}</h2>
         <p>{l("ar.verifiedCollectionGuidance")}</p></div>
       <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>
@@ -109,7 +109,7 @@ export function ArAccountsPage() {
     </form>}
     <form className="filter-bar" onSubmit={applyFilters}>
       <label>{l("copy.status")}<select value={status} onChange={(event) => setStatus(event.target.value)}>
-        <option value="">{l("copy.all")}</option><option value="ACTIVE">{i18next.t('status.active', { ns: 'common' })}</option><option value="INACTIVE">{i18next.t('status.inactive', { ns: 'common' })}</option>
+        <option value="">{l("copy.all")}</option><option value="ACTIVE">{i18next.t('status.active', { ns: 'common', lng: locale })}</option><option value="INACTIVE">{i18next.t('status.inactive', { ns: 'common', lng: locale })}</option>
       </select></label>
       <label>{l("copy.type")}<select value={accountType} onChange={(event) => setAccountType(event.target.value)}>
         <option value="">{l("copy.all")}</option>{accountTypes.map((type) => <option key={type} value={type}>{arAccountLabel(type, locale)}</option>)}

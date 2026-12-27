@@ -4,11 +4,12 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError, apiFetch } from '../lib/api/client'
 import { useAuth } from '../features/auth/auth-context'
 import { dateTime, money } from '../features/reservation/format'
-import { folioItemLabel, folioStatusLabel, fundingSourceLabel, guestRoleLabel, paymentStatusLabel } from '../i18n/business-labels'
+import { folioItemDescriptionLabel, folioItemLabel, folioStatusLabel, fundingSourceLabel, guestRoleLabel, paymentStatusLabel } from '../i18n/business-labels'
 import {
   applyStayAdjustment,
   changeStayRoom,
   checkOutStay,
+  createFolioRefund,
   getBooking,
   getRoom,
   getRoomChangeOptions,
@@ -59,6 +60,7 @@ export function StayDetailPage() {
   const [hotelDate, setHotelDate] = useState<string | null>(null)
   const [refunds, setRefunds] = useState<FolioRefund[]>([])
   const [refundReason, setRefundReason] = useState('')
+  const [refundRequestReason, setRefundRequestReason] = useState('')
   const [roomChangeOptions, setRoomChangeOptions] = useState<RoomChangeOptions | null>(null)
   const [operation, setOperation] = useState<'ROOM_CHANGE' | 'EXTENSION' | 'EARLY' | 'LATE' | null>(null)
   const [selectedRoomId, setSelectedRoomId] = useState('')
@@ -213,6 +215,15 @@ export function StayDetailPage() {
     }
   }
 
+  async function requestRefund() {
+    if (!folio || balance >= 0 || !refundRequestReason.trim() || busy) return
+    await runOperation(
+      () => createFolioRefund(folio.id, Number((-balance).toFixed(2)), refundRequestReason),
+      l("stay.walletRefundRequestedNotice"),
+    )
+    setRefundRequestReason('')
+  }
+
   async function confirmRefund() {
     if (!folio || !pendingRefund || !refundReason.trim() || busy) return
     await runOperation(
@@ -230,9 +241,9 @@ export function StayDetailPage() {
       <Link className="back-link" to="/stays">{l("copy.back.to.stays")}</Link>
       <div className="page-heading">
         <div>
-          <p className="kicker">{i18next.t('label.stay', { ns: 'common' })} #{stay.id}</p>
+          <p className="kicker">{i18next.t('label.stay', { ns: 'common', lng: locale })} #{stay.id}</p>
           <h2>{guests[0] ? `${guests[0].firstName} ${guests[0].lastName}` : booking.bookerName || l("copy.registered.guests")}</h2>
-          <p>{i18next.t('label.booking', { ns: 'common' })} #{booking.id} · {currentRoom ? `${l("copy.room")} ${currentRoom.roomNumber}` : l("copy.room.released")}</p>
+          <p>{i18next.t('label.booking', { ns: 'common', lng: locale })} #{booking.id} · {currentRoom ? `${l("copy.room")} ${currentRoom.roomNumber}` : l("copy.room.released")}</p>
         </div>
         <span className={`stay-badge stay-${stay.status}`}>{stayStatus(stay.status, locale)}</span>
       </div>
@@ -432,7 +443,7 @@ export function StayDetailPage() {
 
       <article className="panel">
         <div className="panel-heading">
-          <div><h3>{i18next.t('label.folio', { ns: 'common' })} #{folio.id}</h3><p>{l("stay.folioBalanceGuidance")}</p></div>
+          <div><h3>{i18next.t('label.folio', { ns: 'common', lng: locale })} #{folio.id}</h3><p>{l("stay.folioBalanceGuidance")}</p></div>
           <strong>{folioStatus(folio.status, locale)}</strong>
         </div>
         <div className="folio-totals">
@@ -448,7 +459,7 @@ export function StayDetailPage() {
             <tbody>
               {folio.items.map((item) => (
                 <tr key={item.id}>
-                  <td>{item.businessDate}</td><td>{folioItemLabel(item.itemType, locale)}</td><td>{item.description}</td>
+                  <td>{item.businessDate}</td><td>{folioItemLabel(item.itemType, locale)}</td><td>{folioItemDescriptionLabel(item.itemType, item.description, locale)}</td>
                   <td>{item.quantity}</td><td>{money(item.amount, folio.currency, locale)}</td><td>{item.sourceType || '—'}</td>
                 </tr>
               ))}
@@ -475,11 +486,11 @@ export function StayDetailPage() {
           <label>
             {l("copy.payment.method")}
             <select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
-              <option value="CREDIT_CARD">{i18next.t('payment.creditCard', { ns: 'common' })}</option>
-              <option value="DEBIT_CARD">{i18next.t('payment.debitCard', { ns: 'common' })}</option>
-              <option value="ONLINE">{i18next.t('payment.online', { ns: 'common' })}</option>
-              <option value="OTHER">{i18next.t('payment.other', { ns: 'common' })}</option>
-              <option value="CASH">{i18next.t('payment.cash', { ns: 'common' })}</option>
+              <option value="CREDIT_CARD">{i18next.t('payment.creditCard', { ns: 'common', lng: locale })}</option>
+              <option value="DEBIT_CARD">{i18next.t('payment.debitCard', { ns: 'common', lng: locale })}</option>
+              <option value="ONLINE">{i18next.t('payment.online', { ns: 'common', lng: locale })}</option>
+              <option value="OTHER">{i18next.t('payment.other', { ns: 'common', lng: locale })}</option>
+              <option value="CASH">{i18next.t('payment.cash', { ns: 'common', lng: locale })}</option>
             </select>
           </label>
           <label>{l("copy.external.reference")}<input value={referenceNo} onChange={(event) => setReferenceNo(event.target.value)} maxLength={100} placeholder={l("copy.receipt.or.provider.reference")} /></label>
@@ -490,7 +501,7 @@ export function StayDetailPage() {
       {stay.status === 1 && balance < 0 && (
         <article className="action-panel checkout-blocker">
           <div>
-            <p className="kicker">{i18next.t('decor.folioCredit', { ns: 'common' })}</p>
+            <p className="kicker">{i18next.t('decor.folioCredit', { ns: 'common', lng: locale })}</p>
             <h3>{l("copy.refund.due")} {money(-balance, folio.currency, locale)}</h3>
             <p>{l("copy.walletRefundCheckoutBlocker")}</p>
           </div>
@@ -501,15 +512,22 @@ export function StayDetailPage() {
               {pendingRefund ? (
                 <div className="actions">
                   <span>{l("copy.refund")}{pendingRefund.id} · {paymentStatusLabel(String(pendingRefund.status), locale)} · {fundingSourceLabel(pendingRefund.destination, locale)} · {money(pendingRefund.amount, pendingRefund.currency, locale)}</span>
-                  {canConfirmRefund && (
+                  {canConfirmRefund && pendingRefund.requestedBy !== session?.user.id && (
                     <>
                       <label>{l("copy.review.reason")}<textarea value={refundReason} onChange={(event) => setRefundReason(event.target.value)} maxLength={255} /></label>
                       <ActionConfirm label={l("copy.confirm.wallet.refund")} message={l("copy.confirm.this.folio.refund.and.credit.the.customer.wallet")} disabled={busy || !refundReason.trim()} onConfirm={() => void confirmRefund()} />
                     </>
                   )}
+                  {canConfirmRefund && pendingRefund.requestedBy === session?.user.id && (
+                    <p className="workflow-note">{l("stay.refundSelfApprovalNote")}</p>
+                  )}
                 </div>
               ) : (
-                <p className="workflow-note">{l("stay.customerRefundRequestGuidance")}</p>
+                <div className="actions">
+                  <p className="workflow-note">{l("stay.customerRefundRequestGuidance")}</p>
+                  <label>{l("copy.refund.request.reason")}<textarea value={refundRequestReason} onChange={(event) => setRefundRequestReason(event.target.value)} maxLength={255} /></label>
+                  <ActionConfirm label={l("copy.initiate.wallet.refund")} message={l("copy.initiate.wallet.refund.confirm")} disabled={busy || !refundRequestReason.trim()} onConfirm={() => void requestRefund()} />
+                </div>
               )}
             </>
           )}
@@ -531,7 +549,7 @@ export function StayDetailPage() {
 
       {stay.status === 1 && balance === 0 && (
         <article className="action-panel">
-          <div><p className="kicker">{i18next.t('decor.departure', { ns: 'common' })}</p><h3>{l("copy.check.out")}</h3><p>{l("copy.checkoutRoomStatusEffect")}</p></div>
+          <div><p className="kicker">{i18next.t('decor.departure', { ns: 'common', lng: locale })}</p><h3>{l("copy.check.out")}</h3><p>{l("copy.checkoutRoomStatusEffect")}</p></div>
           {checkoutDateGuidance && <p className="warning-banner">{l("copy.review.the.checkout.date.first")}{checkoutDateGuidance}</p>}
           <div className="actions">
             <ActionConfirm
@@ -555,7 +573,7 @@ export function StayDetailPage() {
           </div>
           {turnovers.length === 0 ? <p className="warning-banner">{l("copy.no.turnover.loaded.refresh.or.check.housekeeping.tasks")}</p> : turnovers.map((task) => (
             <div className="record-row" key={task.id}>
-              <span>{l("copy.room")} {rooms[task.roomId]?.roomNumber || `#${task.roomId}`}<small>{i18next.t('label.turnover', { ns: 'common' })} #{task.id} · {i18next.t('label.task', { ns: 'common' })} #{task.taskId}</small></span>
+              <span>{l("copy.room")} {rooms[task.roomId]?.roomNumber || `#${task.roomId}`}<small>{i18next.t('label.turnover', { ns: 'common', lng: locale })} #{task.id} · {i18next.t('label.task', { ns: 'common', lng: locale })} #{task.taskId}</small></span>
               <strong>{turnoverStatus(task.status, locale)}</strong>
               <small>{dateTime(task.createTime, locale)}</small>
             </div>

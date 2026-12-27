@@ -127,7 +127,7 @@ export function AttendancePage() {
     </form>
     {error && <p className="error-banner" role="alert">{error}</p>}
     {loading ? <p>{l("copy.loading.attendance")}</p> : !result?.items.length ? <p className="notice">{l("copy.no.attendance.records")}</p> : <>
-      {result.items.map((item) => <div className="record-row" key={item.id}><div><strong>#{item.id} · {l("copy.employee")}{item.employeeId}</strong><p>{l("copy.check.in")}：{item.effectiveCheckIn}</p><p>{l("copy.check.out")}：{item.effectiveCheckOut || l("copy.in.progress")} · {item.exceptionCode || l("copy.no.exception")}</p></div></div>)}
+      {result.items.map((item) => <div className="record-row" key={item.id}><div><strong>#{item.id} · {l("copy.employee")}{item.employeeId}</strong><p>{l("copy.check.in")}: {item.effectiveCheckIn}</p><p>{l("copy.check.out")}: {item.effectiveCheckOut || l("copy.in.progress")} · {item.exceptionCode || l("copy.no.exception")}</p></div></div>)}
       <div className="pager"><span>{i18next.t('list.recordsPage', { ns: 'common', lng: locale, count: result.total, page: result.page })}</span><button disabled={page <= 1} onClick={() => { setPage(page - 1); setLoading(true) }}>{l("copy.previous")}</button><button disabled={!result.hasNext} onClick={() => { setPage(page + 1); setLoading(true) }}>{l("copy.next")}</button></div>
     </>}
     <hr />
@@ -152,7 +152,7 @@ export function AttendancePage() {
       {correctionResult.items.map((item) => <div className="record-row" key={item.id}><div>
         <strong>{l("copy.correction")}{item.id} · {attendanceCorrectionLabel(item.correctionType, locale)} · {l(['copy.pending.review', 'copy.approved', 'copy.rejected'][item.status] || String(item.status))}</strong>
         <p>{l("copy.employee")}{item.employeeId} · {l("copy.attendance")} #{item.sessionId || l("copy.new.record")} · {item.reason}</p>
-        <p>{l("copy.check.in")}：{item.requestedCheckIn || l("copy.keep.original")} · {l("copy.check.out")}：{item.requestedCheckOut || l("copy.keep.original")}</p>
+        <p>{l("copy.check.in")}: {item.requestedCheckIn || l("copy.keep.original")} · {l("copy.check.out")}: {item.requestedCheckOut || l("copy.keep.original")}</p>
         {item.decisionNote && <p>{l("copy.review.note")}{item.decisionNote}</p>}
       </div><div className="actions">
         {correctionTab === 'pending' && item.approverUserIdSnapshot === null && <button disabled={busy} onClick={() => void reviewCorrection(item.id, 'claim')}>{l("copy.claim")}</button>}

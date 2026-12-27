@@ -46,9 +46,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/auth/login",
+                                "/api/auth/logout",
                                 "/api/auth/register/customer",
                                 "/api/internal/auth/login",
+                                "/api/internal/auth/logout",
                                 "/api/public/auth/customer/login",
+                                "/api/public/auth/customer/logout",
                                 "/api/public/auth/customer/register",
                                 "/api/public/catalog/**",
                                 "/api/public/site/**",

@@ -27,7 +27,13 @@ public class StaffDirectService {
     private final DepositMapper depositMapper;
     private final BookingService bookingService;
     private final SysAuditLogMapper audits;
+    private final com.johnny.hotel.businessdate.BusinessDateService businessDates;
     private final Clock clock;
+
+    private LocalDate operatingDate() {
+        var control = businessDates == null ? null : businessDates.current();
+        return control != null && control.getBusinessDate() != null ? control.getBusinessDate() : LocalDate.now(clock);
+    }
 
     public record Created(Long bookingId,Long bookerGuestId,Long primaryGuestId,Long reservedRoomId,
                           Long policyId,BigDecimal acceptedQuote,Long depositPaymentId,Integer status) {}
@@ -85,7 +91,7 @@ public class StaffDirectService {
             return view(existing,actor.id());
         }
         require(request.getReservedRoomId()!=null,"A concrete room is required");
-        require(request.getCheckInDate()!=null&&!request.getCheckInDate().isBefore(LocalDate.now(clock))
+        require(request.getCheckInDate()!=null&&!request.getCheckInDate().isBefore(operatingDate())
                 &&request.getCheckOutDate()!=null&&request.getCheckOutDate().isAfter(request.getCheckInDate()),"Invalid future stay dates");
         require(request.getGuestCount()!=null&&request.getGuestCount()>0,"Guest count must be positive");
         var type=roomTypes.selectById(request.getRoomTypeId());

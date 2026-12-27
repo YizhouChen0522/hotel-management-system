@@ -46,7 +46,7 @@ public class StayAdjustmentService {
         require(stayContext.reservation(stayId) != null, "Booking does not exist");
         return adjustments.readNights(stayId);
     }
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public StayAdjustment apply(Long stayId,StayAdjustmentRequest request) {
         return applyAs(stayId, request, actor());
     }

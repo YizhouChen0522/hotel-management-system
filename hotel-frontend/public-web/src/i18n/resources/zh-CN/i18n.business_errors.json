@@ -30,6 +30,7 @@
   "pair.AUTH_RATE_LIMITED_GENERIC": "操作过于频繁，请稍后重试。",
   "pair.AUTH_SERVICE_UNAVAILABLE": "登录服务暂不可用，请稍后重试。",
   "pair.RESOURCE_NOT_FOUND": "未找到请求的记录。",
+  "pair.METHOD_NOT_ALLOWED": "当前接口不支持该请求方式。",
   "pair.REQUEST_INVALID": "提交的信息格式有误，请检查后重试。",
   "pair.DATA_CONFLICT": "当前状态已发生变化，请刷新页面后重试。",
   "pair.INTERNAL_SERVER_ERROR": "服务暂时异常，请稍后重试。",

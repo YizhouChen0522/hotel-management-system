@@ -8,13 +8,14 @@ import { ClientApiError } from "@/lib/api/client-fetch";
 import type { InvoiceView } from "@/types/financial";
 import { accountApi } from "./account-api";
 import { currency, dateTime } from "./format";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocale as useIntlLocale } from 'next-intl';
+import { parseLocale } from '@/i18n/locale';
 
 import { customerError } from "@/i18n/errors";
-import { folioItemLabel } from "@/i18n/status";
+import { folioItemDescriptionLabel, folioItemLabel } from "@/i18n/status";
 
 export function InvoiceDetail({ id }: { id: number }) {
-  const { locale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const a = useTranslations('account');
   const common = useTranslations('common');
   const displayMoney = (value: number, code: string) => currency(value, code, locale);
@@ -53,7 +54,7 @@ export function InvoiceDetail({ id }: { id: number }) {
         {lines.map((line) => (
           <div className="data-row" key={line.id}>
             <span>{line.lineNumber}</span>
-            <span><strong>{line.description}</strong><small>{folioItemLabel(line.itemType, common)} · {line.businessDate}</small></span>
+            <span><strong>{folioItemDescriptionLabel(line.itemType, line.description, common)}</strong><small>{folioItemLabel(line.itemType, common)} · {line.businessDate}</small></span>
             <span>{line.quantity} × {displayMoney(line.unitPrice, invoice.currency)}</span>
             <b>{displayMoney(line.amount, invoice.currency)}</b>
           </div>

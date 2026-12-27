@@ -59,7 +59,7 @@ export function TaskDetailPage() {
       ? `/housekeeping?roomId=${context.roomId}` : null
 
   return <section>
-    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.taskDetail', { ns: 'common' })}</p><h2>{i18next.t('label.task', { ns: 'common' })} #{id}</h2></div>
+    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.taskDetail', { ns: 'common', lng: locale })}</p><h2>{i18next.t('label.task', { ns: 'common', lng: locale })} #{id}</h2></div>
       <div className="actions"><Link to="/tasks">{l("copy.back.to.tasks")}</Link><button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button></div>
     </div>
     {(!validId || error) && <p className="error-banner" role="alert">{validId ? error : l("copy.invalid.task.id")}</p>}

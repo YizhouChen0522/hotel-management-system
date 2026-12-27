@@ -85,5 +85,20 @@
   "pair.noRefunds": "No refunds.",
   "pair.noAr": "No AR entries.",
   "pair.relatedMovements": "Related money movements",
-  "pair.noRelatedMovements": "No directly related money movements."
+  "pair.noRelatedMovements": "No directly related money movements.",
+  "pair.invoices": "Official invoices",
+  "pair.noInvoices": "No invoices issued yet.",
+  "pair.invoiceIssued": "Issued",
+  "pair.invoiceVoided": "Voided",
+  "pair.invoiceRequiresClosed": "Official invoices can only be issued after the folio is completed and closed with a zero balance.",
+  "pair.issueInvoice": "Issue official invoice",
+  "pair.recipientName": "Recipient name / title",
+  "pair.recipientEmail": "Recipient email (optional)",
+  "pair.billingAddress": "Billing address (optional)",
+  "pair.taxIdentifier": "Tax ID (optional)",
+  "pair.voidInvoice": "Void invoice",
+  "pair.voidReason": "Void reason",
+  "pair.invoiceIssuedNotice": "Official invoice issued.",
+  "pair.invoiceVoidedNotice": "Invoice voided.",
+  "pair.invoiceActionFailed": "Invoice action failed"
 }

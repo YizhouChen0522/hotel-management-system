@@ -8,7 +8,8 @@ import { bookingApi } from "@/features/booking/booking-api";
 import { money } from "@/features/booking/format";
 import { ClientApiError, requestKey } from "@/lib/api/client-fetch";
 import type { Availability, Booking, CheckoutSession, PaymentAttempt, PublicQuote, RoomType } from "@/types/booking";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocale as useIntlLocale } from 'next-intl';
+import { parseLocale } from '@/i18n/locale';
 import { paymentState } from "@/i18n/status";
 import { customerError } from "@/i18n/errors";
 
@@ -21,7 +22,7 @@ const addDays = (date: string, offset: number) => {
 };
 
 export function BookingFlow() {
-  const { locale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const t = useTranslations('common');
   const statusT = useTranslations('common');
   const { session, logout } = useAuth();
@@ -115,14 +116,14 @@ export function BookingFlow() {
   }
 
   if (booking) return <section className="booking-panel confirmation-panel">
-    <p className="eyebrow">{t('decor.reservationReceived')}</p><h1>{t('booking.created')}</h1>
+    <p className="eyebrow"><Link href="/">{t('nav.backHome')}</Link></p><p className="eyebrow">{t('decor.reservationReceived')}</p><h1>{t('booking.created')}</h1>
     <p>{t('booking.number')} <strong>#{booking.id}</strong> · {t('booking.amount')} {money(booking.totalPrice, 'CNY', locale)}. {t('booking.nextStep')}</p>
     <div className="form-actions"><Link className="button-primary" href={`/bookings/${booking.id}`}>{t('booking.details')}</Link><Link className="button-secondary" href="/bookings">{t('nav.bookings')}</Link></div>
   </section>;
 
   return <div className="booking-grid">
     <form className="booking-panel" onSubmit={searchRooms}>
-      <p className="eyebrow">{t('decor.planYourStay')}</p><h1>{t('booking.find')}</h1>
+      <p className="eyebrow"><Link href="/">{t('nav.backHome')}</Link></p><p className="eyebrow">{t('decor.planYourStay')}</p><h1>{t('booking.find')}</h1>
       <div className="form-grid">
         <label>{t('booking.roomType')}<select value={search.roomTypeId} onChange={(e) => setSearch({ ...search, roomTypeId: e.target.value })} required>{roomTypes.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></label>
         <label>{t('booking.guests')}<input type="number" min={1} max={selected?.capacity || 20} value={search.guestCount} onChange={(e) => setSearch({ ...search, guestCount: Number(e.target.value) })}/></label>

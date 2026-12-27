@@ -94,6 +94,7 @@ export interface FolioRefund {
   destination: string
   reason: string
   processReason: string | null
+  requestedBy?: number | null
   createTime: string
   processedTime: string | null
 }

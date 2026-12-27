@@ -107,7 +107,7 @@ export function CashierPage() {
   }
 
   return <section>
-    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.cashier', { ns: 'common' })}</p><h2>{l("copy.cashier.workbench")}</h2><p>{l("cashier.businessDateRules")}</p></div>
+    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.cashier', { ns: 'common', lng: locale })}</p><h2>{l("copy.cashier.workbench")}</h2><p>{l("cashier.businessDateRules")}</p></div>
       <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>
     {error && <p className="error-banner" role="alert">{error}</p>}

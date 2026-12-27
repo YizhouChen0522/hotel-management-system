@@ -23,7 +23,7 @@ public class RefundAccess {
                 && (u.getApplyRoleCode()==null || "CUSTOMER".equals(u.getApplyRoleCode()));
     }
     public void read(Long actor,Long owner) {customer(owner);if(actor.equals(owner))return;operational(actor,false);}
-    public void create(Long actor,Long owner){customer(owner);if(!actor.equals(owner))throw denied();}
+    public void create(Long actor,Long owner){customer(owner);if(actor.equals(owner))return;operational(actor,false);}
     public void approve(Long actor,Long owner){operational(actor,true);customer(owner);if(actor.equals(owner))throw denied();}
     public void operational(Long actor,boolean approval) {
         var u=users.selectById(actor);var r=roles(actor);

@@ -36,7 +36,7 @@ export function FinanceBookingPage() {
 
   const currency = detail?.currency || 'CNY'
   return <section>
-    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.financeBooking', { ns: 'common' })}</p><h2>{i18next.t('label.booking', { ns: 'common' })} #{id} {t("pair.bookingFacts")}</h2></div>
+    <div className="page-heading"><div><p className="kicker">{i18next.t('decor.financeBooking', { ns: 'common', lng: locale })}</p><h2>{i18next.t('label.booking', { ns: 'common', lng: locale })} #{id} {t("pair.bookingFacts")}</h2></div>
       <div className="actions"><Link to="/finance">{t("pair.backOverview")}</Link><button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t("pair.refresh")}</button></div>
     </div>
     {(!validId || error) && <p className="error-banner" role="alert">{validId ? error : t("pair.invalidBooking")}</p>}
@@ -46,10 +46,10 @@ export function FinanceBookingPage() {
         <div className="room-board-facts"><span>{t("pair.status")} {reservationStatus(detail.status, locale)}</span><span>{t("pair.source")} {reservationSourceLabel(detail.reservationSource, locale)}</span>
           <span>{t("pair.arrival")} {detail.checkInDate} · {t("pair.departure")} {detail.checkOutDate}</span>
           <span>{t("pair.contractPrice")} {money(detail.contractAmount, currency, locale)}</span>
-          <span>{i18next.t('label.policy', { ns: 'common' })} {detail.policyName || t("pair.legacyPolicy")}{detail.policyVersion ? ` · v${detail.policyVersion}` : ''}</span>
-          <span>{i18next.t('label.depositAccount', { ns: 'common' })} {detail.depositAccountId ? `#${detail.depositAccountId}` : t("pair.none")}</span>
+          <span>{i18next.t('label.policy', { ns: 'common', lng: locale })} {detail.policyName || t("pair.legacyPolicy")}{detail.policyVersion ? ` · v${detail.policyVersion}` : ''}</span>
+          <span>{i18next.t('label.depositAccount', { ns: 'common', lng: locale })} {detail.depositAccountId ? `#${detail.depositAccountId}` : t("pair.none")}</span>
         </div>
-        {detail.folioId && <p><Link to={`/finance/folios/${detail.folioId}`}>{t("pair.viewFolio")} #{detail.folioId}</Link> · {i18next.t('label.stay', { ns: 'common' })} #{detail.stayId}</p>}
+        {detail.folioId && <p><Link to={`/finance/folios/${detail.folioId}`}>{t("pair.viewFolio")} #{detail.folioId}</Link> · {i18next.t('label.stay', { ns: 'common', lng: locale })} #{detail.stayId}</p>}
       </article>
       <article className="panel"><h3>{t("pair.deposit")}</h3>
         {detail.depositBalance ? <div className="room-board-facts"><span>{t("pair.received")} {money(detail.depositBalance.received, currency, locale)}</span>
@@ -66,7 +66,7 @@ export function FinanceBookingPage() {
           <strong>#{payment.id} · {fundingSourceLabel(payment.paymentMethod, locale)} · {money(payment.amount, currency, locale)}</strong><small>{payment.businessDate} · {dateTime(payment.receivedTime, locale)}</small>
         </div>) : <p className="notice">{t("pair.noPayments")}</p>}</article>
         <article className="panel"><h3>{t("pair.folioTransfer")}</h3>{detail.transfers.length ? detail.transfers.map((transfer) => <div className="record-row" key={transfer.id}>
-          <strong>#{transfer.id} · {money(transfer.amount, currency, locale)}</strong><Link to={`/finance/folios/${transfer.folioId}`}>{i18next.t('label.folio', { ns: 'common' })} #{transfer.folioId}</Link><small>{transfer.businessDate}</small>
+          <strong>#{transfer.id} · {money(transfer.amount, currency, locale)}</strong><Link to={`/finance/folios/${transfer.folioId}`}>{i18next.t('label.folio', { ns: 'common', lng: locale })} #{transfer.folioId}</Link><small>{transfer.businessDate}</small>
         </div>) : <p className="notice">{t("pair.noTransfers")}</p>}</article>
       </div>
       <div className="finance-columns">

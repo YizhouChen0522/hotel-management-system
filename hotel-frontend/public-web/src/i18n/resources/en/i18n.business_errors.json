@@ -30,6 +30,7 @@
   "pair.AUTH_RATE_LIMITED_GENERIC": "Too many requests. Try again shortly.",
   "pair.AUTH_SERVICE_UNAVAILABLE": "Sign-in is temporarily unavailable. Try again shortly.",
   "pair.RESOURCE_NOT_FOUND": "The requested record was not found.",
+  "pair.METHOD_NOT_ALLOWED": "This HTTP method is not allowed for the requested endpoint.",
   "pair.REQUEST_INVALID": "The submitted information is invalid. Review the form and try again.",
   "pair.DATA_CONFLICT": "This action conflicts with the latest booking state. Refresh and review the details.",
   "pair.INTERNAL_SERVER_ERROR": "Something went wrong. Try again shortly.",

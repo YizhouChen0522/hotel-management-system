@@ -135,7 +135,7 @@ export function ArAccountDetailPage() {
 
   return <section>
     <div className="page-heading">
-      <div><p className="kicker">{i18next.t('decor.arAccount', { ns: 'common' })}</p><h2>{l("copy.ar.account")}{id}</h2>
+      <div><p className="kicker">{i18next.t('decor.arAccount', { ns: 'common', lng: locale })}</p><h2>{l("copy.ar.account")}{id}</h2>
         <Link to="/finance/ar">{l("copy.back.to.ar.accounts")}</Link> · <Link to="/finance">{l("copy.finance.workbench")}</Link></div>
       <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{l("copy.refresh")}</button>
     </div>
@@ -151,10 +151,10 @@ export function ArAccountDetailPage() {
       <p className="notice">{l("copy.currency")} {account.account.currency} · {l("copy.payment.terms")} {account.account.paymentTermsDays ?? l("copy.not.set")} {l("copy.days")} · {l("copy.customer.contact")} {account.account.contactName || '—'}</p>
       <div className="finance-columns">
         <article className="panel">
-          <h3>{i18next.t('decor.arTransfer', { ns: 'common' })}</h3>
+          <h3>{i18next.t('decor.arTransfer', { ns: 'common', lng: locale })}</h3>
           <p>{l("copy.arTransferEligibility")}</p>
           {account.account.status === 'ACTIVE' ? <form className="form-grid" onSubmit={prepareTransfer}>
-            <label>{i18next.t('label.folio', { ns: 'common' })} ID<input type="number" required min="1" value={folioId} onChange={(event) => setFolioId(event.target.value)} /></label>
+            <label>{i18next.t('label.folio', { ns: 'common', lng: locale })} ID<input type="number" required min="1" value={folioId} onChange={(event) => setFolioId(event.target.value)} /></label>
             <label>{l("copy.transfer.amount")}<input type="number" required min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
             <label className="wide">{l("copy.reason")}<input maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
             <button type="submit" disabled={saving}>{l("copy.review.transfer")}</button>
@@ -197,7 +197,7 @@ export function ArAccountDetailPage() {
         {statement?.items.length ? statement.items.map((entry) => <div className="record-row" key={entry.id}>
           <strong>#{entry.id} · {arEntryLabel(entry.entryType, locale)} · {money(entry.amount, entry.currency, locale)}</strong>
           <span>{l("copy.business.date")} {entry.postingBusinessDate} · {dateTime(entry.occurredAt, locale)}</span>
-          {entry.folioId && <Link to={`/finance/folios/${entry.folioId}`}>{i18next.t('label.folio', { ns: 'common' })} #{entry.folioId}</Link>}
+          {entry.folioId && <Link to={`/finance/folios/${entry.folioId}`}>{i18next.t('label.folio', { ns: 'common', lng: locale })} #{entry.folioId}</Link>}
           {entry.paymentMethod && <small>{fundingSourceLabel(entry.paymentMethod, locale)} · {entry.externalReference || l("copy.no.external.reference")}</small>}
           {entry.reason && <small>{entry.reason}</small>}
         </div>) : <p className="notice">{l("copy.no.ar.entries.yet")}</p>}

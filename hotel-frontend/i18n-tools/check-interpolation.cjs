@@ -28,6 +28,7 @@ for (const locale of ['zh-CN', 'en']) {
     const flat = JSON.parse(fs.readFileSync(path.join(directory, file), 'utf8'));
     const nested = {};
     for (const [key, value] of Object.entries(flat)) {
+      assert.ok(value.trim().length > 0, `Empty translation value in public-web/${locale}/${file}:${key}`);
       const parts = key.split('.');
       let target = nested;
       for (const part of parts.slice(0, -1)) target = target[part] || (target[part] = {});
@@ -52,7 +53,7 @@ for (const locale of ['zh-CN', 'en']) {
   }
 }
 
-// Contract check: verify all dynamic label keys in staff-admin/src/i18n/business-labels.ts exist in common.json
+// Contract check 1: verify all dynamic label keys in staff-admin/src/i18n/business-labels.ts exist in common.json
 const labelsSource = fs.readFileSync(
   path.join(__dirname, '..', 'staff-admin', 'src', 'i18n', 'business-labels.ts'),
   'utf8',
@@ -63,10 +64,31 @@ const staffCommonZh = JSON.parse(
 const staffCommonEn = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'staff-admin', 'src', 'i18n', 'resources', 'en', 'common.json'), 'utf8'),
 );
-for (const match of labelsSource.matchAll(/'((?:payrollBlocked|checkoutAttention|timeReason|settlementReason|financeException|taskDetail|timelineEvent)\.[a-zA-Z0-9_]+)'/g)) {
+for (const [key, value] of Object.entries(staffCommonZh)) {
+  assert.ok(value.trim().length > 0, `Empty translation value in staff-admin/zh-CN/common.json:${key}`);
+}
+for (const [key, value] of Object.entries(staffCommonEn)) {
+  assert.ok(value.trim().length > 0, `Empty translation value in staff-admin/en/common.json:${key}`);
+}
+for (const match of labelsSource.matchAll(/'((?:payrollBlocked|checkoutAttention|timeReason|settlementReason|financeException|taskDetail|timelineEvent|folioItem|folioDesc|funding)\.[a-zA-Z0-9_]+)'/g)) {
   const key = match[1];
   assert.ok(key in staffCommonZh, `Missing zh-CN common.json key for business-labels.ts: ${key}`);
   assert.ok(key in staffCommonEn, `Missing en common.json key for business-labels.ts: ${key}`);
 }
 
-console.log('Staff and Customer parameter interpolation and dynamic label contract: OK');
+// Contract check 2: prevent React Compiler from freezing i18next.t(..., { ns: 'common' }) without lng in Staff pages
+const staffPagesDir = path.join(__dirname, '..', 'staff-admin', 'src', 'pages');
+for (const entry of fs.readdirSync(staffPagesDir)) {
+  if (!entry.endsWith('.tsx')) continue;
+  const content = fs.readFileSync(path.join(staffPagesDir, entry), 'utf8');
+  const stale = content.match(/i18next\.t\([^,]+,\s*\{\s*ns:\s*'[^']+'\s*\}\)/g);
+  assert.equal(stale, null, `staff-admin/src/pages/${entry} has i18next.t without lng: ${stale?.[0]}`);
+}
+
+// Contract check 3: verify obsolete Phase-1 compatibility files remain removed
+assert.ok(!fs.existsSync(path.join(__dirname, '..', 'public-web', 'src', 'i18n', 'LocaleProvider.tsx')),
+  'Legacy public-web LocaleProvider.tsx should remain removed');
+assert.ok(!fs.existsSync(path.join(__dirname, '..', 'staff-admin', 'src', 'i18n', 'locale-context.ts')),
+  'Legacy staff-admin locale-context.ts should remain removed');
+
+console.log('Staff and Customer parameter interpolation and Phase 4 regression contracts: OK');

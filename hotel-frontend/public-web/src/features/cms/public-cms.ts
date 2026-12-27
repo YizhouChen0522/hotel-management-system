@@ -7,14 +7,14 @@ export const getPublicNavigation = (locale: string) => serverApiGet<PublicNaviga
 export const getPublicPromotions = (locale: string) => serverApiGet<PublicPromotion[]>(endpoint("/promotions", locale));
 export const getPublicLocation = (locale: string) => serverApiGet<PublicLocation | null>(endpoint("/location", locale));
 export const getPublicScenes = (locale: string) => serverApiGet<PublicScene[]>(endpoint("/scenes", locale));
-export type DynamicSummary = { slug: string; title: string; themeKey: string; publishedAt: string | null };
+export type DynamicSummary = { slug: string; title: string; titleEn?: string | null; detailTitleLocale?: 'zh-CN' | 'en' | null; themeKey: string; publishedAt: string | null };
 export type DynamicBlock = {
   id: string; type: 'TEXT' | 'IMAGE' | 'VIDEO'; text: string | null;
   mediaUrl: string | null; alt: string | null; caption: string | null;
   fontFamily: string; fontSize: string; color: string; alignment: string;
 };
 export type DynamicPage = {
-  slug: string; locale: string; title: string; themeKey: string;
+  slug: string; locale: string; title: string; titleEn?: string | null; detailTitleLocale?: 'zh-CN' | 'en' | null; themeKey: string;
   version: number; publishedAt: string | null; blocks: DynamicBlock[];
 };
 export const getDynamicPages = (locale: string) =>

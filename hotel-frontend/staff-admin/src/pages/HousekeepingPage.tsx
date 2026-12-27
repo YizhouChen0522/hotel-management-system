@@ -25,7 +25,7 @@ import type { Room } from '../types/reservation'
 import type { RoomWorkOrder } from '../types/housekeeping'
 import { readSession } from '../lib/auth/session'
 import { useLocale } from '../i18n/useLocale'
-import { readLocale } from '../i18n/locale'
+import type { Locale } from '../i18n/locale'
 import { roomStatusLabel } from '../features/front-desk/room-status'
 
 const PAGE_SIZE = 10
@@ -137,7 +137,7 @@ export function HousekeepingPage() {
     <section>
       <div className="page-heading">
         <div>
-          <p className="kicker">{i18next.t('decor.housekeeping', { ns: 'common' })}</p>
+          <p className="kicker">{i18next.t('decor.housekeeping', { ns: 'common', lng: locale })}</p>
           <h2>{l("copy.housekeeping.and.room.release")}</h2>
           <p>{l("copy.turnoverWorkflowExplanation")}</p>
         </div>
@@ -165,14 +165,14 @@ export function HousekeepingPage() {
       {standaloneRoom && !loading && <section className="panel">
         <div className="panel-heading">
           <div><h3>{l("copy.room")} {standaloneRoom.roomNumber} · {l("copy.release.after.maintenance")}</h3><p>{l("copy.manualReleaseEligibility")}</p></div>
-          <span className={`room-status room-${standaloneRoom.status}`}>{roomStatus(standaloneRoom.status)}</span>
+          <span className={`room-status room-${standaloneRoom.status}`}>{roomStatus(standaloneRoom.status, locale)}</span>
         </div>
         {standaloneBlockers.length > 0 && <div className="blocker-box">
           <strong>{l("copy.blocking.work.orders.remain")}</strong>
-          {standaloneBlockers.map((order) => <p key={order.id}><Link to={`/work-orders/${order.id}`}>{i18next.t('label.workOrder', { ns: 'common' })} #{order.id} · {order.damageType}</Link></p>)}
+          {standaloneBlockers.map((order) => <p key={order.id}><Link to={`/work-orders/${order.id}`}>{i18next.t('label.workOrder', { ns: 'common', lng: locale })} #{order.id} · {order.damageType}</Link></p>)}
         </div>}
         {standaloneRoom.status === 3 && standaloneRelease && !standaloneRelease.allowed &&
-          <p className="warning-banner">{l("copy.room.cannot.be.released")}{releaseReason(standaloneRelease.reason)}</p>}
+          <p className="warning-banner">{l("copy.room.cannot.be.released")}{releaseReason(standaloneRelease.reason, locale)}</p>}
         {standaloneRoom.status === 3 && standaloneRelease?.allowed && <ActionConfirm
           label={l("copy.release.room.manually")}
           message={l("copy.ask.the.server.to.recheck.all.conditions.and.release.this.room")}
@@ -283,7 +283,7 @@ function TurnoverCard(props: CardProps) {
   const { row } = props
   const { turnover, room, cleaning, inspection, blockingOrders } = row
   const canAttemptRelease = room.status === 3 && row.releaseEligibility?.allowed === true
-  const blocker = row.releaseEligibility?.reason ? releaseReason(row.releaseEligibility.reason) : releaseBlocker(row)
+  const blocker = row.releaseEligibility?.reason ? releaseReason(row.releaseEligibility.reason, locale) : releaseBlocker(row, locale)
   const currentUserId = readSession()?.user.id
   const currentFollowupAssignment = row.followupTask?.assignments.find(
     (assignment) => assignment.isCurrent === 1,
@@ -293,17 +293,17 @@ function TurnoverCard(props: CardProps) {
     <article className="housekeeping-card">
       <div className="housekeeping-card-heading">
         <div>
-          <p className="kicker">{i18next.t('label.room', { ns: 'common' })} {room.roomNumber}</p>
+          <p className="kicker">{i18next.t('label.room', { ns: 'common', lng: locale })} {room.roomNumber}</p>
           <h3>{room.floor} {l("copy.floor")} · {room.roomTypeName || l("copy.guest.room")}</h3>
-          <p>{l("copy.from")} <Link to={`/stays/${turnover.stayId}`}>{i18next.t('label.stay', { ns: 'common' })} #{turnover.stayId}</Link> {l("copy.checkout.turnover")}</p>
+          <p>{l("copy.from")} <Link to={`/stays/${turnover.stayId}`}>{i18next.t('label.stay', { ns: 'common', lng: locale })} #{turnover.stayId}</Link> {l("copy.checkout.turnover")}</p>
         </div>
-        <span className={`room-status room-${room.status}`}>{roomStatus(room.status)}</span>
+        <span className={`room-status room-${room.status}`}>{roomStatus(room.status, locale)}</span>
       </div>
 
       <div className="housekeeping-progress" aria-label={l("copy.housekeeping.progress")}>
-        <Progress label={l("copy.turnover")} value={turnoverStatus(turnover.status)} done={turnover.status === 2} />
+        <Progress label={l("copy.turnover")} value={turnoverStatus(turnover.status, locale)} done={turnover.status === 2} />
         <Progress label={l("copy.cleaning.action")} value={l(cleaning ? "copy.completed" : turnover.status === 1 ? "copy.in.progress" : "copy.pending")} done={cleaning != null} />
-        <Progress label={l("copy.inspection")} value={inspectionStatus(inspection?.status)} done={inspection?.status === 1} />
+        <Progress label={l("copy.inspection")} value={inspectionStatus(inspection?.status, locale)} done={inspection?.status === 1} />
         <Progress label={l("copy.release")} value={l(room.status === 1 ? "copy.released" : "copy.not.released")} done={room.status === 1} />
       </div>
 
@@ -311,21 +311,21 @@ function TurnoverCard(props: CardProps) {
         <div><dt>{l("copy.created")}</dt><dd>{dateTime(turnover.createTime, locale)}</dd></div>
         <div><dt>{l("copy.current.assignee")}</dt><dd>{turnover.acceptedBy ? `${l("copy.employee")}${turnover.acceptedBy}` : l("copy.not.yet.claimed")}</dd></div>
         <div><dt>{l("copy.cleaning.record")}</dt><dd>{cleaning ? `${dateTime(cleaning.completedTime, locale)} ${l("copy.complete.action")}` : l("copy.not.recorded")}</dd></div>
-        <div><dt>{l("copy.inspection.result")}</dt><dd>{inspectionStatus(inspection?.status)}</dd></div>
+        <div><dt>{l("copy.inspection.result")}</dt><dd>{inspectionStatus(inspection?.status, locale)}</dd></div>
       </dl>
 
       {blockingOrders.length > 0 && (
         <div className="blocker-box">
           <strong>{l("copy.work.orders.blocking.release")}</strong>
           {blockingOrders.map((order) => (
-            <p key={order.id}>{order.damageType}：{order.description}（{i18next.t('label.workOrder', { ns: 'common' })} #{order.id}）</p>
+            <p key={order.id}>{order.damageType}: {order.description} ({i18next.t('label.workOrder', { ns: 'common', lng: locale })} #{order.id})</p>
           ))}
         </div>
       )}
 
       {inspection?.status === 2 && (
         <div className="blocker-box">
-          <strong>{l("copy.inspection.failed")}{failureReasonLabel(inspection.failureReason)}</strong>
+          <strong>{l("copy.inspection.failed")}{failureReasonLabel(inspection.failureReason, locale)}</strong>
           <p>{inspection.notes || l("copy.the.server.created.a.follow.up.task")} {inspection.followupTaskId ? `Task #${inspection.followupTaskId}` : ''}</p>
         </div>
       )}
@@ -334,7 +334,7 @@ function TurnoverCard(props: CardProps) {
         <div className="action-panel rework-panel">
           <div>
             <strong>{l("copy.cleaning.rework.task")}{row.followupTask.task.id}</strong>
-            <p>{reworkStatus(row.followupTask.task.status, currentFollowupAssignment?.status)}</p>
+            <p>{reworkStatus(row.followupTask.task.status, locale, currentFollowupAssignment?.status)}</p>
           </div>
           {!currentFollowupAssignment && (
             <button className="primary-button" disabled={props.busy} onClick={props.onClaimRework}>{l("copy.claim.rework.task")}</button>
@@ -355,7 +355,7 @@ function TurnoverCard(props: CardProps) {
             />
           )}
           {currentFollowupAssignment && currentFollowupAssignment.assigneeUserId !== currentUserId && (
-            <span className="status-badge">{l("copy.assigned.to.employee")}{currentFollowupAssignment.assigneeUserId} {l("copy.message")}</span>
+            <span className="status-badge">{i18next.t('housekeeping.assignedEmployee', { ns: 'common', lng: locale, id: currentFollowupAssignment.assigneeUserId })}</span>
           )}
         </div>
       )}
@@ -455,18 +455,18 @@ function Progress({ label, value, done }: { label: string; value: string; done: 
   return <div className={done ? 'done' : ''}><span>{label}</span><strong>{value}</strong></div>
 }
 
-function reworkStatus(taskStatus: number, assignmentStatus?: number) {
-  const l = (key: string) => i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })
+function reworkStatus(taskStatus: number, locale: Locale, assignmentStatus?: number) {
+  const l = (key: string) => i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: locale })
   if (taskStatus === 2) return l("copy.rework.completed.waiting.for.another.inspection")
   if (assignmentStatus === 0) return l("copy.claimed.the.employee.must.explicitly.start.the.task")
   if (assignmentStatus === 1) return l("copy.rework.in.progress.completing.it.will.create.another.inspection")
   return l("copy.unclaimed.claiming.does.not.automatically.start.the.task")
 }
 
-function releaseBlocker(row: HousekeepingRow) {
-  const l = (value: string) => i18next.t(value, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })
+function releaseBlocker(row: HousekeepingRow, locale: Locale) {
+  const l = (value: string) => i18next.t(value, { ns: 'features.housekeeping.housekeeping_copy', lng: locale })
   if (row.room.status === 1) return null
-  if (row.room.status !== 3) return `${l("copy.room.status")} ${roomStatus(row.room.status)}`
+  if (row.room.status !== 3) return `${l("copy.room.status")} ${roomStatus(row.room.status, locale)}`
   if (row.turnover.status !== 2) return l("copy.turnover.cleaning.is.incomplete")
   if (!row.inspection) return l("copy.no.inspection.record.was.created.after.cleaning")
   if (row.inspection.status === 0) return l("copy.waiting.for.housekeeping.inspection")
@@ -475,7 +475,7 @@ function releaseBlocker(row: HousekeepingRow) {
   return null
 }
 
-function releaseReason(reason: string | null) {
+function releaseReason(reason: string | null, locale: Locale) {
   const messages: Record<string, string> = {
     'Room must be in MAINTENANCE before release': 'housekeeping.releaseStatusBlocker',
     'An active stay or reservation still uses this room': 'copy.an.active.stay.or.booking.still.uses.this.room',
@@ -485,28 +485,28 @@ function releaseReason(reason: string | null) {
     'The latest inspection must pass before release': 'copy.the.latest.inspection.failed.complete.rework.and.inspect.again',
   }
   const key = reason ? messages[reason] : 'copy.release.conditions.are.not.met.refresh.and.review.housekeeping'
-  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() }) : reason
+  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: locale }) : reason
 }
 
-function turnoverStatus(status: number) {
+function turnoverStatus(status: number, locale: Locale) {
   const key = ({ 0: 'copy.unclaimed', 1: 'copy.cleaning', 2: 'copy.cleaning.complete', 3: 'copy.cancelled', 4: 'copy.blocked' } as Record<number, string>)[status]
-  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() }) : `${i18next.t('copy.status', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })} ${status}`
+  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: locale }) : `${i18next.t('copy.status', { ns: 'features.housekeeping.housekeeping_copy', lng: locale })} ${status}`
 }
 
-function inspectionStatus(status?: number) {
-  if (status == null) return i18next.t('copy.waiting.for.cleaning', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })
+function inspectionStatus(status: number | undefined, locale: Locale) {
+  if (status == null) return i18next.t('copy.waiting.for.cleaning', { ns: 'features.housekeeping.housekeeping_copy', lng: locale })
   const key = ({ 0: 'copy.pending.inspection', 1: 'copy.passed', 2: 'copy.failed' } as Record<number, string>)[status]
-  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() }) : `${i18next.t('copy.status', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })} ${status}`
+  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: locale }) : `${i18next.t('copy.status', { ns: 'features.housekeeping.housekeeping_copy', lng: locale })} ${status}`
 }
 
-function roomStatus(status: number) {
-  return roomStatusLabel(status, readLocale())
+function roomStatus(status: number, locale: Locale) {
+  return roomStatusLabel(status, locale)
 }
 
-function failureReasonLabel(reason: number | null) {
-  if (reason == null) return i18next.t('copy.no.reason.recorded', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })
+function failureReasonLabel(reason: number | null, locale: Locale) {
+  if (reason == null) return i18next.t('copy.no.reason.recorded', { ns: 'features.housekeeping.housekeeping_copy', lng: locale })
   const key = ({ 0: 'copy.cleaning.incomplete', 1: 'copy.facility.damage', 2: 'copy.structural.damage' } as Record<number, string>)[reason]
-  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() }) : `${i18next.t('copy.reason', { ns: 'features.housekeeping.housekeeping_copy', lng: readLocale() })} ${reason}`
+  return key ? i18next.t(key, { ns: 'features.housekeeping.housekeeping_copy', lng: locale }) : `${i18next.t('copy.reason', { ns: 'features.housekeeping.housekeeping_copy', lng: locale })} ${reason}`
 }
 
 function message(cause: unknown, locale: 'zh-CN' | 'en') {

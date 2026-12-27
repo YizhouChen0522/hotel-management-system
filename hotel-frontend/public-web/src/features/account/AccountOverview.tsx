@@ -8,11 +8,12 @@ import { ClientApiError } from "@/lib/api/client-fetch";
 import type { WalletAccount } from "@/types/financial";
 import { accountApi } from "./account-api";
 import { currency } from "./format";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocale as useIntlLocale } from 'next-intl';
+import { parseLocale } from '@/i18n/locale';
 import { customerError } from "@/i18n/errors";
 
 export function AccountOverview() {
-  const { locale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const t = useTranslations('common');
   const { session, logout } = useAuth();
   const [wallet, setWallet] = useState<WalletAccount | null>(null);
@@ -35,7 +36,7 @@ export function AccountOverview() {
     <section className="account-shell">
       <header className="account-heading">
         <div>
-          <p className="eyebrow">{t('decor.customerAccount')}</p>
+          <p className="eyebrow"><Link href="/">{t('nav.backHome')}</Link></p><p className="eyebrow">{t('decor.customerAccount')}</p>
           <h1>{t('account.welcome')}, {session?.user.realName || session?.user.username}</h1>
           <p>{session?.user.email}</p>
         </div>

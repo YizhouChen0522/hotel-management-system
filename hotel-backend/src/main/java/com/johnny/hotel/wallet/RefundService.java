@@ -82,7 +82,8 @@ public class RefundService {
         if(r.getStatus()!=RefundStatus.PENDING.getCode()){
             require(r.getStatus()==target && key.equals(r.getProcessKey()) && reason.equals(r.getProcessReason()),"Refund already processed with another decision");return RefundVO.from(r);
         }
-        open(a);require(r.getUserId().equals(a.booking().getUserId()) && r.getCurrency().equals(a.folio().getCurrency()) && "HOTEL_WALLET".equals(r.getDestination()),"Refund identity mismatch");
+        open(a);require(!actor.equals(r.getRequestedBy()),"REFUND_SELF_APPROVAL_FORBIDDEN","Refund initiator cannot approve their own refund request");
+        require(r.getUserId().equals(a.booking().getUserId()) && r.getCurrency().equals(a.folio().getCurrency()) && "HOTEL_WALLET".equals(r.getDestination()),"Refund identity mismatch");
         var postingDate=success?businessDates.postingDate():null;
         if(success) {
             require(summary.getBalanceAmount().negate().compareTo(pending(rows))>=0,"Current Folio credit no longer covers refund reservations");

@@ -23,7 +23,7 @@ public class TaskInboxService {
                                            String targetRole,
                                            Long assigneeId, String query,
                                            Integer page, Integer pageSize) {
-        var actor = access.actor();
+        var actor = access.taskActor();
         if (!Set.of("team", "mine", "claimable").contains(scope)) {
             throw new BusinessException("Invalid task scope");
         }
@@ -50,7 +50,7 @@ public class TaskInboxService {
     }
 
     public TaskInboxDetail detail(Long id) {
-        var actor = access.actor();
+        var actor = access.taskActor();
         var view = taskService.get(id);
         var context = mapper.context(id);
         var todo = mapper.myTodo(id, actor.id());
@@ -75,7 +75,7 @@ public class TaskInboxService {
     }
 
     public List<TaskAssigneeOption> assignees(Long taskId, String query) {
-        var actor = access.actor();
+        var actor = access.taskActor();
         access.manager(actor);
         var task = taskId == null ? null : tasks.find(taskId);
         if (task == null) {

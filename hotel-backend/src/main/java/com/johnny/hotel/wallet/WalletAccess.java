@@ -28,7 +28,10 @@ public class WalletAccess {
     public void read(Long actor,Wallet wallet) {
         if(wallet==null) throw denied();
         if(actor.equals(wallet.getUserId())) return;
-        if(roles(actor).contains("FINANCE")) return;
+        var actorRoles=roles(actor);
+        if(actorRoles.contains("SUPER_ADMIN")) return;
+        if(actorRoles.contains("HR_ADMIN")) throw denied();
+        if(actorRoles.contains("FINANCE")) return;
         manage(actor,wallet);
     }
     public void own(Long actor,Wallet wallet) {
@@ -42,7 +45,7 @@ public class WalletAccess {
         if(actorRoles.contains("HR_ADMIN") || !roles(wallet.getUserId()).equals(Set.of("CUSTOMER"))) throw denied();
         var target=users.selectById(wallet.getUserId());
         if(target==null || target.getApplyRoleCode()!=null && !"CUSTOMER".equals(target.getApplyRoleCode())) throw denied();
-        if(actorRoles.stream().noneMatch(Set.of("STAFF","MANAGER","OWNER")::contains)) throw denied();
+        if(actorRoles.stream().noneMatch(Set.of("STAFF","FINANCE","MANAGER","OWNER")::contains)) throw denied();
     }
     public void review(Long actor,Wallet wallet) {
         manage(actor,wallet);

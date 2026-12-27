@@ -10,10 +10,10 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -25,16 +25,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtUtil jwtUtil;
     private final SysUserMapper users;
     private final SysRoleMapper roles;
+    private final JwtRevocationService revocationService;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, SysUserMapper users, SysRoleMapper roles) {
+    @Autowired
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, SysUserMapper users, SysRoleMapper roles,
+                                   JwtRevocationService revocationService) {
         this.jwtUtil = jwtUtil;
         this.users = users;
         this.roles = roles;
+        this.revocationService = revocationService;
     }
+
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, SysUserMapper users, SysRoleMapper roles) {
+        this(jwtUtil, users, roles, null);
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        String authorizationHeader  = request.getHeader("Authorization");
+        String authorizationHeader = request.getHeader("Authorization");
         if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
@@ -42,6 +51,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authorizationHeader.substring(7);
 
         try {
+            if (revocationService != null && revocationService.isRevoked(token)) {
+                throw new IllegalArgumentException("Token has been revoked");
+            }
             Claims claims = jwtUtil.parseToken(token);
             Long userId = Long.valueOf(claims.getSubject());
             var user = users.selectById(userId);
@@ -57,7 +69,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     .filter(currentRoles::contains)
                     .distinct()
                     .toList();
-            AuthenticationSurface surface=jwtUtil.getSurface(claims);
+            AuthenticationSurface surface = jwtUtil.getSurface(claims);
             if (surface == null || effectiveRoles.isEmpty()) {
                 throw new IllegalArgumentException("Token has no current authority");
             }
@@ -73,7 +85,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>(effectiveRoles.stream()
                     .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                     .toList());
-            authorities.add(new SimpleGrantedAuthority("SURFACE_"+surface.name()));
+            authorities.add(new SimpleGrantedAuthority("SURFACE_" + surface.name()));
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(

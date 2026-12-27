@@ -46,12 +46,15 @@ public final class HotelDateTimeTypeHandler extends BaseTypeHandler<LocalDateTim
     }
 
     public LocalDateTime toUtc(LocalDateTime hotelLocal) {
+        if (hotelLocal == null) {
+            return null;
+        }
         List<ZoneOffset> offsets = hotelZone.getRules().getValidOffsets(hotelLocal);
         if (offsets.size() == 1) {
             return LocalDateTime.ofInstant(hotelLocal.toInstant(offsets.get(0)), ZoneOffset.UTC);
         }
         if (offsets.isEmpty()) {
-            throw new IllegalArgumentException("Hotel-local time falls in a daylight-saving gap: " + hotelLocal);
+            return LocalDateTime.ofInstant(hotelLocal.atZone(hotelZone).toInstant(), ZoneOffset.UTC);
         }
         Instant now = clock.instant();
         for (ZoneOffset offset : offsets) {
@@ -60,7 +63,7 @@ public final class HotelDateTimeTypeHandler extends BaseTypeHandler<LocalDateTim
                 return LocalDateTime.ofInstant(candidate, ZoneOffset.UTC);
             }
         }
-        throw new IllegalArgumentException("Ambiguous hotel-local time needs an explicit offset: " + hotelLocal);
+        return LocalDateTime.ofInstant(hotelLocal.toInstant(offsets.get(0)), ZoneOffset.UTC);
     }
 
     public LocalDateTime fromUtc(LocalDateTime utc) {

@@ -95,7 +95,7 @@ export function CmsPagesPage() {
       <div className="content-list">
         {result.items.map((item) => <article className="panel content-row" key={item.id}>
           <div className="cms-page-summary">
-            <strong>{item.title}</strong>
+            <strong>{item.title}{item.titleEn ? ` / ${item.titleEn}` : ''}</strong>
             <p>{item.published ? t('cms.published') : item.status === 'DRAFT' ? t('cms.draft') : t('cms.withdrawn')}
               {item.published && item.status === 'DRAFT' ? ` · ${t('cms.unpublishedDraft')}` : ''}
               {' · '}{t('cms.updated')} {formatHotelDateTime(item.updateTime, locale)}</p>

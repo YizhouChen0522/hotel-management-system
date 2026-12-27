@@ -52,7 +52,7 @@ export function StaffSearchPage() {
   return <section>
     <div className="page-heading">
       <div>
-        <p className="kicker">{i18next.t('decor.search', { ns: 'common' })}</p>
+        <p className="kicker">{i18next.t('decor.search', { ns: 'common', lng: locale })}</p>
         <h2>{t("pair.title")}</h2>
         <p>{t("pair.intro")}</p>
       </div>
@@ -64,9 +64,9 @@ export function StaffSearchPage() {
           setMatch(null)
           setSearched(false)
         }}>
-          <option value="BOOKING">{i18next.t('label.booking', { ns: 'common' })} ID</option>
-          <option value="STAY">{i18next.t('label.stay', { ns: 'common' })} ID</option>
-          <option value="ROOM">{i18next.t('label.roomNumber', { ns: 'common' })}</option>
+          <option value="BOOKING">{i18next.t('label.booking', { ns: 'common', lng: locale })} ID</option>
+          <option value="STAY">{i18next.t('label.stay', { ns: 'common', lng: locale })} ID</option>
+          <option value="ROOM">{i18next.t('label.roomNumber', { ns: 'common', lng: locale })}</option>
         </select>
       </label>
       <label>{t("pair.value")}

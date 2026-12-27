@@ -100,10 +100,14 @@ public class DepositService {
                     && Objects.equals(existing.getReferenceNo(),reference),"Deposit request key already used for another receipt");return existing;
         }
         require(stays.byBooking(bookingId)==null && Set.of(0,1).contains(a.booking().getStatus()),"New deposits require a pending or approved reservation before check-in");
-        if(Set.of("CUSTOMER_PORTAL","STAFF_DIRECT").contains(a.booking().getReservationSource()))
-            require(balance(a.deposit()).received().compareTo(a.booking().getTotalPrice())<0,
+        var currentReceived=balance(a.deposit()).received();
+        if(Set.of("CUSTOMER_PORTAL","STAFF_DIRECT").contains(a.booking().getReservationSource())) {
+            require(currentReceived.compareTo(a.booking().getTotalPrice())<0,
                     "Reservation already has its full accepted-quote deposit");
-        money(balance(a.deposit()).received().add(amount),12);
+            require(currentReceived.add(amount).compareTo(a.booking().getTotalPrice())<=0,
+                    "Deposit receipt exceeds the remaining accepted-quote deposit balance");
+        }
+        money(currentReceived.add(amount),12);
         var postingDate=businessDates.postingDate();
         var receipt=DepositPayment.builder().accountId(a.deposit().getId()).amount(amount).paymentMethod(request.getPaymentMethod())
                 .referenceNo(reference).requestKey(key).receivedBy(actor).receivedTime(LocalDateTime.now(clock)).businessDate(postingDate).build();
@@ -128,6 +132,25 @@ public class DepositService {
                     .initiatorType("HOTEL")
                     .operatorUserId(actor)
                     .description("Cash reservation deposit receipt")
+                    .occurredAt(receipt.getReceivedTime())
+                    .businessDate(postingDate)
+                    .build()));
+        } else {
+            one(transactionRecords.insertTransaction(HotelTransactionRecord.builder()
+                    .direction("EXTERNAL_IN")
+                    .amount(amount)
+                    .currency(a.deposit().getCurrency())
+                    .sourceType("DEPOSIT_PAYMENT")
+                    .sourceId(receipt.getId())
+                    .businessReferenceType("BOOKING")
+                    .businessReferenceId(bookingId)
+                    .paymentMethod(receipt.getPaymentMethod())
+                    .channel("FRONT_DESK")
+                    .provider(receipt.getPaymentMethod())
+                    .providerTransactionId(reference)
+                    .initiatorType("HOTEL")
+                    .operatorUserId(actor)
+                    .description("Offline reservation deposit receipt")
                     .occurredAt(receipt.getReceivedTime())
                     .businessDate(postingDate)
                     .build()));

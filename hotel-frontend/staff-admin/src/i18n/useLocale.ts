@@ -1,8 +1,13 @@
-import { useContext } from 'react'
-import { LocaleContext } from './locale-context'
+import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { parseLocale, saveLocale, type Locale } from './locale'
 
 export function useLocale() {
-  const value = useContext(LocaleContext)
-  if (!value) throw new Error('LocaleProvider is missing')
-  return value
+  const { i18n } = useTranslation()
+  const locale: Locale = parseLocale(i18n.resolvedLanguage)
+  const setLocale = useCallback((next: Locale) => {
+    saveLocale(next)
+    void i18n.changeLanguage(next)
+  }, [i18n])
+  return { locale, setLocale }
 }

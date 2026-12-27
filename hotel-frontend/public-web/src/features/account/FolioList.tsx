@@ -8,12 +8,13 @@ import { ClientApiError } from "@/lib/api/client-fetch";
 import type { Folio } from "@/types/financial";
 import { accountApi } from "./account-api";
 import { currency, folioStatus } from "./format";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocale as useIntlLocale } from 'next-intl';
+import { parseLocale } from '@/i18n/locale';
 
 import { customerError } from "@/i18n/errors";
 
 export function FolioList() {
-  const { locale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const a = useTranslations('account');
   const common = useTranslations('common');
   const { session, logout } = useAuth();
@@ -46,7 +47,7 @@ export function FolioList() {
 
   return (
     <section className="account-shell">
-      <header className="account-heading"><div><p className="eyebrow">{common('decor.stayFolios')}</p><h1>{a("copy.stay.bills")}</h1></div></header>
+      <header className="account-heading"><div><p className="eyebrow"><Link href="/account">{common('nav.backAccount')}</Link></p><p className="eyebrow">{common('decor.stayFolios')}</p><h1>{a("copy.stay.bills")}</h1></div></header>
       {loading && <p className="quiet-empty">{a("copy.loading.stay.bill")}</p>}
       {error && <p className="form-error">{error}</p>}
       {!loading && !error && folios.length === 0 && <p className="quiet-empty">{a("copy.no.stay.bills.yet.a.booking.is.not.a.final.stay.bill")}</p>}

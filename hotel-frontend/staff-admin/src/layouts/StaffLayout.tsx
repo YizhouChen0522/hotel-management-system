@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/auth-context'
+import { hasRoleAccess } from '../features/auth/role-access'
 import { apiFetch } from '../lib/api/client'
 import { LocaleSwitcher } from '../i18n/LocaleSwitcher'
 import { businessDateStatusLabel, roleLabel, timeContextReasonLabel } from '../i18n/business-labels'
@@ -32,29 +33,30 @@ export function StaffLayout() {
     const timer = window.setInterval(() => { void refresh() }, 60_000)
     return () => { active = false; window.clearInterval(timer) }
   }, [t])
-  const canUseCms = session?.roles.some((role) => ['MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
-  const canUseFrontDesk = session?.roles.some((role) => ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
-  const canUseFinance = session?.roles.some((role) => ['FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
-  const canUseExpenses = session?.roles.some((role) => ['FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
-  const canReviewRefunds = session?.roles.some((role) => ['FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
-  const canUseCashier = session?.roles.some((role) => ['STAFF', 'MANAGER', 'FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
-  const canManageEmployees = session?.roles.some((role) => ['HR_ADMIN', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(role))
-  const canUseWorkforce = session?.roles.some((role) => ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN', 'HR_ADMIN', 'FINANCE'].includes(role))
-  const canReadPayroll = session?.roles.some((role) => ['HR_ADMIN', 'FINANCE', 'OWNER', 'SUPER_ADMIN'].includes(role))
+  const canUseCms = hasRoleAccess(session?.roles, ['MANAGER', 'OWNER', 'SUPER_ADMIN'])
+  const canUseFrontDesk = hasRoleAccess(session?.roles, ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN'])
+  const canUseTasks = hasRoleAccess(session?.roles, ['STAFF', 'FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN'])
+  const canUseFinance = hasRoleAccess(session?.roles, ['FINANCE', 'OWNER', 'SUPER_ADMIN'])
+  const canUseExpenses = hasRoleAccess(session?.roles, ['FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN'])
+  const canReviewRefunds = hasRoleAccess(session?.roles, ['FINANCE', 'MANAGER', 'OWNER', 'SUPER_ADMIN'])
+  const canUseCashier = hasRoleAccess(session?.roles, ['STAFF', 'MANAGER', 'FINANCE', 'OWNER', 'SUPER_ADMIN'])
+  const canManageEmployees = hasRoleAccess(session?.roles, ['HR_ADMIN', 'MANAGER', 'OWNER', 'SUPER_ADMIN'])
+  const canUseWorkforce = hasRoleAccess(session?.roles, ['STAFF', 'MANAGER', 'OWNER', 'SUPER_ADMIN', 'HR_ADMIN', 'FINANCE'])
+  const canReadPayroll = hasRoleAccess(session?.roles, ['HR_ADMIN', 'FINANCE', 'OWNER', 'SUPER_ADMIN'])
 
   return (
     <div className="shell">
       <aside className="sidebar">
         <div className="brand"><span>HOTEL</span><strong>{t('label.operations')}</strong></div>
         <nav className="primary-nav">
-          <NavLink to="/" end>{t('nav.overview')}</NavLink>
+          {canUseFrontDesk && <NavLink to="/" end>{t('nav.overview')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/search">{t('nav.search')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/reservations">{t('nav.reservations')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/stays">{t('nav.stays')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/rooms">{t('nav.rooms')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/rooms/timeline">{t('nav.timeline')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/work-orders">{t('nav.workOrders')}</NavLink>}
-          {canUseFrontDesk && <NavLink to="/tasks">{t('nav.tasks')}</NavLink>}
+          {canUseTasks && <NavLink to="/tasks">{t('nav.tasks')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/housekeeping">{t('nav.housekeeping')}</NavLink>}
           {canUseFinance && <NavLink to="/finance">{t('nav.finance')}</NavLink>}
           {canUseFinance && <NavLink to="/finance/ar">{t('nav.ar')}</NavLink>}

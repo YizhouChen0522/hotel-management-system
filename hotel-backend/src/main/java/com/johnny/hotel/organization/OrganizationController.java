@@ -1,7 +1,7 @@
 package com.johnny.hotel.organization;
 import com.johnny.hotel.common.Result;import com.johnny.hotel.task.*;import java.util.List;import jakarta.validation.Valid;import lombok.RequiredArgsConstructor;import org.springframework.web.bind.annotation.*;import org.springframework.security.access.prepost.PreAuthorize;
 @RestController @RequiredArgsConstructor @RequestMapping("/api/organization")
-@PreAuthorize("hasAnyRole('STAFF','MANAGER','OWNER','HR_ADMIN','SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('STAFF','FINANCE','MANAGER','OWNER','HR_ADMIN','SUPER_ADMIN')")
 public class OrganizationController {
  private final OrganizationService service;
  @GetMapping("/departments") public Result<List<Department>> departments(@RequestParam(required=false)Integer page,@RequestParam(required=false)Integer size){return Result.success(service.departments(page,size));}

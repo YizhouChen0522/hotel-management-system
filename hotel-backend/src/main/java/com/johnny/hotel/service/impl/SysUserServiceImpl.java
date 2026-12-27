@@ -370,10 +370,10 @@ public class SysUserServiceImpl implements SysUserService {
         List<SysRole> operatorRoles = sysRoleMapper.selectRolesByUserId(currentUserId);
         List<SysRole> targetRoles = sysRoleMapper.selectRolesByUserId(targetUserId);
 
-        boolean allowed = operatorRoles.stream()
-                .anyMatch(operatorRole ->
-                        targetRoles.stream()
-                                .anyMatch(targetRole ->
+        boolean allowed = !targetRoles.isEmpty() && targetRoles.stream()
+                .allMatch(targetRole ->
+                        operatorRoles.stream()
+                                .anyMatch(operatorRole ->
                                         canManage(operatorRole.getRoleCode(), targetRole.getRoleCode())
                                 )
                 );
@@ -412,6 +412,12 @@ public class SysUserServiceImpl implements SysUserService {
 
         if (user == null) {
             throw new BusinessException("User does not exist");
+        }
+        if (userId.equals(currentUserId)) {
+            throw new BusinessException("Cannot disable your own account");
+        }
+        if ("system_night_audit".equalsIgnoreCase(user.getUsername())) {
+            throw new BusinessException("System service account cannot be disabled");
         }
 
         checkUserManagePermission(currentUserId, userId);

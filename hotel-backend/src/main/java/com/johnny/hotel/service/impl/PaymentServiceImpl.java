@@ -50,6 +50,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final com.johnny.hotel.service.support.BillingAccess billingAccess;
     private final com.johnny.hotel.businessdate.BusinessDateService businessDates;
     private final com.johnny.hotel.cashier.CashierPostingService cashierPosting;
+    private final com.johnny.hotel.payment.PaymentCoreMapper transactionRecords;
 
     @Override
     @Transactional
@@ -199,8 +200,30 @@ public class PaymentServiceImpl implements PaymentService {
             );
         }
 
+        com.johnny.hotel.cashier.CashierModels.Movement cashMovement = null;
         if ("CASH".equals(paymentMethod)) {
-            cashierPosting.post(operatorId,"IN","CASH_PAYMENT",amount,folio.getCurrency(),"FOLIO_PAYMENT",payment.getId(),"cash-payment-"+payment.getId(),note);
+            cashMovement = cashierPosting.post(operatorId,"IN","CASH_PAYMENT",amount,folio.getCurrency(),"FOLIO_PAYMENT",payment.getId(),"cash-payment-"+payment.getId(),note);
+        }
+        if (transactionRecords != null) {
+            com.johnny.hotel.service.support.BillingRules.one(transactionRecords.insertTransaction(
+                    com.johnny.hotel.payment.HotelTransactionRecord.builder()
+                            .direction("EXTERNAL_IN")
+                            .amount(amount)
+                            .currency(folio.getCurrency())
+                            .sourceType("FOLIO_PAYMENT")
+                            .sourceId(payment.getId())
+                            .businessReferenceType("FOLIO")
+                            .businessReferenceId(folioId)
+                            .paymentMethod(paymentMethod)
+                            .channel("CASH".equals(paymentMethod) ? "CASHIER" : "FRONT_DESK")
+                            .provider("CASH".equals(paymentMethod) ? "CASH_DRAWER" : "MANUAL_PAYMENT")
+                            .providerTransactionId(cashMovement != null ? "CASH_MOVEMENT:" + cashMovement.getId() : referenceNo)
+                            .initiatorType("HOTEL")
+                            .operatorUserId(operatorId)
+                            .description("Folio payment " + payment.getId())
+                            .occurredAt(payment.getPaidTime())
+                            .businessDate(businessDate)
+                            .build()));
         }
 
         /*

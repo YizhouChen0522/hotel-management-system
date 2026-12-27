@@ -1,16 +1,17 @@
 "use client";
+import Link from "next/link";
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from "react";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { bookingApi } from "@/features/booking/booking-api";
 import { money } from "@/features/booking/format";
 import type { RoomType } from "@/types/booking";
-import { useLocale } from "@/i18n/LocaleProvider";
+import { useLocale as useIntlLocale } from 'next-intl';
+import { parseLocale } from '@/i18n/locale';
 import { customerError } from "@/i18n/errors";
-import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
 
 export function RoomCatalog() {
-  const { locale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const t = useTranslations('common');
   const [rooms, setRooms] = useState<RoomType[]>([]);
   const [error, setError] = useState("");
@@ -21,8 +22,8 @@ export function RoomCatalog() {
   }, [t, locale]);
 
   return <main className="catalog-page">
-    <div className="customer-language-switch"><LocaleSwitcher /></div>
     <header className="page-title">
+      <p className="eyebrow"><Link href="/">{t('nav.backHome')}</Link></p>
       <p className="eyebrow">{t('catalog.eyebrow')}</p>
       <h1>{t('catalog.heading')}</h1>
       <p>{t('catalog.description')}</p>

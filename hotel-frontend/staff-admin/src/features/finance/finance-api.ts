@@ -87,6 +87,24 @@ export type GatewayDetail = {
   reconciliationHistory: Array<{ id: number; attemptNo: number; status: string; exceptionReason: string | null; exceptionReasonCode?: string | null; createTime: string }>
   payout: { id: number; status: string; amount: number } | null
 }
+export type InvoiceLine = {
+  id: number; invoiceId: number; lineNumber: number; folioItemId: number
+  itemType: string; description: string; businessDate: string
+  quantity: number; unitPrice: number; amount: number
+}
+export type Invoice = {
+  id: number; invoiceNumber: string; folioId: number; bookingId: number
+  currency: string; recipientName: string; recipientEmail: string | null
+  billingAddress: string | null; taxIdentifier: string | null
+  status: number; subtotal: number; totalAmount: number
+  issuedBy: number; issuedTime: string; voidedBy: number | null
+  voidedTime: string | null; voidReason: string | null
+}
+export type InvoiceView = { invoice: Invoice; lines: InvoiceLine[] }
+export type IssueInvoicePayload = {
+  requestKey: string; recipientName: string; recipientEmail?: string | null
+  billingAddress?: string | null; taxIdentifier?: string | null
+}
 
 export const getOverview = () => apiFetch<Overview>('/api/staff/finance/overview')
 export const getFinanceBooking = (id: number) => apiFetch<BookingFinanceDetail>(`/api/staff/finance/bookings/${id}`)
@@ -118,6 +136,15 @@ export const confirmExternalRefund = (row: DepositSettlementRow, externalReferen
 })
 export const listGatewayBatches = (page: number) => apiFetch<Page<GatewayBatch>>(`/api/finance/settlements?page=${page}&pageSize=20`)
 export const getGatewayBatch = (id: number) => apiFetch<GatewayDetail>(`/api/finance/settlements/${id}`)
+export const listFolioInvoices = (folioId: number) => apiFetch<InvoiceView[]>(`/api/folios/${folioId}/invoices`)
+export const issueFolioInvoice = (folioId: number, payload: IssueInvoicePayload) => apiFetch<InvoiceView>(
+  `/api/admin/billing/folios/${folioId}/invoices`,
+  { method: 'POST', body: JSON.stringify(payload) },
+)
+export const voidFolioInvoice = (invoiceId: number, reason: string) => apiFetch<InvoiceView>(
+  `/api/admin/billing/invoices/${invoiceId}/void`,
+  { method: 'POST', body: JSON.stringify({ reason }) },
+)
 export const reconcileGatewayBatch = (id: number, requestKey: string) => apiFetch<GatewayDetail>(`/api/finance/settlements/${id}/reconcile`, {
   method: 'POST', body: JSON.stringify({ requestKey }),
 })

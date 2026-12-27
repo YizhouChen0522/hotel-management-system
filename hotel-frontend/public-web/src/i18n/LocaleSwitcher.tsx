@@ -1,14 +1,17 @@
 'use client';
-import { useTranslations } from 'next-intl';
-
-import { useLocale } from './LocaleProvider';
+import { useLocale as useIntlLocale, useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { LOCALE_COOKIE, parseLocale, type Locale } from './locale';
 
 export function LocaleSwitcher() {
-  const { locale, setLocale } = useLocale();
+  const locale = parseLocale(useIntlLocale());
   const t = useTranslations('common');
+  const router = useRouter();
 
-  function change(next: 'zh-CN' | 'en') {
-    setLocale(next);
+  function change(next: Locale) {
+    document.cookie = `${LOCALE_COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    document.documentElement.lang = next;
+    router.refresh();
   }
 
   return (

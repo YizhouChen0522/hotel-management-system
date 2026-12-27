@@ -9,7 +9,7 @@ public final class CmsModels {private CmsModels(){}
  public static class PageVersion {
   Long id, pageId;
   Integer versionNo;
-  String status, title, seoTitle, seoDescription, themeKey;
+  String status, title, titleEn, detailTitleLocale, seoTitle, seoDescription, themeKey;
   Boolean builderEnabled;
   Long socialPreviewMediaId, createdBy, updatedBy;
   LocalDateTime publishedAt, visibleFrom, visibleUntil, createTime, updateTime;

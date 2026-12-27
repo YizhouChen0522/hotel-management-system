@@ -18,14 +18,20 @@ public class ReservationCheckoutService {
     private final PricingService pricing;
     private final ReservationPolicyService policies;
     private final RoomTypeMapper roomTypes;
+    private final com.johnny.hotel.businessdate.BusinessDateService businessDates;
     private final Clock clock;
+
+    private LocalDate operatingDate() {
+        var control = businessDates == null ? null : businessDates.current();
+        return control != null && control.getBusinessDate() != null ? control.getBusinessDate() : LocalDate.now(clock);
+    }
     @Value("${hotel.payments.checkout-ttl-minutes:15}") private long ttlMinutes;
     @Value("${hotel.currency}") private String currency;
 
     @Transactional
     public ReservationCheckoutSession create(PaymentRequests.Checkout request,Long customerId){
         require(request.getCheckOutDate().isAfter(request.getCheckInDate()),"BOOKING_DATES_INVALID","Check-out date must be after check-in date");
-        require(!request.getCheckInDate().isBefore(LocalDate.now(clock)),"BOOKING_HISTORICAL_UNSUPPORTED","Historical bookings are not supported");
+        require(!request.getCheckInDate().isBefore(operatingDate()),"BOOKING_HISTORICAL_UNSUPPORTED","Historical bookings are not supported");
         require(ttlMinutes>0&&ttlMinutes<=1440,"Checkout TTL configuration is invalid");
         one(db.ensureCheckoutLock(customerId,request.getRequestKey()));
         require(request.getRequestKey().equals(db.lockCheckoutKey(customerId,request.getRequestKey())),"Checkout request lock failed");

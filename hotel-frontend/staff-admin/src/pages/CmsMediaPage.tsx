@@ -88,7 +88,7 @@ export function CmsMediaPage() {
     <section>
       <div className="page-heading">
         <div>
-          <p className="kicker">{i18next.t('decor.publicWebsite', { ns: 'common' })}</p>
+          <p className="kicker">{i18next.t('decor.publicWebsite', { ns: 'common', lng: locale })}</p>
           <h2>{l("copy.media.library")}</h2>
           <p>{l("copy.upload.media.here.then.select.it.directly.in.the.page.editor")}</p>
         </div>
@@ -98,9 +98,9 @@ export function CmsMediaPage() {
         <label>
           {l("copy.media.type")}
           <select value={type} onChange={(event) => setType(event.target.value as MediaType)}>
-            <option value="IMAGE">{i18next.t('label.image', { ns: 'common' })}</option>
-            <option value="VIDEO">{i18next.t('label.video', { ns: 'common' })}</option>
-            <option value="MODEL_3D">{i18next.t('label.model3dCode', { ns: 'common' })}</option>
+            <option value="IMAGE">{i18next.t('label.image', { ns: 'common', lng: locale })}</option>
+            <option value="VIDEO">{i18next.t('label.video', { ns: 'common', lng: locale })}</option>
+            <option value="MODEL_3D">{i18next.t('label.model3dCode', { ns: 'common', lng: locale })}</option>
           </select>
         </label>
         <label>
@@ -134,10 +134,10 @@ export function CmsMediaPage() {
               ) : media.assetType === 'VIDEO' ? (
                 <CmsMediaVideo media={media} />
               ) : (
-                <div className="media-placeholder">{i18next.t('label.model3d', { ns: 'common' })}</div>
+                <div className="media-placeholder">{i18next.t('label.model3d', { ns: 'common', lng: locale })}</div>
               )}
               <h3>{media.originalFilename}</h3>
-              <p>{i18next.t('label.mediaId', { ns: 'common' })} #{media.id} · {assetTypeLabel(media.assetType)}</p>
+              <p>{i18next.t('label.mediaId', { ns: 'common', lng: locale })} #{media.id} · {assetTypeLabel(media.assetType)}</p>
               <p>{formatSize(media.sizeBytes)} · {i18next.t(media.status === 'ACTIVE' ? 'status.active' : media.status === 'ARCHIVED' ? 'status.archived' : 'enum.unknown', { ns: 'common', value: media.status })}</p>
               {media.status === 'ACTIVE' && pendingArchiveId !== media.id && (
                 <button className="danger-button" onClick={() => setPendingArchiveId(media.id)}>

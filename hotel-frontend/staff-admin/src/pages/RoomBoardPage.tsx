@@ -33,9 +33,9 @@ function RoomCard({ room }: { room: RoomBoardItem }) {
       <div className="room-board-facts">
         {room.roomStatus === 4 && room.stayId != null && <>
           <span>{t("pair.inHouse")}: {room.primaryGuest || t("pair.guestUnknown")}</span>
-          <span>{i18next.t('label.stay', { ns: 'common' })} #{room.stayId} · {t("pair.checkout")} {room.plannedCheckout || t("pair.unknown")}</span>
+          <span>{i18next.t('label.stay', { ns: 'common', lng: locale })} #{room.stayId} · {t("pair.checkout")} {room.plannedCheckout || t("pair.unknown")}</span>
         </>}
-        {room.upcomingBookingId != null && <span>{t("pair.nextArrival")}: {room.nextArrival} · {i18next.t('label.booking', { ns: 'common' })} #{room.upcomingBookingId}</span>}
+        {room.upcomingBookingId != null && <span>{t("pair.nextArrival")}: {room.nextArrival} · {i18next.t('label.booking', { ns: 'common', lng: locale })} #{room.upcomingBookingId}</span>}
         <span>{t("pair.latestTurnover")}: {turnoverLabel(room, t)}</span>
         {room.blockingWorkOrderCount > 0 && (
           <span className="attention-text">{room.blockingWorkOrderCount} {t("pair.blockingOrders")}: {room.blockingWorkOrder || t("pair.viewTasks")}</span>
@@ -97,7 +97,7 @@ export function RoomBoardPage() {
   return (
     <section>
       <div className="page-heading">
-        <div><p className="kicker">{i18next.t('decor.frontDeskRooms', { ns: 'common' })}</p><h2>{i18next.t('decor.roomBoard', { ns: 'common' })}</h2><p>{t("pair.intro")}</p></div>
+        <div><p className="kicker">{i18next.t('decor.frontDeskRooms', { ns: 'common', lng: locale })}</p><h2>{i18next.t('decor.roomBoard', { ns: 'common', lng: locale })}</h2><p>{t("pair.intro")}</p></div>
         <div className="actions">
           <Link to="/rooms/timeline">{t("pair.timeline")}</Link>
           <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1) }}>{t("pair.refresh")}</button>
