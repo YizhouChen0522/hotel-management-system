@@ -25,12 +25,12 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(classes=HotelBackendApplication.class,properties={"hotel.wallet.dev.fixture=true","spring.cache.type=none","logging.level.org.springframework=WARN"})
+@SpringBootTest(classes=HotelBackendApplication.class,properties={"hotel.wallet.isolated.fixture=true","spring.cache.type=none","logging.level.org.springframework=WARN"})
 @AutoConfigureMockMvc
 @EnabledIfSystemProperty(named="hotel.wallet.dev.tests",matches="true")
 class BusinessDateDevelopmentTest {
     @DynamicPropertySource static void development(DynamicPropertyRegistry r){var e=WalletDevelopmentGuard.settings();
-        r.add("spring.datasource.url",WalletDevelopmentGuard::url);r.add("spring.datasource.username",()->e.get("DB_USERNAME"));
+        r.add("spring.datasource.url",com.johnny.hotel.support.IsolatedWalletDatabase::url);r.add("spring.datasource.username",()->e.get("DB_USERNAME"));
         r.add("spring.datasource.password",()->e.get("DB_PASSWORD"));r.add("spring.data.redis.password",()->e.get("REDIS_PASSWORD"));}
     @Autowired JdbcTemplate jdbc;@Autowired BusinessDateService dates;@Autowired PlatformTransactionManager transactions;@Autowired MockMvc mvc;@Autowired PaymentRecognitionService recognition;@Autowired Clock hotelClock;
 
@@ -46,12 +46,12 @@ class BusinessDateDevelopmentTest {
     }
 
     @Test void readApiEnforcesOperationalRolesAndSeparatesWallClock() throws Exception {
-        for(String role:List.of("STAFF","FINANCE","MANAGER","OWNER","SUPER_ADMIN"))
+        for(String role:List.of("STAFF","FINANCE","HR_ADMIN","MANAGER","OWNER","SUPER_ADMIN"))
             mvc.perform(get("/api/admin/business-date").with(authentication(auth(role)))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.businessDate").value(dates.current().getBusinessDate().toString()))
                 .andExpect(jsonPath("$.data.hotelZone").value(hotelClock.getZone().getId()))
                 .andExpect(jsonPath("$.data.currentWallClockTime").exists());
-        for(String role:List.of("CUSTOMER","HR_ADMIN"))mvc.perform(get("/api/admin/business-date").with(authentication(auth(role)))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/business-date").with(authentication(auth("CUSTOMER")))).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/business-date")).andExpect(status().isUnauthorized());
     }
 
@@ -70,8 +70,11 @@ class BusinessDateDevelopmentTest {
     }
 
     @Test void realMysqlFirstSuccessFreezesDateAndDuplicateCannotOverwriteIt() {
-        long user=jdbc.queryForObject("SELECT id FROM sys_user ORDER BY id LIMIT 1",Long.class),roomType=jdbc.queryForObject("SELECT id FROM room_type ORDER BY id LIMIT 1",Long.class);
         String suffix=java.util.UUID.randomUUID().toString().replace("-","").substring(0,16),merchant="bd_merchant_"+suffix,request="bd_request_"+suffix,claim="bd_claim_"+suffix;
+        jdbc.update("INSERT INTO sys_user(username,password,real_name,email,status) VALUES(?,'test','BD User',?,1)", "bd_u_" + suffix, "bd_u_" + suffix + "@test.invalid");
+        long user=jdbc.queryForObject("SELECT id FROM sys_user WHERE username=?",Long.class,"bd_u_" + suffix);
+        jdbc.update("INSERT INTO room_type(type_name,base_price,capacity,status) VALUES(?,100.00,2,1)", "bd_rt_" + suffix);
+        long roomType=jdbc.queryForObject("SELECT id FROM room_type WHERE type_name=?",Long.class,"bd_rt_" + suffix);
         LocalDate businessDate = dates.current().getBusinessDate();
         LocalDateTime now = LocalDateTime.now(hotelClock);
         LocalDateTime databaseNow = new HotelDateTimeTypeHandler(hotelClock).toUtc(now);

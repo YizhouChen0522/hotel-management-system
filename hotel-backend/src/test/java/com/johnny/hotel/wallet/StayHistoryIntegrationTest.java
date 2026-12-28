@@ -59,7 +59,8 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
     private String email(long userId) { return "stayuser" + userId + "@example.test"; }
 
     private String token(long userId) {
-        return jwt.generateToken(userId, email(userId), "stayuser" + userId, List.of("CUSTOMER"));
+        return jwt.generateToken(userId, email(userId), "stayuser" + userId, List.of("CUSTOMER"),
+                com.johnny.hotel.security.AuthenticationSurface.CUSTOMER_PUBLIC);
     }
 
     private void setEmail(long userId) {
@@ -67,7 +68,10 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
     }
 
     private long createFor(long userId, long roomId, LocalDate checkIn, int nights) {
+        String roleKey = userId == uid("CUSTOMER") ? "CUSTOMER" : "OTHER_CUSTOMER";
+        fundReservation(roleKey);
         var request = new CreateBookingRequest();
+        request.setRequestKey(run + "sh" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10));
         request.setRoomTypeId(jdbc.queryForObject("SELECT room_type_id FROM room WHERE id=?",Long.class,roomId));
         request.setGuestCount(2);
         request.setCheckInDate(checkIn);
@@ -94,7 +98,6 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
     @Test
     void singleStayWithoutRoomChangeCreatesExactlyOneHistoryRow() {
         long b = checkIn();
-        payCard(b, "300");
         clock.day(3);
         assertEquals(0, historyCount(folio(b)));
         bookings.checkOut(b, uid("MANAGER"));
@@ -124,7 +127,7 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
         long b = checkIn();
         clock.day(1);
         change(b, room3);
-        payCard(b, "400");
+        payCard(b, "100");
         clock.day(3);
         bookings.checkOut(b, uid("MANAGER"));
 
@@ -184,7 +187,6 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
     @Test
     void checkoutFailureAfterHistoryInsertRollsBackAndRetryCreatesExactlyOneRow() {
         long b = checkIn();
-        payCard(b, "300");
         clock.day(3);
         // fail a statement executed after stay_history insert: room status transition
         gate.arm(Thread.currentThread().getName(), "RoomMapper.transitionStatus", true);
@@ -207,7 +209,7 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
         long b = checkIn();
         clock.day(1);
         change(b, room3);
-        payCard(b, "400");
+        payCard(b, "100");
         clock.day(3);
         bookings.checkOut(b, uid("MANAGER"));
         assertEquals(2, historyCount(folio(b)));
@@ -239,24 +241,18 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
         long ownLate = createFor(uid("CUSTOMER"), room3, arrival.plusDays(5), 3);
 
         bookings.checkIn(ownEarly, uid("MANAGER"));
-        payCard(ownEarly, "300");
+        bookings.checkIn(otherUser, uid("MANAGER"));
         clock.day(3);
         bookings.checkOut(ownEarly, uid("MANAGER"));
-
-        clock.day(0);
-        bookings.checkIn(otherUser, uid("MANAGER"));
-        payCard(otherUser, "300");
-        clock.day(3);
         bookings.checkOut(otherUser, uid("MANAGER"));
 
         clock.day(5);
         bookings.checkIn(ownLate, uid("MANAGER"));
-        payCard(ownLate, "450");
         clock.day(8);
         bookings.checkOut(ownLate, uid("MANAGER"));
 
         // user 1: exactly the two own folios, newest check-in first
-        JsonNode mine = getData("/api/stay-history/me", token(uid("CUSTOMER")));
+        JsonNode mine = getData("/api/public/customer/stay-history/me", token(uid("CUSTOMER")));
         assertEquals(2, mine.size());
         assertEquals(folio(ownLate), mine.get(0).path("folioId").asLong());
         assertEquals(folio(ownEarly), mine.get(1).path("folioId").asLong());
@@ -265,7 +261,7 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
         for (JsonNode item : mine) assertTrue(item.path("stayId").asLong()>0);
 
         // user 3: only its own single record
-        JsonNode theirs = getData("/api/stay-history/me", token(uid("OTHER_CUSTOMER")));
+        JsonNode theirs = getData("/api/public/customer/stay-history/me", token(uid("OTHER_CUSTOMER")));
         assertEquals(1, theirs.size());
         assertEquals(folio(otherUser), theirs.get(0).path("folioId").asLong());
         assertEquals(sid(otherUser), theirs.get(0).path("stayId").asLong());
@@ -287,25 +283,20 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
         long otherUser = createFor(uid("OTHER_CUSTOMER"), room2, arrival, 3);
 
         bookings.checkIn(mine, uid("MANAGER"));
-        payCard(mine, "300");
+        bookings.checkIn(otherUser, uid("MANAGER"));
         clock.day(3);
         bookings.checkOut(mine, uid("MANAGER"));
-
-        clock.day(0);
-        bookings.checkIn(otherUser, uid("MANAGER"));
-        payCard(otherUser, "300");
-        clock.day(3);
         bookings.checkOut(otherUser, uid("MANAGER"));
 
         // knowing the other customer's folioId does not reveal anything
-        JsonNode foreign = getData("/api/stay-history/me/folios/" + folio(otherUser), token(uid("CUSTOMER")));
+        JsonNode foreign = getData("/api/public/customer/stay-history/me/folios/" + folio(otherUser), token(uid("CUSTOMER")));
         assertEquals(0, foreign.size());
 
-        JsonNode reverse = getData("/api/stay-history/me/folios/" + folio(mine), token(uid("OTHER_CUSTOMER")));
+        JsonNode reverse = getData("/api/public/customer/stay-history/me/folios/" + folio(mine), token(uid("OTHER_CUSTOMER")));
         assertEquals(0, reverse.size());
 
         // the owner still sees its own segments
-        JsonNode own = getData("/api/stay-history/me/folios/" + folio(otherUser), token(uid("OTHER_CUSTOMER")));
+        JsonNode own = getData("/api/public/customer/stay-history/me/folios/" + folio(otherUser), token(uid("OTHER_CUSTOMER")));
         assertEquals(1, own.size());
         assertEquals(sid(otherUser), own.get(0).path("stayId").asLong());
 
@@ -320,12 +311,12 @@ class StayHistoryIntegrationTest extends FinancialDevelopmentFixture {
         long b = checkIn();
         clock.day(1);
         change(b, room3);
-        payCard(b, "400");
+        payCard(b, "100");
         clock.day(3);
         bookings.checkOut(b, uid("MANAGER"));
         setEmail(uid("CUSTOMER"));
 
-        JsonNode segments = getData("/api/stay-history/me/folios/" + folio(b), token(uid("CUSTOMER")));
+        JsonNode segments = getData("/api/public/customer/stay-history/me/folios/" + folio(b), token(uid("CUSTOMER")));
         assertEquals(2, segments.size());
 
         assertEquals(run+"_0", segments.get(1).path("roomNumber").asString());

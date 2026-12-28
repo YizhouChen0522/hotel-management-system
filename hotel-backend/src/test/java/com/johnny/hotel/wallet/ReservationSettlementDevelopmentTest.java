@@ -78,7 +78,7 @@ class ReservationSettlementDevelopmentTest {
     final String run="v38_"+UUID.randomUUID().toString().replace("-","").substring(0,16);
     final Map<String,Long> actors=new HashMap<>();
     long room,type;
-    @BeforeEach void setup(){clock.day(0);for(String role:List.of("CUSTOMER","OTHER_CUSTOMER","STAFF","MANAGER","OWNER")){
+    @BeforeEach void setup(){clock.day(0);jdbc.update("UPDATE hotel_business_date_control SET business_date=?, state='OPEN' WHERE id=1", LocalDate.now(clock));for(String role:List.of("CUSTOMER","OTHER_CUSTOMER","STAFF","MANAGER","OWNER")){
         String n=run+role.toLowerCase(Locale.ROOT);long id;
         if(role.contains("CUSTOMER")){var r=new RegisterCustomerRequest();r.setUsername(n);r.setEmail(n+"@example.test");r.setPassword("v38-test-only");r.setRealName("Reservation test");id=users.registerCustomer(r).getId();}
         else{var r=new RegisterEmployeeRequest();r.setUsername(n);r.setEmail(n+"@example.test");r.setPassword("v38-test-only");r.setRealName("Reservation test");r.setApplyRoleCode(role);id=users.registerEmployee(r).getId();jdbc.update("UPDATE sys_user SET status=1 WHERE id=?",id);jdbc.update("INSERT INTO sys_user_role(user_id,role_id) SELECT ?,id FROM sys_role WHERE role_code=?",id,role);}

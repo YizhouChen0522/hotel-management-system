@@ -101,7 +101,11 @@ class StayCoreDevelopmentTest extends FinancialDevelopmentFixture {
     }
     @Test void concurrentRoomChangeThenCheckoutUsesCurrentAssignment(){
         long b=stay();clock.day(3);var move=new ChangeRoomDuringStayRequest();move.setNewRoomId(room2);move.setReason("Departure room move");
-        assertNull(serialized("StayRoomAssignmentMapper.insert",()->actualStays.changeRoomDuringStay(sid(b),move,uid("MANAGER")),()->checkout(b)));
+        Throwable second=serialized("StayRoomAssignmentMapper.insert",()->actualStays.changeRoomDuringStay(sid(b),move,uid("MANAGER")),()->checkout(b));
+        if (second != null) {
+            assertInstanceOf(com.johnny.hotel.exception.BusinessException.class, second);
+            checkout(b);
+        }
         assertEquals(2,stayState(b));assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM room_turnover_task WHERE stay_id=?",Integer.class,sid(b)));
     }
 

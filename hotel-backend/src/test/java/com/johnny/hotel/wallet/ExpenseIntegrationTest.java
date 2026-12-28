@@ -35,18 +35,18 @@ class ExpenseIntegrationTest extends FinancialDevelopmentFixture {
     ExpenseVO post(long b,String type,String amount,Long source){var e=service.register(folio(b),expense(type,amount,source));return service.confirm(folio(b),e.id());}
     CancelExpenseRequest cancellation(){return CancelExpenseRequest.builder().idempotencyKey(UUID.randomUUID().toString()).reason("entry error").build();}
     @Test void pendingIsNotLedgerOrPaymentAndBlocksCheckout(){long b=checkIn();var e=service.register(folio(b),expense("SERVICE_CHARGE","20",null));assertEquals("PENDING",e.status());
-        var view=queries.byBooking(b,uid("CUSTOMER"));assertEquals(300,view.totalAmount().intValueExact());assertEquals(0,view.paidAmount().signum());assertEquals(1,view.expenses().size());payCard(b,"300");clock.day(3);
+        var view=queries.byBooking(b,uid("CUSTOMER"));assertEquals(300,view.totalAmount().intValueExact());assertEquals(300,view.paidAmount().intValueExact());assertEquals(1,view.expenses().size());clock.day(3);
         assertThrows(BusinessException.class,()->bookings.checkOut(b,uid("MANAGER")));invariants(b);}
     @Test void fullExpenseDiscountAndCorrectionLifecycleCanCheckout(){long b=checkIn();actor("STAFF");var first=post(b,"SERVICE_CHARGE","30",null);post(b,"DAMAGE_CHARGE","20",null);
         actor("MANAGER");post(b,"DISCOUNT","-5",first.id());post(b,"FEE_REVERSAL","-25",first.id());post(b,"SERVICE_CHARGE","12",null);
         assertEquals(332,queries.byBooking(b,uid("CUSTOMER")).totalAmount().intValueExact());assertEquals(300,jdbc.queryForObject("SELECT total_price FROM booking WHERE id=?",BigDecimal.class,b).intValueExact());
-        payCard(b,"332");clock.day(3);bookings.checkOut(b,uid("MANAGER"));invariants(b);}
+        payCard(b,"32");clock.day(3);bookings.checkOut(b,uid("MANAGER"));invariants(b);}
     @Test void registerAndConfirmRetriesAreIdempotent(){long b=checkIn();var r=expense("SERVICE_CHARGE","10",null);var first=service.register(folio(b),r);assertEquals(first.id(),service.register(folio(b),r).id());
         var posted=service.confirm(folio(b),first.id());assertEquals(posted.ledgerItemId(),service.confirm(folio(b),first.id()).ledgerItemId());
         r.setAmount(new BigDecimal("11"));assertThrows(BusinessException.class,()->service.register(folio(b),r));assertEquals(310,queries.byBooking(b,uid("CUSTOMER")).totalAmount().intValueExact());invariants(b);}
     @Test void cancelPendingIsIdempotentAndRetainsFact(){long b=checkIn();var e=service.register(folio(b),expense("DAMAGE_CHARGE","10",null));var r=cancellation();service.cancel(folio(b),e.id(),r);service.cancel(folio(b),e.id(),r);
         assertEquals("CANCELLED",queries.byBooking(b,uid("CUSTOMER")).expenses().get(0).status());assertThrows(BusinessException.class,()->service.confirm(folio(b),e.id()));r.setReason("different");assertThrows(BusinessException.class,()->service.cancel(folio(b),e.id(),r));
-        payCard(b,"300");clock.day(3);bookings.checkOut(b,uid("MANAGER"));invariants(b);}
+        clock.day(3);bookings.checkOut(b,uid("MANAGER"));invariants(b);}
     @Test void negativeRequestsReserveRemainingCreditAndCancellationReleasesIt(){long b=checkIn();var source=post(b,"SERVICE_CHARGE","10",null);var credit=service.register(folio(b),expense("DISCOUNT","-6",source.id()));
         assertThrows(BusinessException.class,()->service.register(folio(b),expense("FEE_REVERSAL","-5",source.id())));service.cancel(folio(b),credit.id(),cancellation());post(b,"FEE_REVERSAL","-10",source.id());
         assertThrows(BusinessException.class,()->service.register(folio(b),expense("DISCOUNT","-1",source.id())));invariants(b);}
@@ -56,8 +56,8 @@ class ExpenseIntegrationTest extends FinancialDevelopmentFixture {
         assertThrows(AccessDeniedException.class,()->service.register(folio(b),expense("DISCOUNT","-1",source.id())));assertThrows(AccessDeniedException.class,()->service.confirm(folio(b),e.id()));assertThrows(AccessDeniedException.class,()->service.cancel(folio(b),e.id(),cancellation()));}
     @Test void cannotCancelConfirmedChargeOrReverseDiscount(){long b=checkIn();var source=post(b,"SERVICE_CHARGE","10",null);assertThrows(BusinessException.class,()->service.cancel(folio(b),source.id(),cancellation()));var credit=post(b,"DISCOUNT","-1",source.id());
         assertThrows(BusinessException.class,()->service.register(folio(b),expense("FEE_REVERSAL","-1",credit.id())));invariants(b);}
-    @Test void creditBalanceStillBlocksCheckout(){long b=checkIn();var source=post(b,"SERVICE_CHARGE","10",null);payCard(b,"310");post(b,"FEE_REVERSAL","-10",source.id());clock.day(3);assertThrows(BusinessException.class,()->bookings.checkOut(b,uid("MANAGER")));invariants(b);}
-    @Test void finalizationRejectsNewRegistrationAndEvenConfirmationRetry(){long b=checkIn();var e=post(b,"SERVICE_CHARGE","10",null);payCard(b,"310");clock.day(3);bookings.checkOut(b,uid("MANAGER"));
+    @Test void creditBalanceStillBlocksCheckout(){long b=checkIn();var source=post(b,"SERVICE_CHARGE","10",null);payCard(b,"10");post(b,"FEE_REVERSAL","-10",source.id());clock.day(3);assertThrows(BusinessException.class,()->bookings.checkOut(b,uid("MANAGER")));invariants(b);}
+    @Test void finalizationRejectsNewRegistrationAndEvenConfirmationRetry(){long b=checkIn();var e=post(b,"SERVICE_CHARGE","10",null);payCard(b,"10");clock.day(3);bookings.checkOut(b,uid("MANAGER"));
         assertThrows(BusinessException.class,()->service.confirm(folio(b),e.id()));assertThrows(BusinessException.class,()->service.register(folio(b),expense("SERVICE_CHARGE","1",null)));invariants(b);}
     @ParameterizedTest @ValueSource(strings={"REGISTER","CONFIRM","CANCEL"}) void auditFailureRollsBackExpenseLedgerAndSummary(String operation){long b=checkIn();var r=expense("SERVICE_CHARGE","10",null);var e=operation.equals("REGISTER")?null:service.register(folio(b),r);
         gate.arm(Thread.currentThread().getName(),"SysAuditLogMapper.insert",true);assertThrows(Exception.class,()->{switch(operation){case "REGISTER"->service.register(folio(b),r);case "CONFIRM"->service.confirm(folio(b),e.id());default->service.cancel(folio(b),e.id(),cancellation());}});

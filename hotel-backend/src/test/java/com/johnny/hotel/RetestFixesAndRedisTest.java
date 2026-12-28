@@ -161,6 +161,48 @@ class RetestFixesAndRedisTest {
     }
 
     @Test
+    void jwtRevocationFailsClosedDuringRedisOutageAndRecoversWhenRedisReturns() throws Exception {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        HotelRedisProperties props = new HotelRedisProperties();
+        JwtUtil jwt = new JwtUtil("0123456789abcdef0123456789abcdef0123456789abcdef", 3600_000L);
+        JwtRevocationService revocation = new JwtRevocationService(redis, jwt, props, Clock.systemUTC());
+
+        String validToken = jwt.generateToken(10L, "staff@example.com", "staff", List.of("STAFF"));
+        String expectedKey = revocation.key(validToken);
+
+        // 1. Redis UP, token not revoked -> allowed
+        when(redis.hasKey(expectedKey)).thenReturn(false);
+        assertFalse(revocation.isRevoked(validToken));
+
+        // 2. Redis DOWN -> fail-closed: isRevoked returns true and JwtAuthenticationFilter rejects even valid JWT
+        when(redis.hasKey(expectedKey))
+                .thenThrow(new org.springframework.data.redis.RedisConnectionFailureException("Redis down"));
+        assertTrue(revocation.isRevoked(validToken));
+
+        SysUserMapper users = mock(SysUserMapper.class);
+        SysRoleMapper roles = mock(SysRoleMapper.class);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwt, users, roles, revocation);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+        when(request.getHeader("Authorization")).thenReturn("Bearer " + validToken);
+
+        SecurityContextHolder.clearContext();
+        filter.doFilter(request, response, chain);
+        assertNull(SecurityContextHolder.getContext().getAuthentication(),
+                "Fail-closed policy must reject token when Redis blacklist status cannot be verified");
+        verifyNoInteractions(users, roles);
+
+        // 3. Redis RECOVERED -> valid token accepted again; revoked token stays rejected
+        doReturn(false).when(redis).hasKey(expectedKey);
+        assertFalse(revocation.isRevoked(validToken));
+
+        String revokedToken = jwt.generateToken(11L, "other@example.com", "other", List.of("STAFF"));
+        doReturn(true).when(redis).hasKey(revocation.key(revokedToken));
+        assertTrue(revocation.isRevoked(revokedToken));
+    }
+
+    @Test
     void groupMapperNormalCommitmentsExcludeCheckedOutStaysAndCapacityGuardUsesCodedError() throws Exception {
         Select locked = com.johnny.hotel.group.GroupMapper.class
                 .getMethod("lockedNormalCommitments", Long.class, LocalDate.class, LocalDate.class)

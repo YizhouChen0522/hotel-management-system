@@ -25,12 +25,6 @@ class DepositDevelopmentTest extends FinancialDevelopmentFixture {
     RefundRequests.Process decision() {return RefundRequests.Process.builder().requestKey("confirm_001").reason("Verified receipt and beneficiary").build();}
     @AfterEach void removeOnlyDepositFixture() {
         gate.clear();
-        for(long user:created) jdbc.update("DELETE FROM wallet_transaction WHERE wallet_id IN (SELECT id FROM wallet WHERE user_id=?) AND source_type='DEPOSIT_REFUND'",user);
-        for(long b:bookingIds) {
-            jdbc.update("DELETE FROM deposit_refund WHERE account_id IN (SELECT id FROM reservation_deposit_account WHERE booking_id=?)",b);
-            jdbc.update("DELETE FROM deposit_payment WHERE account_id IN (SELECT id FROM reservation_deposit_account WHERE booking_id=?)",b);
-            jdbc.update("DELETE FROM reservation_deposit_account WHERE booking_id=?",b);
-        }
     }
     @Test void portalFullReceiptRemainsInReservationAndCannotBeOverpaid() {
         long b=reservation();var first=depositMapper.payments(depositMapper.byBooking(b).getId()).get(0);as("STAFF");

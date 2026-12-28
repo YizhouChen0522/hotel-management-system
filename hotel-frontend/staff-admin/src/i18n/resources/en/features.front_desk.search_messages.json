@@ -10,5 +10,11 @@
   "pair.noAccess": "You do not have permission to search front desk records.",
   "pair.failure": "Search failed. Please try again.",
   "pair.noMatch": "No matching record. Check the type and ID.",
-  "pair.open": "Open details"
+  "pair.open": "Open details",
+  "match.bookingTitle": "Booking #{{id}}",
+  "match.bookingDetail": "{{checkInDate}} → {{checkOutDate}}",
+  "match.stayTitle": "Stay #{{id}}",
+  "match.stayDetail": "Booking #{{bookingId}}",
+  "match.roomTitle": "Room {{roomNumber}}",
+  "match.roomDetail": "{{roomTypeName}} · Floor {{floor}}"
 }

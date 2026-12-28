@@ -98,7 +98,7 @@ class ReservationPolicyDevelopmentTest extends FinancialDevelopmentFixture {
         as("CUSTOMER");assertThrows(org.springframework.security.access.AccessDeniedException.class,()->direct.create(request("customer-denied")));
     }
 
-    @Test void staffDirectReceiptQuoteIdentityAndRetry(){activate("direct","0","100");as("STAFF");
+    @Test void staffDirectReceiptQuoteIdentityAndRetry(){activate("direct","0","100");prepareCashShift();as("STAFF");
         var r=request("direct01");var x=direct.create(r);bookingIds.add(x.bookingId());
         assertEquals(x.bookingId(),direct.create(r).bookingId());assertEquals(1,x.status());
         assertEquals(0,x.acceptedQuote().compareTo(jdbc.queryForObject("SELECT amount FROM deposit_payment WHERE id=?",BigDecimal.class,x.depositPaymentId())));
@@ -112,7 +112,7 @@ class ReservationPolicyDevelopmentTest extends FinancialDevelopmentFixture {
         assertThrows(BusinessException.class,()->direct.create(changedGuest));
     }
 
-    @Test void sameRoomNonoverlapWorksButOverlapAndMismatchFail(){activate("inventory","0","100");as("STAFF");
+    @Test void sameRoomNonoverlapWorksButOverlapAndMismatchFail(){activate("inventory","0","100");prepareCashShift();as("STAFF");
         var first=direct.create(request("first01"));bookingIds.add(first.bookingId());
         assertThrows(BusinessException.class,()->direct.create(request("overlap01")));
         var later=request("later01");later.setCheckInDate(arrival.plusDays(5));later.setCheckOutDate(arrival.plusDays(7));
@@ -124,6 +124,7 @@ class ReservationPolicyDevelopmentTest extends FinancialDevelopmentFixture {
 
     @Test void concurrentOverlappingStaffReservationsHaveOnlyOneWinner() throws Exception {
         activate("race","0","100");
+        prepareCashShift();
         var pool=Executors.newFixedThreadPool(2);
         var start=new CountDownLatch(1);
         try {

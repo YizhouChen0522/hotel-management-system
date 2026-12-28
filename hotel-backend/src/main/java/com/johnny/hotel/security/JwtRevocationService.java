@@ -57,7 +57,7 @@ public class JwtRevocationService {
         try {
             redis.opsForValue().set(key(token), "1", Duration.ofMillis(remainingMs));
         } catch (RuntimeException e) {
-            log.warn("Redis unavailable during JWT logout revocation; token will expire naturally");
+            log.error("Redis unavailable during JWT logout revocation; blacklist entry could not be stored", e);
         }
     }
 
@@ -68,8 +68,10 @@ public class JwtRevocationService {
         try {
             return Boolean.TRUE.equals(redis.hasKey(key(token)));
         } catch (RuntimeException e) {
-            log.warn("Redis unavailable during JWT blacklist check; falling back to DB account validation");
-            return false;
+            // Security-first fail-closed: when Redis is unavailable, revocation status cannot be
+            // verified, so revoked tokens must not silently regain access.
+            log.error("Redis unavailable during JWT blacklist check; failing closed (rejecting token)", e);
+            return true;
         }
     }
 

@@ -27,7 +27,7 @@ class EnumStatusTest {
     }
 
     @Test void unknownCodesRejected() {
-        assertThrows(IllegalArgumentException.class, () -> BookingStatus.fromCode(6));
+        assertThrows(IllegalArgumentException.class, () -> BookingStatus.fromCode(7));
         assertThrows(IllegalArgumentException.class, () -> BookingStatus.fromCode(-1));
         assertThrows(IllegalArgumentException.class, () -> RoomStatus.fromCode(5));
         assertThrows(IllegalArgumentException.class, () -> RoomTypeStatus.fromCode(2));

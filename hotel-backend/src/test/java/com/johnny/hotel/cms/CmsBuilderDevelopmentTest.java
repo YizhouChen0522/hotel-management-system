@@ -60,9 +60,11 @@ class CmsBuilderDevelopmentTest {
 
     @BeforeAll
     void createManager() {
-        assertEquals("67", jdbc.queryForObject(
+        String latestVersion = jdbc.queryForObject(
                 "SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1",
-                String.class));
+                String.class);
+        org.junit.jupiter.api.Assertions.assertNotNull(latestVersion);
+        assertTrue(Integer.parseInt(latestVersion) >= 67, "Expected Flyway version >= 67, got " + latestVersion);
         String username = "cmsbuilder" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         jdbc.update("INSERT INTO sys_user(username,password,real_name,email,status) VALUES(?,?,'CMS Builder Test',?,1)",
                 username, "invalid", username + "@test.invalid");

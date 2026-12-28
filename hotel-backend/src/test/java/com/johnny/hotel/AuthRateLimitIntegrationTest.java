@@ -91,9 +91,9 @@ class AuthRateLimitIntegrationTest extends RedisMysqlTest {
             mvc.perform(post("/api/auth/register/customer").contentType("application/json").content("{}"))
                     .andExpect(status().isServiceUnavailable());
             mvc.perform(get("/api/admin/room-types/1")).andExpect(status().isUnauthorized());
-            mvc.perform(get("/api/admin/room-types/1").with(user("staff").roles("STAFF")))
+            mvc.perform(get("/api/admin/room-types/1").with(user("staff").authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_STAFF"), new org.springframework.security.core.authority.SimpleGrantedAuthority("SURFACE_PMS_INTERNAL"))))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(1));
-            mvc.perform(get("/api/admin/room-types/1").with(user("hr").roles("HR_ADMIN"))).andExpect(status().isForbidden());
+            mvc.perform(get("/api/admin/room-types/1").with(user("hr").authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_HR_ADMIN"), new org.springframework.security.core.authority.SimpleGrantedAuthority("SURFACE_PMS_INTERNAL")))).andExpect(status().isForbidden());
         }finally{reset(connectionFactory);}
     }
 }

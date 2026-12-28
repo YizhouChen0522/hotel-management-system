@@ -35,7 +35,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 class WalletDevelopmentTest extends WalletDevelopmentFixture {
     @Test void migrationAndStartup()throws Exception {
         assertEquals(1,jdbc.queryForObject("SELECT success FROM flyway_schema_history WHERE version='10'",Integer.class));
-        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM sys_user u LEFT JOIN wallet w ON w.user_id=u.id WHERE w.id IS NULL",Integer.class));
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM sys_user u LEFT JOIN wallet w ON w.user_id=u.id WHERE w.id IS NULL AND u.username <> 'system_night_audit'",Integer.class));
         for(long id:created){var w=wallets.byUser(id);assertEquals(0,w.getBalance().signum());assertEquals(1,w.getStatus());assertEquals("CNY",w.getCurrency());}
         var response=HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/health")).GET().build(),HttpResponse.BodyHandlers.ofString());assertEquals(200,response.statusCode());
     }

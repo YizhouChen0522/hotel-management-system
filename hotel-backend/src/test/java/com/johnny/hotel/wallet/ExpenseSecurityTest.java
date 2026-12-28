@@ -29,7 +29,7 @@ class ExpenseSecurityTest extends FinancialDevelopmentFixture {
     @Autowired MockMvc mvc;@Autowired ExpenseService service;
     @AfterEach void clear(){SecurityContextHolder.clearContext();}
     RequestPostProcessor role(String role){as(role);var auth=SecurityContextHolder.getContext().getAuthentication();SecurityContextHolder.clearContext();return authentication(auth);}
-    String body(String type,int amount,Long source){return "{\"idempotencyKey\":\""+UUID.randomUUID()+"\",\"itemType\":\""+type+"\",\"amount\":"+amount+",\"businessDate\":\"2026-10-01\",\"description\":\"minibar\",\"reason\":\"guest order\""+(source==null?"":",\"sourceExpenseId\":"+source)+"}";}
+    String body(String type,int amount,Long source){return "{\"idempotencyKey\":\""+UUID.randomUUID()+"\",\"itemType\":\""+type+"\",\"amount\":"+amount+",\"businessDate\":\""+arrival+"\",\"description\":\"minibar\",\"reason\":\"guest order\""+(source==null?"":",\"sourceExpenseId\":"+source)+"}";}
     @ParameterizedTest @ValueSource(strings={"STAFF","MANAGER","OWNER","SUPER_ADMIN"}) void operatingRolesRegisterAndConfirmPositiveFees(String role) throws Exception {
         long b=checkIn();mvc.perform(post("/api/admin/billing/folios/{id}/expenses",folio(b)).with(role(role)).contentType("application/json").content(body("SERVICE_CHARGE",10,null)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200)).andExpect(jsonPath("$.data.status").value("PENDING"));
@@ -47,7 +47,7 @@ class ExpenseSecurityTest extends FinancialDevelopmentFixture {
     @Test void validAndTypeValidationReturn400() throws Exception {long b=checkIn();mvc.perform(post("/api/admin/billing/folios/{f}/expenses",folio(b)).with(role("STAFF")).contentType("application/json").content("{}"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(400));mvc.perform(post("/api/admin/billing/folios/{f}/expenses",folio(b)).with(role("STAFF")).contentType("application/json").content(body("REFUND",10,null))).andExpect(status().isBadRequest());}
     @Test void customerCanOnlyReadOwnExpenseStatesThroughFolio()throws Exception {long b=checkIn();as("MANAGER");service.register(folio(b),RegisterExpenseRequest.builder().idempotencyKey(UUID.randomUUID().toString()).itemType("SERVICE_CHARGE").amount(BigDecimal.TEN).businessDate(arrival).description("test").reason("test").build());
-        var auth=new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("test",null,java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_CUSTOMER")));auth.setDetails(uid("CUSTOMER"));SecurityContextHolder.clearContext();
-        mvc.perform(get("/api/bookings/{b}/folio",b).with(authentication(auth))).andExpect(status().isOk()).andExpect(jsonPath("$.data.expenses[0].status").value("PENDING")).andExpect(jsonPath("$.data.expenses[0].requestKey").doesNotExist());
-        auth.setDetails(uid("OTHER_CUSTOMER"));mvc.perform(get("/api/bookings/{b}/folio",b).with(authentication(auth))).andExpect(status().isNotFound());}
+        SecurityContextHolder.clearContext();
+        mvc.perform(get("/api/public/customer/bookings/{b}/folio",b).with(authentication(auth("CUSTOMER")))).andExpect(status().isOk()).andExpect(jsonPath("$.data.expenses[0].status").value("PENDING")).andExpect(jsonPath("$.data.expenses[0].requestKey").doesNotExist());
+        mvc.perform(get("/api/public/customer/bookings/{b}/folio",b).with(authentication(auth("OTHER_CUSTOMER")))).andExpect(status().isNotFound());}
 }

@@ -52,10 +52,11 @@ class LifecycleIntegrationTest extends FinancialDevelopmentFixture {
     }
     @Test void legacyFundedCancellationRequiresExplicitPolicyAndRejectKeepsDeposit() {
         long b=create();approve(b);
+        jdbc.update("UPDATE booking SET reservation_policy_id=NULL WHERE id=?",b);
         assertThrows(BusinessException.class,()->bookings.cancelBooking(b,uid("CUSTOMER")));
         assertEquals(1,state(b));
         long other=create();bookings.rejectBooking(other,uid("MANAGER"));
-        assertThrows(BusinessException.class,()->approve(other));assertEquals(300,deposits.summary(other).balance().intValueExact());invariants(other);
+        as("MANAGER");assertThrows(BusinessException.class,()->approve(other));assertEquals(300,deposits.summary(other).balance().intValueExact());as("CUSTOMER");invariants(other);
     }
     @Test void checkInPostsExactSnapshotAndCannotRepeatOrCancel() {
         long b=create();approve(b);bookings.checkIn(b,uid("MANAGER"));
@@ -66,7 +67,7 @@ class LifecycleIntegrationTest extends FinancialDevelopmentFixture {
         assertThrows(BusinessException.class,()->bookings.cancelBookingByAdmin(b,uid("MANAGER")));invariants(b);
     }
     @ParameterizedTest @ValueSource(ints={-1,1,3}) void checkInRejectsUnsupportedDate(int day) {
-        long b=create();approve(b);clock.day(day);assertThrows(BusinessException.class,()->bookings.checkIn(b,uid("MANAGER")));assertEquals(1,state(b));invariants(b);
+        long b=create();approve(b);clock.day(day);assertThrows(BusinessException.class,()->bookings.checkIn(b,uid("MANAGER")));assertEquals(day<0?1:6,state(b));invariants(b);
     }
     @Test void missingNightRejectsCheckInWithoutPartialState() {
         long b=create();approve(b);jdbc.update("DELETE FROM booking_nightly_rate WHERE booking_id=? AND stay_date=?",b,arrival);
@@ -121,8 +122,8 @@ class LifecycleIntegrationTest extends FinancialDevelopmentFixture {
         long b=checkIn();clock.day(day);assertThrows(BusinessException.class,()->bookings.checkOut(b,uid("MANAGER")));invariants(b);
     }
     @Test void zeroBalanceCannotHideMissingRoomCharge() {
-        long b=checkIn();jdbc.update("DELETE FROM folio_item WHERE folio_id=? ORDER BY id LIMIT 1",folio(b));financial.recalculateSummary(folio(b));clock.day(3);
-        assertThrows(BusinessException.class,()->bookings.checkOut(b,uid("MANAGER")));invariants(b);
+        long b=checkIn();assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("DELETE FROM folio_item WHERE folio_id=? ORDER BY id LIMIT 1",folio(b)));invariants(b);
+        // V71 folio_item_no_delete blocks ledger deletion at DB level before checkout is reached
     }
     @Test void extraConsumptionIsNotPretendedConfirmed() {
         long b=checkIn();folios.addItem(sid(b),fee("service:1","10"),uid("MANAGER"));payCard(b,"10");clock.day(3);
@@ -134,7 +135,7 @@ class LifecycleIntegrationTest extends FinancialDevelopmentFixture {
             case "room" -> jdbc.update("UPDATE room SET status=1 WHERE id="+room3);
             case "assignment" -> jdbc.update("UPDATE stay_room_assignment SET room_type_id=? WHERE stay_id=? AND end_time IS NULL",type1,sid(b));
             case "event" -> jdbc.update("DELETE FROM room_billing_event WHERE stay_id=(SELECT id FROM stay WHERE booking_id=?)",b);
-            case "reversal" -> {jdbc.update("DELETE FROM folio_item WHERE folio_id=? AND item_type='ROOM_RATE_ADJUSTMENT' ORDER BY id LIMIT 1",folio(b));financial.recalculateSummary(folio(b));}
+            case "reversal" -> {assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("DELETE FROM folio_item WHERE folio_id=? AND item_type='ROOM_RATE_ADJUSTMENT' ORDER BY id LIMIT 1",folio(b)));return;}
         }
         assertThrows(BusinessException.class,()->bookings.checkOut(b,uid("MANAGER")));assertEquals(1,stayState(b));assertNull(queries.byBooking(b,uid("CUSTOMER")).closedTime());
     }

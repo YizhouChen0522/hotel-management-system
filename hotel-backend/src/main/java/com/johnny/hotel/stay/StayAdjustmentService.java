@@ -2,6 +2,7 @@ package com.johnny.hotel.stay;
 
 import com.johnny.hotel.dto.FolioItemCommand;
 import com.johnny.hotel.entity.*;
+import com.johnny.hotel.exception.BusinessException;
 import com.johnny.hotel.mapper.*;
 import com.johnny.hotel.service.*;
 import com.johnny.hotel.wallet.RefundAccess;
@@ -77,8 +78,10 @@ public class StayAdjustmentService {
         var commands=new ArrayList<FolioItemCommand>();
         var previous=activeLate(history);
         if(request.getType()==StayAdjustmentType.EXTENSION) {
-            require(request.getNewEnd()!=null && request.getNewEnd().equals(end.plusDays(1)),
-                    "A confirmed Stay extension must add exactly one night");
+            if (!(request.getNewEnd()!=null && request.getNewEnd().equals(end.plusDays(1)))) {
+                throw BusinessException.coded("STAY_EXTENSION_ONE_NIGHT_ONLY",
+                        "A confirmed Stay extension must add exactly one night");
+            }
             require(history.stream().noneMatch(prior -> prior.getAdjustmentType() == 1
                             && prior.getOldEnd().isAfter(today)),
                     "An earlier future extension is already confirmed; wait until its added night begins");
@@ -87,8 +90,10 @@ public class StayAdjustmentService {
             a.setNewEnd(request.getNewEnd());a.setPreviousLateId(previous==null?null:previous.getId());
             require(folio.getCurrency().equals(hotelCurrency),"Current rate currency differs from Folio currency");
             var decisions = pricing.explain(room.getRoomTypeId(), end, a.getNewEnd());
-            require(decisions.size() == 1 && end.equals(decisions.get(0).getStayDate()),
-                    "Extension quote must cover exactly one night");
+            if (!(decisions.size() == 1 && end.equals(decisions.get(0).getStayDate()))) {
+                throw BusinessException.coded("STAY_EXTENSION_ONE_NIGHT_ONLY",
+                        "Extension quote must cover exactly one night");
+            }
             one(adjustments.insert(a));
             var decision = decisions.get(0);
             one(adjustments.insertNight(ExtensionNightlyRate.builder()
@@ -111,8 +116,10 @@ public class StayAdjustmentService {
                     decision.getFinalRate(), null));
             reverseLate(a,previous,posted,commands);
         } else if(request.getType()==StayAdjustmentType.EARLY_CHECKOUT) {
-            require(request.getNewEnd()==null&&today.isBefore(end),
-                    "Early checkout must precede the effective departure date");
+            if (!(request.getNewEnd()==null&&today.isBefore(end))) {
+                throw BusinessException.coded("STAY_EARLY_CHECKOUT_DATE_INVALID",
+                        "Early checkout must precede the effective departure date");
+            }
             a.setNewEnd(today);one(adjustments.insert(a));
             var unused=posted.stream().filter(i->"ROOM_CHARGE".equals(i.getItemType())&&!i.getBusinessDate().isBefore(today)&&posted.stream().noneMatch(c->i.getId().equals(c.getSourceItemId()))).toList();
             require(unused.size()==ChronoUnit.DAYS.between(today,end),"Unused nightly room charges are incomplete");

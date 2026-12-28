@@ -10,5 +10,11 @@
   "pair.noAccess": "当前账号没有前台搜索权限。",
   "pair.failure": "搜索失败，请重试。",
   "pair.noMatch": "没有找到匹配记录，请核对类型和编号。",
-  "pair.open": "打开详情"
+  "pair.open": "打开详情",
+  "match.bookingTitle": "预订 #{{id}}",
+  "match.bookingDetail": "{{checkInDate}} → {{checkOutDate}}",
+  "match.stayTitle": "住宿 #{{id}}",
+  "match.stayDetail": "预订 #{{bookingId}}",
+  "match.roomTitle": "房间 {{roomNumber}}",
+  "match.roomDetail": "{{roomTypeName}} · {{floor}} 层"
 }

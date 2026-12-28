@@ -8,13 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UserDirectoryBoundaryTest extends WalletDevelopmentFixture {
     @Test void customerCanReadSelfButNotAnotherCustomer() throws Exception {
+        // Internal /api/users/* requires SURFACE_PMS_INTERNAL; customers cannot access internal user directory
         mvc.perform(get("/api/users/{id}",uid("CUSTOMER")).with(authentication(auth("CUSTOMER"))))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(uid("CUSTOMER")))
-                .andExpect(jsonPath("$.data.password").doesNotExist());
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/users/{id}",uid("OTHER_CUSTOMER")).with(authentication(auth("CUSTOMER"))))
-                .andExpect(status().isNotFound()).andExpect(jsonPath("$.data").doesNotExist());
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/users/{id}",Long.MAX_VALUE).with(authentication(auth("CUSTOMER"))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
     }
 
     @Test void authorizedEmployeeReceivesOnlyPublicProjection() throws Exception {

@@ -54,8 +54,8 @@ class RedisCacheIntegrationTest extends RedisMysqlTest {
     @Test void databaseFailurePreservesCachedValues(){types.getRoomTypeById(1L);types.getRoomTypes();gate.arm(Thread.currentThread().getName(),"RoomTypeMapper.update",true);
         assertThrows(Exception.class,()->types.updateRoomType(1L,type("fail")));assertTrue(redis.hasKey(detail(1)));assertTrue(redis.hasKey(list()));assertEquals("test_standard",types.getRoomTypeById(1L).getTypeName());}
     @Test void managerWriteStaffReadSharePublicCache()throws Exception{
-        var manager=new UsernamePasswordAuthenticationToken("manager",null,List.of(new SimpleGrantedAuthority("ROLE_MANAGER")));manager.setDetails(2L);
-        var staff=new UsernamePasswordAuthenticationToken("staff",null,List.of(new SimpleGrantedAuthority("ROLE_STAFF")));staff.setDetails(2L);
+        var manager=new UsernamePasswordAuthenticationToken("manager",null,List.of(new SimpleGrantedAuthority("ROLE_MANAGER"),new SimpleGrantedAuthority("SURFACE_PMS_INTERNAL")));manager.setDetails(2L);
+        var staff=new UsernamePasswordAuthenticationToken("staff",null,List.of(new SimpleGrantedAuthority("ROLE_STAFF"),new SimpleGrantedAuthority("SURFACE_PMS_INTERNAL")));staff.setDetails(2L);
         types.getRoomTypeById(1L);types.getRoomTypes();mvc.perform(put("/api/admin/room-types/1").with(authentication(manager)).contentType("application/json").content("{\"typeName\":\"public\",\"basePrice\":125,\"capacity\":4}" )).andExpect(status().isOk());counts.clear();
         for(int i=0;i<2;i++)mvc.perform(get("/api/admin/room-types/1").with(authentication(staff))).andExpect(status().isOk()).andExpect(jsonPath("$.data.typeName").value("public"));assertEquals(1,counts.get("RoomTypeMapper.selectById"));
     }
@@ -107,11 +107,11 @@ class RedisCacheIntegrationTest extends RedisMysqlTest {
         for(String role:new String[]{"STAFF","HR_ADMIN","CUSTOMER"})
             mvc.perform(put(url+"/2026-10-01").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("actor").roles(role))
                     .contentType("application/json").content("{\"price\":140,\"rateSource\":\"MANUAL\"}" )).andExpect(status().isForbidden());
-        mvc.perform(put(url+"/2026-10-01").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("manager").roles("MANAGER"))
+        mvc.perform(put(url+"/2026-10-01").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("manager").authorities(new SimpleGrantedAuthority("ROLE_MANAGER"),new SimpleGrantedAuthority("SURFACE_PMS_INTERNAL")))
                 .contentType("application/json").content("{\"price\":1.001,\"rateSource\":\"MANUAL\"}" )).andExpect(status().isBadRequest());
-        mvc.perform(put(url+"/2026-10-01").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("manager").roles("MANAGER"))
+        mvc.perform(put(url+"/2026-10-01").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("manager").authorities(new SimpleGrantedAuthority("ROLE_MANAGER"),new SimpleGrantedAuthority("SURFACE_PMS_INTERNAL")))
                 .contentType("application/json").content("{\"price\":140,\"rateSource\":\"MANUAL\"}" )).andExpect(status().isOk());
-        mvc.perform(get(url).param("start","2026-10-01").param("end","2026-10-02").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("staff").roles("STAFF")))
+        mvc.perform(get(url).param("start","2026-10-01").param("end","2026-10-02").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("staff").authorities(new SimpleGrantedAuthority("ROLE_STAFF"),new SimpleGrantedAuthority("SURFACE_PMS_INTERNAL"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].price").value(140));
         for(String role:new String[]{"HR_ADMIN","CUSTOMER"})mvc.perform(get(url).param("start","2026-10-01").param("end","2026-10-02")
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("actor").roles(role))).andExpect(status().isForbidden());

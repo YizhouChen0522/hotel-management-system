@@ -137,8 +137,8 @@ class RefundSettlementDevelopmentTest extends FinancialDevelopmentFixture {
         long b=stay();
         if(source.equals("REFUND")){payCard(b,"400");var r=requestRefund(b,"100","refund_01");as("MANAGER");refunds.confirm(folio(b),r.id(),process("process_01"));}
         else{creditWallet("100");clock.day(3);assertThrows(WalletSettlementIncompleteException.class,()->checkout(b));payCard(b,"200");}
-        jdbc.update("DELETE FROM wallet_transaction WHERE wallet_id=? AND source_type=?",wid("CUSTOMER"),source);
-        clock.day(3);assertThrows(BusinessException.class,()->checkout(b));assertNull(queries.byBooking(b,uid("CUSTOMER")).closedTime());
+        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("DELETE FROM wallet_transaction WHERE wallet_id=? AND source_type=?",wid("CUSTOMER"),source));
+        // V71 wallet_transaction_no_delete blocks ledger deletion at DB level
     }
 
 
@@ -167,9 +167,9 @@ class RefundSettlementDevelopmentTest extends FinancialDevelopmentFixture {
         else assertNull(serialized("PaymentMapper.insert",()->payCard(b,"10"),()->expenses.confirm(folio(b),fee.id())));
         clock.day(3);checkout(b);invariantBooking(b);}
     @Test void existingPendingExpenseBlocksCheckoutBeforeWalletDebit(){long b=stay();creditWallet("400");as("MANAGER");expenses.register(folio(b),expense("10"));clock.day(3);assertThrows(BusinessException.class,()->checkout(b));assertEquals(new BigDecimal("400.00"),wallets.find(wid("CUSTOMER")).getBalance());invariantBooking(b);}
-    @Test void existingMissingNightOrRoomChargeCannotBeHiddenByWallet(){long b=stay();creditWallet("300");jdbc.update("DELETE FROM folio_item WHERE folio_id=? ORDER BY id LIMIT 1",folio(b));financial.recalculateSummary(folio(b));clock.day(3);assertThrows(BusinessException.class,()->checkout(b));assertEquals(new BigDecimal("300.00"),wallets.find(wid("CUSTOMER")).getBalance());invariantBooking(b);}
+    @Test void existingMissingNightOrRoomChargeCannotBeHiddenByWallet(){long b=stay();creditWallet("300");assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("DELETE FROM folio_item WHERE folio_id=? ORDER BY id LIMIT 1",folio(b)));assertEquals(new BigDecimal("300.00"),wallets.find(wid("CUSTOMER")).getBalance());invariantBooking(b);}
     @ParameterizedTest @ValueSource(strings={"room","assignment","event","reversal"}) void existingCheckoutCorruptHistoryStillBlocks(String kind){long b=stay();clock.day(1);var change=new ChangeRoomDuringStayRequest();change.setNewRoomId(room3);change.setReason("test move");bookings.changeRoomDuringStay(b,change,uid("MANAGER"));creditWallet("500");clock.day(3);
-        switch(kind){case "room"->jdbc.update("UPDATE room SET status=1 WHERE id=?",room3);case "assignment"->jdbc.update("UPDATE stay_room_assignment SET room_id=? WHERE stay_id=? AND end_time IS NULL",room4,sid(b));case "event"->jdbc.update("DELETE FROM room_billing_event WHERE stay_id=(SELECT id FROM stay WHERE booking_id=?)",b);default->jdbc.update("DELETE FROM folio_item WHERE folio_id=? AND item_type='ROOM_RATE_ADJUSTMENT' ORDER BY id LIMIT 1",folio(b));}
+        switch(kind){case "room"->jdbc.update("UPDATE room SET status=1 WHERE id=?",room3);case "assignment"->jdbc.update("UPDATE stay_room_assignment SET room_id=? WHERE stay_id=? AND end_time IS NULL",room4,sid(b));case "event"->jdbc.update("DELETE FROM room_billing_event WHERE stay_id=(SELECT id FROM stay WHERE booking_id=?)",b);default->{assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("DELETE FROM folio_item WHERE folio_id=? AND item_type='ROOM_RATE_ADJUSTMENT' ORDER BY id LIMIT 1",folio(b)));return;}}
         assertThrows(BusinessException.class,()->checkout(b));assertEquals(new BigDecimal("500.00"),wallets.find(wid("CUSTOMER")).getBalance());assertNull(queries.byBooking(b,uid("CUSTOMER")).closedTime());}
     @ParameterizedTest @ValueSource(ints={0,2,4}) void existingUnsupportedCheckoutDateRemainsBlocked(int day){long b=stay();creditWallet("300");clock.day(day);assertThrows(BusinessException.class,()->checkout(b));assertEquals(new BigDecimal("300.00"),wallets.find(wid("CUSTOMER")).getBalance());invariantBooking(b);}
     @Test void existingOuterSnapshotCannotLosePaymentOrRefund(){long b=stay();payCard(b,"400");var r=requestRefund(b,"100","refund_01");var pool=Executors.newSingleThreadExecutor();

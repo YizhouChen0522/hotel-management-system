@@ -15,7 +15,7 @@ class TargetedBoundaryDevelopmentTest extends FinancialDevelopmentFixture {
     @Autowired GuestMapper guestMapper;
 
     @Test void productionRoutesHaveNoRoleProbeOrManualBookedOccupied() throws Exception {
-        mvc.perform(get("/api/test/roles/customer").with(authentication(auth("CUSTOMER"))))
+        mvc.perform(get("/api/test/roles/customer").with(authentication(auth("STAFF"))))
                 .andExpect(status().isNotFound());
         mvc.perform(post("/api/admin/rooms/{id}/booked",room1).with(authentication(auth("STAFF"))))
                 .andExpect(status().isNotFound());
@@ -42,7 +42,7 @@ class TargetedBoundaryDevelopmentTest extends FinancialDevelopmentFixture {
     }
 
     @Test void invalidClientCodeIsBadRequest() throws Exception {
-        mvc.perform(get("/api/stays").param("status","999").with(authentication(auth("CUSTOMER"))))
+        mvc.perform(get("/api/stays").param("status","999").with(authentication(auth("STAFF"))))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/repair-orders").param("status","999").with(authentication(auth("STAFF"))))
                 .andExpect(status().isBadRequest());
