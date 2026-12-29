@@ -1,6 +1,7 @@
 package com.johnny.hotel.security;
 
 import com.johnny.hotel.config.HotelRedisProperties;
+import com.johnny.hotel.exception.BusinessException;
 import com.johnny.hotel.util.JwtUtil;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +59,7 @@ public class JwtRevocationService {
             redis.opsForValue().set(key(token), "1", Duration.ofMillis(remainingMs));
         } catch (RuntimeException e) {
             log.error("Redis unavailable during JWT logout revocation; blacklist entry could not be stored", e);
+            throw new BusinessException(503, "AUTH_LOGOUT_UNAVAILABLE", "Logout revocation service temporarily unavailable");
         }
     }
 

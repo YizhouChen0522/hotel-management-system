@@ -15,9 +15,11 @@ import { customerError } from "@/i18n/errors";
 export function AccountOverview() {
   const locale = parseLocale(useIntlLocale());
   const t = useTranslations('common');
-  const { session, logout } = useAuth();
+  const { session, logout, clearLocalSession } = useAuth();
   const [wallet, setWallet] = useState<WalletAccount | null>(null);
-  const [error, setError] = useState("");
+  const [errorCause, setErrorCause] = useState<unknown>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const error = errorCause ? customerError(errorCause, locale, t('account.error')) : "";
   const walletStatus = wallet?.status === 'ACTIVE' ? t('account.walletActive')
     : wallet?.status === 'FROZEN' ? t('account.walletFrozen')
       : wallet?.status === 'CLOSED' ? t('account.walletClosed') : '';
@@ -27,10 +29,23 @@ export function AccountOverview() {
     accountApi.wallet(session.token)
       .then(setWallet)
       .catch((reason: unknown) => {
-        if (reason instanceof ClientApiError && reason.status === 401) logout();
-        setError(customerError(reason, locale, t('account.error')));
+        if (reason instanceof ClientApiError && reason.status === 401) clearLocalSession();
+        setErrorCause(reason);
       });
-  }, [session, logout, t, locale]);
+  }, [session, clearLocalSession]);
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setErrorCause(null);
+    try {
+      await logout();
+    } catch (reason) {
+      setErrorCause(reason);
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 
   return (
     <section className="account-shell">
@@ -40,10 +55,10 @@ export function AccountOverview() {
           <h1>{t('account.welcome')}, {session?.user.realName || session?.user.username}</h1>
           <p>{session?.user.email}</p>
         </div>
-        <button className="button-secondary" onClick={logout}>{t('nav.logout')}</button>
+        <button className="button-secondary" onClick={() => { void handleLogout(); }} disabled={loggingOut}>{t('nav.logout')}</button>
       </header>
 
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
       <div className="account-cards">
         <Link href="/wallet" className="account-card featured">
           <span>{t('account.wallet')}</span>
@@ -75,4 +90,3 @@ export function AccountOverview() {
     </section>
   );
 }
-

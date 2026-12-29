@@ -203,6 +203,32 @@ class RetestFixesAndRedisTest {
     }
 
     @Test
+    void jwtLogoutFailsClosedWith503WhenRedisUnavailableSoUnrevokedTokenIsNotReportedLoggedOut() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        @SuppressWarnings("unchecked")
+        ValueOperations<String, String> ops = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(ops);
+        doThrow(new org.springframework.data.redis.RedisConnectionFailureException("Redis down"))
+                .when(ops).set(anyString(), eq("1"), any(Duration.class));
+
+        HotelRedisProperties props = new HotelRedisProperties();
+        JwtUtil jwt = new JwtUtil("0123456789abcdef0123456789abcdef0123456789abcdef", 3600_000L);
+        JwtRevocationService revocation = new JwtRevocationService(redis, jwt, props, Clock.systemUTC());
+        String token = jwt.generateToken(10L, "staff@example.com", "staff", List.of("STAFF"));
+
+        // Logout during Redis outage must fail explicitly with 503 AUTH_LOGOUT_UNAVAILABLE instead of returning 200
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> revocation.revokeFromHeader("Bearer " + token));
+        assertEquals(503, ex.getCode());
+        assertEquals("AUTH_LOGOUT_UNAVAILABLE", ex.getErrorCode());
+
+        // Once Redis recovers, retrying logout stores the blacklist entry cleanly
+        doNothing().when(ops).set(anyString(), eq("1"), any(Duration.class));
+        assertDoesNotThrow(() -> revocation.revokeFromHeader("Bearer " + token));
+        verify(ops, times(2)).set(eq(revocation.key(token)), eq("1"), any(Duration.class));
+    }
+
+    @Test
     void groupMapperNormalCommitmentsExcludeCheckedOutStaysAndCapacityGuardUsesCodedError() throws Exception {
         Select locked = com.johnny.hotel.group.GroupMapper.class
                 .getMethod("lockedNormalCommitments", Long.class, LocalDate.class, LocalDate.class)

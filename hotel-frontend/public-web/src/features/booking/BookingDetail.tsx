@@ -17,7 +17,7 @@ import { accountApi } from "@/features/account/account-api";
 export function BookingDetail({ id }: { id: number }) {
   const locale = parseLocale(useIntlLocale());
   const t = useTranslations('common');
-  const { session, logout } = useAuth();
+  const { session, clearLocalSession } = useAuth();
   const [booking, setBooking] = useState<Booking | null>(null);
   const [deposit, setDeposit] = useState<DepositBalance | null>(null);
   const [folio, setFolio] = useState<Folio | null>(null);
@@ -47,11 +47,11 @@ export function BookingDetail({ id }: { id: number }) {
       }
     }).catch((reason: unknown) => {
       if (!active) return;
-      if (reason instanceof ClientApiError && reason.status === 401) logout();
+      if (reason instanceof ClientApiError && reason.status === 401) clearLocalSession();
       setError(customerError(reason, locale, t('booking.requestError')));
     });
     return () => { active = false; };
-  }, [session, id, logout, t, locale]);
+  }, [session, id, clearLocalSession, t, locale]);
   async function cancel() {
     if (!session || !booking || !confirm(t('booking.cancelConfirm'))) return;
     setBusy(true); setError("");

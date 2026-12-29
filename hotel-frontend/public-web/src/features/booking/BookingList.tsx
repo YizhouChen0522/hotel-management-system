@@ -14,17 +14,17 @@ import type { PageResult, Booking } from "@/types/booking";
 export function BookingList() {
   const locale = parseLocale(useIntlLocale());
   const t = useTranslations('common');
-  const { session, logout } = useAuth();
+  const { session, clearLocalSession } = useAuth();
   const [data, setData] = useState<PageResult<Booking> | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   useEffect(() => {
     if (!session) return;
     bookingApi.myBookings(session.token, page).then(setData).catch((e: unknown) => {
-      if (e instanceof ClientApiError && e.status === 401) logout();
+      if (e instanceof ClientApiError && e.status === 401) clearLocalSession();
       setError(customerError(e, locale, t('booking.requestError')));
     });
-  }, [session, page, logout, t, locale]);
+  }, [session, page, clearLocalSession, t, locale]);
   return <section className="list-panel"><div className="list-heading"><div><p className="eyebrow"><Link href="/account">{t('nav.backAccount')}</Link></p><p className="eyebrow">{t('decor.myReservations')}</p><h1>{t('nav.bookings')}</h1></div><Link className="button-primary" href="/booking">{t('bookings.new')}</Link></div>
     {error && <p className="form-error">{error}</p>}
     {data && data.items.length === 0 && <p className="quiet-empty compact">{t('bookings.empty')}</p>}

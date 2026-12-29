@@ -65,6 +65,7 @@
   "pair.AUTH_RATE_LIMITED": "Too many authentication requests. Try again in {{seconds}} seconds.",
   "pair.AUTH_RATE_LIMITED_GENERIC": "Too many requests. Try again shortly.",
   "pair.AUTH_SERVICE_UNAVAILABLE": "Authentication is temporarily unavailable. Try again shortly.",
+  "pair.AUTH_LOGOUT_UNAVAILABLE": "Sign-out could not be completed because the session revocation service is temporarily unavailable. Try again shortly.",
   "pair.RESOURCE_NOT_FOUND": "The requested record was not found.",
   "pair.METHOD_NOT_ALLOWED": "This HTTP method is not allowed for the requested endpoint.",
   "pair.REQUEST_INVALID": "The submitted request or parameters are invalid. Review and try again.",

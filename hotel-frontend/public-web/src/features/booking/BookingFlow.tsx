@@ -25,7 +25,7 @@ export function BookingFlow() {
   const locale = parseLocale(useIntlLocale());
   const t = useTranslations('common');
   const statusT = useTranslations('common');
-  const { session, logout } = useAuth();
+  const { session, clearLocalSession } = useAuth();
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
   const [hotelDate, setHotelDate] = useState("");
   const [search, setSearch] = useState<Search>({ roomTypeId: "", checkInDate: "", checkOutDate: "", guestCount: 1 });
@@ -59,7 +59,7 @@ export function BookingFlow() {
   }, [t]);
 
   const handleError = (reason: unknown) => {
-    if (reason instanceof ClientApiError && reason.status === 401) logout();
+    if (reason instanceof ClientApiError && reason.status === 401) clearLocalSession();
     setError(customerError(reason, locale, reason instanceof Error ? reason.message : t('booking.requestError')));
   };
 

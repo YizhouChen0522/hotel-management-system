@@ -1,12 +1,19 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { clientApi, jsonBody } from "@/lib/api/client-fetch";
+import { ClientApiError, clientApi, jsonBody } from "@/lib/api/client-fetch";
 
 export interface Customer { id: number; username: string; realName: string | null; email: string; phone: string | null; status: number }
 export interface CustomerSession { token: string; user: Customer; roles: string[] }
 type Registration = { username: string; password: string; realName: string; phone: string; email: string };
-type Auth = { session: CustomerSession | null; ready: boolean; login: (email: string, password: string) => Promise<void>; register: (value: Registration) => Promise<void>; logout: () => void };
+type Auth = {
+  session: CustomerSession | null;
+  ready: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (value: Registration) => Promise<void>;
+  logout: () => Promise<void>;
+  clearLocalSession: () => void;
+};
 
 const AuthContext = createContext<Auth | null>(null);
 const STORAGE_KEY = "hotel.customer.session";
@@ -35,17 +42,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(async (value: Registration) => {
     await clientApi<Customer>("/api/public/auth/customer/register", { method: "POST", ...jsonBody(value) });
   }, []);
-  const logout = useCallback(() => {
+  const clearLocalSession = useCallback(() => {
+    save(null);
+  }, [save]);
+  const logout = useCallback(async () => {
     const token = session?.token;
-    if (token) {
-      void fetch("/api/public/auth/customer/logout", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
+    if (!token) {
+      save(null);
+      return;
+    }
+    try {
+      await clientApi<void>("/api/public/auth/customer/logout", { method: "POST" }, token);
+    } catch (reason) {
+      if (reason instanceof ClientApiError && reason.status === 401) {
+        save(null);
+        return;
+      }
+      throw reason;
     }
     save(null);
   }, [save, session?.token]);
-  const value = useMemo(() => ({ session, ready, login, register, logout }), [session, ready, login, register, logout]);
+  const value = useMemo(() => ({ session, ready, login, register, logout, clearLocalSession }), [session, ready, login, register, logout, clearLocalSession]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

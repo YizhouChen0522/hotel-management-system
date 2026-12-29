@@ -19,7 +19,7 @@ export function InvoiceDetail({ id }: { id: number }) {
   const a = useTranslations('account');
   const common = useTranslations('common');
   const displayMoney = (value: number, code: string) => currency(value, code, locale);
-  const { session, logout } = useAuth();
+  const { session, clearLocalSession } = useAuth();
   const [view, setView] = useState<InvoiceView | null>(null);
   const [error, setError] = useState("");
 
@@ -28,10 +28,10 @@ export function InvoiceDetail({ id }: { id: number }) {
     accountApi.invoice(session.token, id)
       .then(setView)
       .catch((reason: unknown) => {
-        if (reason instanceof ClientApiError && reason.status === 401) logout();
+        if (reason instanceof ClientApiError && reason.status === 401) clearLocalSession();
         setError(customerError(reason, locale, a("copy.could.not.load.invoices")));
       });
-  }, [session, id, logout, locale, a]);
+  }, [session, id, clearLocalSession, locale, a]);
 
   if (error) return <section className="account-shell"><p className="form-error">{error}</p><Link href="/invoices">{a("copy.back.to.invoices")}</Link></section>;
   if (!view) return <section className="account-shell"><p className="quiet-empty">{a("copy.loading.invoices")}</p></section>;

@@ -20,7 +20,7 @@ export function FolioDetail({ bookingId }: { bookingId: number }) {
   const common = useTranslations('common');
   const statusT = useTranslations('common');
   const displayMoney = (value: number, code?: string) => currency(value, code, locale);
-  const { session, logout } = useAuth();
+  const { session, clearLocalSession } = useAuth();
   const [folio, setFolio] = useState<Folio | null>(null);
   const [refunds, setRefunds] = useState<FolioRefund[]>([]);
   const [invoices, setInvoices] = useState<InvoiceView[]>([]);
@@ -46,12 +46,12 @@ export function FolioDetail({ bookingId }: { bookingId: number }) {
         if (invoiceResult.status === "fulfilled") setInvoices(invoiceResult.value);
       })
       .catch((reason: unknown) => {
-        if (reason instanceof ClientApiError && reason.status === 401) logout();
+        if (reason instanceof ClientApiError && reason.status === 401) clearLocalSession();
         if (active) setError(customerError(reason, locale, a("copy.could.not.load.the.stay.bill")));
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [session, bookingId, logout, locale, a]);
+  }, [session, bookingId, clearLocalSession, locale, a]);
 
   const credit = folio ? Math.max(0, -Number(folio.balanceAmount)) : 0;
   const pendingRefund = refunds.some((refund) => refund.status === "PENDING");

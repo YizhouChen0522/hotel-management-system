@@ -18,7 +18,7 @@ export function WalletPanel() {
   const a = useTranslations('account');
   const common = useTranslations('common');
   const statusT = useTranslations('common');
-  const { session, logout } = useAuth();
+  const { session, clearLocalSession } = useAuth();
   const [wallet, setWallet] = useState<WalletAccount | null>(null);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [topUps, setTopUps] = useState<WalletTopUp[]>([]);
@@ -46,12 +46,12 @@ export function WalletPanel() {
       setHasMoreTransactions(ledger.length === 100);
       setHasMoreTopUps(requests.length === 100);
     } catch (reason) {
-      if (reason instanceof ClientApiError && reason.status === 401) logout();
+      if (reason instanceof ClientApiError && reason.status === 401) clearLocalSession();
       setError(customerError(reason, locale, a("copy.could.not.load.your.wallet")));
     } finally {
       setLoading(false);
     }
-  }, [session, logout, locale, a]);
+  }, [session, clearLocalSession, locale, a]);
 
   async function loadMoreTransactions() {
     if (!session || transactions.length === 0) return;

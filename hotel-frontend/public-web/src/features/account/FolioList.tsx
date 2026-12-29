@@ -17,7 +17,7 @@ export function FolioList() {
   const locale = parseLocale(useIntlLocale());
   const a = useTranslations('account');
   const common = useTranslations('common');
-  const { session, logout } = useAuth();
+  const { session, clearLocalSession } = useAuth();
   const [folios, setFolios] = useState<Folio[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -35,7 +35,7 @@ export function FolioList() {
           setFolios(results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []));
         }
       } catch (reason) {
-        if (reason instanceof ClientApiError && reason.status === 401) logout();
+        if (reason instanceof ClientApiError && reason.status === 401) clearLocalSession();
         if (active) setError(customerError(reason, locale, a("copy.could.not.load.the.stay.bill")));
       } finally {
         if (active) setLoading(false);
@@ -43,7 +43,7 @@ export function FolioList() {
     }
     void load();
     return () => { active = false; };
-  }, [session, logout, locale, a]);
+  }, [session, clearLocalSession, locale, a]);
 
   return (
     <section className="account-shell">

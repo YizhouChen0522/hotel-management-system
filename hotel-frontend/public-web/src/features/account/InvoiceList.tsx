@@ -17,7 +17,7 @@ export function InvoiceList() {
   const locale = parseLocale(useIntlLocale());
   const a = useTranslations('account');
   const common = useTranslations('common');
-  const { session, logout } = useAuth();
+  const { session, clearLocalSession } = useAuth();
   const [items, setItems] = useState<InvoiceView[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,7 +39,7 @@ export function InvoiceList() {
           setItems(invoiceResults.flatMap((result) => result.status === "fulfilled" ? result.value : []));
         }
       } catch (reason) {
-        if (reason instanceof ClientApiError && reason.status === 401) logout();
+        if (reason instanceof ClientApiError && reason.status === 401) clearLocalSession();
         if (active) setError(customerError(reason, locale, a("copy.could.not.load.invoices")));
       } finally {
         if (active) setLoading(false);
@@ -47,7 +47,7 @@ export function InvoiceList() {
     }
     void load();
     return () => { active = false; };
-  }, [session, logout, locale, a]);
+  }, [session, clearLocalSession, locale, a]);
 
   return (
     <section className="account-shell">

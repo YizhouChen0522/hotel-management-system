@@ -65,6 +65,7 @@
   "pair.AUTH_RATE_LIMITED": "认证请求过于频繁，请 {{seconds}} 秒后重试。",
   "pair.AUTH_RATE_LIMITED_GENERIC": "请求过于频繁，请稍后重试。",
   "pair.AUTH_SERVICE_UNAVAILABLE": "认证服务暂不可用，请稍后重试。",
+  "pair.AUTH_LOGOUT_UNAVAILABLE": "会话吊销服务暂不可用，退出登录未完成，请稍后重试。",
   "pair.RESOURCE_NOT_FOUND": "未找到请求的记录。",
   "pair.METHOD_NOT_ALLOWED": "当前接口不支持该请求方式。",
   "pair.REQUEST_INVALID": "提交的请求格式或参数无效，请核对后重试。",

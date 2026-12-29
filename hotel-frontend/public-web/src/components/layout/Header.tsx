@@ -1,5 +1,5 @@
 "use client";
-import { useTranslations } from 'next-intl';
+import { useLocale as useIntlLocale, useTranslations } from 'next-intl';
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -7,6 +7,8 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import type { PublicNavigation } from "@/types/cms";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
+import { parseLocale } from "@/i18n/locale";
+import { customerError } from "@/i18n/errors";
 
 export function Header({
     hotelName,
@@ -16,8 +18,25 @@ export function Header({
 }) {
     const [open, setOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
+    const [logoutErrorCause, setLogoutErrorCause] = useState<unknown>(null);
     const { session, logout } = useAuth();
+    const locale = parseLocale(useIntlLocale());
     const t = useTranslations('common');
+    const logoutError = logoutErrorCause ? customerError(logoutErrorCause, locale, t('nav.logout')) : "";
+
+    async function handleLogout() {
+        if (loggingOut) return;
+        setLoggingOut(true);
+        setLogoutErrorCause(null);
+        try {
+            await logout();
+        } catch (reason) {
+            setLogoutErrorCause(reason);
+        } finally {
+            setLoggingOut(false);
+        }
+    }
 
     useEffect(() => {
         const onScroll = () => setScrolled(scrollY > 40);
@@ -56,7 +75,7 @@ export function Header({
                             <Link className="nav-link" href="/account">
                                 {session.user.realName || session.user.username}
                             </Link>
-                            <button className="nav-link" onClick={logout}>{t('nav.logout')}</button>
+                            <button className="nav-link" onClick={() => { void handleLogout(); }} disabled={loggingOut}>{t('nav.logout')}</button>
                         </>
                     ) : (
                         <>
@@ -66,6 +85,7 @@ export function Header({
                     )}
                 </nav>
             </div>
+            {logoutError && <p className="form-error" role="alert" style={{ margin: "0 auto", maxWidth: "1200px", padding: "0 1.5rem 0.75rem" }}>{logoutError}</p>}
         </header>
     );
 }
