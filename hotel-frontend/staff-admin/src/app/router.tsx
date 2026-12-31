@@ -41,6 +41,7 @@ import { PayrollPage } from '../pages/PayrollPage'
 import { PayrollDetailPage } from '../pages/PayrollDetailPage'
 import { PayslipDetailPage } from '../pages/PayslipDetailPage'
 import { CmsBuilderRoute } from './CmsBuilderRoute'
+import { SpatialRoute } from './SpatialRoute'
 
 export const router = createBrowserRouter([
   {
@@ -115,6 +116,7 @@ export const router = createBrowserRouter([
             { path: '/housekeeping', element: <HousekeepingPage /> },
             { path: '/rooms', element: <RoomBoardPage /> },
             { path: '/rooms/timeline', element: <RoomTimelinePage /> },
+            { path: '/rooms/spatial', element: <SpatialRoute /> },
             { path: '/work-orders', element: <WorkOrdersPage /> },
             { path: '/work-orders/:id', element: <WorkOrderDetailPage /> },
           ],
@@ -144,5 +146,3 @@ export const router = createBrowserRouter([
     }],
   },
 ])
-
-

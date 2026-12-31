@@ -72,6 +72,7 @@ export function StaffLayout() {
           {canUseFrontDesk && <NavLink to="/stays">{t('nav.stays')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/rooms">{t('nav.rooms')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/rooms/timeline">{t('nav.timeline')}</NavLink>}
+          {canUseFrontDesk && <NavLink to="/rooms/spatial">{t('nav.spatial')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/work-orders">{t('nav.workOrders')}</NavLink>}
           {canUseTasks && <NavLink to="/tasks">{t('nav.tasks')}</NavLink>}
           {canUseFrontDesk && <NavLink to="/housekeeping">{t('nav.housekeeping')}</NavLink>}

@@ -11,7 +11,8 @@ import java.util.List;
 @Mapper
 public interface RoomTimelineMapper {
     String ROOM_FILTER = "<where>"
-            + "<if test='roomNumber!=null'>r.room_number LIKE CONCAT('%',#{roomNumber},'%')</if>"
+            + "<if test='roomId!=null'>r.id=#{roomId}</if>"
+            + "<if test='roomNumber!=null'>AND r.room_number LIKE CONCAT('%',#{roomNumber},'%')</if>"
             + "<if test='roomTypeId!=null'>AND r.room_type_id=#{roomTypeId}</if>"
             + "</where>";
 
@@ -19,13 +20,15 @@ public interface RoomTimelineMapper {
             + "rt.type_name AS room_type_name,r.floor,r.status AS room_status "
             + "FROM room r JOIN room_type rt ON rt.id=r.room_type_id "
             + ROOM_FILTER + " ORDER BY r.room_number,r.id LIMIT #{offset},#{size}</script>")
-    List<RoomTimelineViews.RoomRow> rooms(@Param("roomNumber") String roomNumber,
+    List<RoomTimelineViews.RoomRow> rooms(@Param("roomId") Long roomId,
+                                          @Param("roomNumber") String roomNumber,
                                           @Param("roomTypeId") Long roomTypeId,
                                           @Param("offset") int offset,
                                           @Param("size") int size);
 
     @Select("<script>SELECT COUNT(*) FROM room r " + ROOM_FILTER + "</script>")
-    long roomCount(@Param("roomNumber") String roomNumber,
+    long roomCount(@Param("roomId") Long roomId,
+                   @Param("roomNumber") String roomNumber,
                    @Param("roomTypeId") Long roomTypeId);
 
     @Select("SELECT id,type_name AS name FROM room_type ORDER BY type_name,id")

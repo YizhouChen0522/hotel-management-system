@@ -310,6 +310,7 @@ class V1ReleaseSignoffTest extends FinancialDevelopmentFixture {
             Flyway v71 = Flyway.configure()
                     .dataSource(schemaUrl, user, pass)
                     .locations("classpath:db/migration")
+                    .target("71")
                     .load();
             var r71 = v71.migrate();
             assertEquals("71", r71.targetSchemaVersion);

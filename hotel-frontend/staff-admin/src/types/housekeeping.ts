@@ -71,6 +71,7 @@ export interface HousekeepingRow {
 export interface RoomReleaseEligibility {
   allowed: boolean
   reason: string | null
+  reasonCode?: string | null
 }
 
 export type HousekeepingPageResult = PageResult<TurnoverTask>

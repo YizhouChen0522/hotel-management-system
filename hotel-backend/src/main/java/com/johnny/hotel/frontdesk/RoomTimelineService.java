@@ -29,6 +29,13 @@ public class RoomTimelineService {
     public RoomTimelineViews.Timeline read(Long actor, LocalDate requestedStart,
                                            Integer requestedDays, String roomNumber,
                                            Long roomTypeId, Integer requestedPage) {
+        return read(actor, requestedStart, requestedDays, null, roomNumber, roomTypeId, requestedPage);
+    }
+
+    @Transactional(readOnly = true)
+    public RoomTimelineViews.Timeline read(Long actor, LocalDate requestedStart,
+                                           Integer requestedDays, Long roomId,
+                                           String roomNumber, Long roomTypeId, Integer requestedPage) {
         access.employee(actor);
         var time = timeContext.current();
         LocalDate start = requestedStart == null ? time.businessDate() : requestedStart;
@@ -39,14 +46,17 @@ public class RoomTimelineService {
                 || start.isAfter(time.businessDate().plusDays(365))) {
             throw new BusinessException("Timeline range is outside the permitted window");
         }
-        String search = roomNumber == null || roomNumber.isBlank() ? null : roomNumber.trim();
+        if (roomId != null && roomId <= 0) {
+            throw new BusinessException("Invalid room filter");
+        }
+        String search = roomId != null || roomNumber == null || roomNumber.isBlank() ? null : roomNumber.trim();
         if (search != null && search.length() > 50) {
             throw new BusinessException("Room number search is too long");
         }
         LocalDate end = start.plusDays(days);
         List<RoomTimelineViews.RoomRow> selected = mapper.rooms(
-                search, roomTypeId, (page - 1) * PAGE_SIZE, PAGE_SIZE);
-        long total = mapper.roomCount(search, roomTypeId);
+                roomId, search, roomTypeId, (page - 1) * PAGE_SIZE, PAGE_SIZE);
+        long total = mapper.roomCount(roomId, search, roomTypeId);
         long unassigned = mapper.unassignedBookings(start, end, roomTypeId);
         var roomTypes = mapper.roomTypes();
         if (selected.isEmpty()) {

@@ -85,6 +85,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/admin/cms/**").access(internalRoles("ROLE_MANAGER", "ROLE_OWNER", "ROLE_SUPER_ADMIN"))
                         .requestMatchers(HttpMethod.PUT, "/api/admin/cms/**").access(internalRoles("ROLE_MANAGER", "ROLE_OWNER", "ROLE_SUPER_ADMIN"))
                         .requestMatchers(HttpMethod.DELETE, "/api/admin/cms/**").access(internalRoles("ROLE_MANAGER", "ROLE_OWNER", "ROLE_SUPER_ADMIN"))
+                        .requestMatchers(HttpMethod.POST, "/api/staff/spatial/bindings/**").access(internalRoles("ROLE_MANAGER", "ROLE_OWNER", "ROLE_SUPER_ADMIN"))
+                        .requestMatchers(HttpMethod.PUT, "/api/staff/spatial/bindings/**").access(internalRoles("ROLE_MANAGER", "ROLE_OWNER", "ROLE_SUPER_ADMIN"))
+                        .requestMatchers(HttpMethod.DELETE, "/api/staff/spatial/bindings/**").access(internalRoles("ROLE_MANAGER", "ROLE_OWNER", "ROLE_SUPER_ADMIN"))
                         .anyRequest().hasAuthority("SURFACE_PMS_INTERNAL")
                 )
 

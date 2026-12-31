@@ -71,6 +71,14 @@
   "pair.REQUEST_INVALID": "The submitted request or parameters are invalid. Review and try again.",
   "pair.DATA_CONFLICT": "Conflicting data or concurrent update detected. Refresh and review.",
   "pair.INTERNAL_SERVER_ERROR": "An unexpected server error occurred. Try again shortly.",
+  "pair.SPATIAL_INVALID_PACKAGE": "The spatial model package is unavailable or failed validation. Contact an administrator or use Room Board.",
+  "pair.SPATIAL_NOT_CONFIGURED": "No spatial model package is configured in this environment.",
+  "pair.SPATIAL_SPACE_NOT_FOUND": "The requested space key does not exist in the active spatial manifest.",
+  "pair.SPATIAL_PACKAGE_MISMATCH": "The spatial package version or floor asset changed. Reload the model configuration and try again.",
+  "pair.SPATIAL_FLOOR_MISMATCH": "Room {{roomNumber}} is on floor {{roomFloor}}, which does not match manifest floor {{floorNumber}}.",
+  "pair.SPATIAL_DUPLICATE_ROOM_BINDING": "Room {{roomNumber}} is already bound to space {{spaceKey}}. Unbind it first before reassigning.",
+  "pair.SPATIAL_BINDING_CONFLICT": "This spatial binding was updated by another operator. Refresh and try again.",
+  "pair.SPATIAL_BINDING_NOT_FOUND": "The spatial room binding record was not found.",
   "pair.VALIDATION_FAILED": "Please review the form fields and try again.",
   "pair.VALIDATION_FIELD_REQUIRED": "{{field}} is required.",
   "pair.VALIDATION_FIELD_EMAIL": "{{field}} must be a valid email address.",
@@ -105,5 +113,6 @@
   "field.periodEnd": "Period end",
   "field.type": "Type",
   "field.direction": "Direction",
-  "field.method": "Payment method"
+  "field.method": "Payment method",
+  "field.expectedVersion": "Binding version"
 }

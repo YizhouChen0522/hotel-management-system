@@ -33,10 +33,11 @@ public class FrontDeskReadController {
     public Result<RoomTimelineViews.Timeline> timeline(Authentication authentication,
             @RequestParam(required = false) LocalDate start,
             @RequestParam(required = false) Integer days,
+            @RequestParam(required = false) Long roomId,
             @RequestParam(required = false) String roomNumber,
             @RequestParam(required = false) Long roomTypeId,
             @RequestParam(required = false) Integer page) {
         return Result.success(timeline.read((Long) authentication.getDetails(),
-                start, days, roomNumber, roomTypeId, page));
+                start, days, roomId, roomNumber, roomTypeId, page));
     }
 }

@@ -2,7 +2,7 @@ import { displayError } from '../i18n/error-display'
 import { i18next } from '../i18n/instance'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getRoomTimeline } from '../features/front-desk/front-desk-api'
 import { RoomTimelineGrid, RoomTimelineLegend } from '../features/front-desk/RoomTimelineGrid'
 import { ApiError } from '../lib/api/client'
@@ -15,18 +15,22 @@ import '../features/front-desk/room-timeline.css'
 type Filters = {
   start: string
   days: number
+  roomId: string
   roomNumber: string
   roomTypeId: string
   page: number
 }
 
-const initial: Filters = { start: '', days: 14, roomNumber: '', roomTypeId: '', page: 1 }
+const initial: Filters = { start: '', days: 14, roomId: '', roomNumber: '', roomTypeId: '', page: 1 }
 
 export function RoomTimelinePage() {
   const { locale } = useLocale()
   const t = useTranslation('features.front_desk.timeline_messages').t
-  const [draft, setDraft] = useState(initial)
-  const [filters, setFilters] = useState(initial)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialRoomId = searchParams.get('roomId') || ''
+  const initialRoomNumber = initialRoomId ? '' : (searchParams.get('roomNumber') || '')
+  const [draft, setDraft] = useState<Filters>(() => ({ ...initial, roomId: initialRoomId, roomNumber: initialRoomNumber }))
+  const [filters, setFilters] = useState<Filters>(() => ({ ...initial, roomId: initialRoomId, roomNumber: initialRoomNumber }))
   const [timeline, setTimeline] = useState<RoomTimeline | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -53,7 +57,15 @@ export function RoomTimelinePage() {
   function submit(event: FormEvent) {
     event.preventDefault()
     setLoading(true)
-    setFilters({ ...draft, page: 1 })
+    if (filters.roomId) setSearchParams({})
+    setFilters({ ...draft, roomId: '', page: 1 })
+  }
+
+  function clearExactRoom() {
+    setLoading(true)
+    setSearchParams({})
+    setDraft((current) => ({ ...current, roomId: '' }))
+    setFilters((current) => ({ ...current, roomId: '', page: 1 }))
   }
 
   function turnPage(page: number) {
@@ -98,6 +110,7 @@ export function RoomTimelinePage() {
         {timeline?.roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
       </select></label>
       <button type="submit">{t("pair.apply")}</button>
+      {filters.roomId && <button type="button" onClick={clearExactRoom}>{t("pair.showAllRooms")}</button>}
     </form>
 
     <RoomTimelineLegend />

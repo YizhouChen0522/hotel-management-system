@@ -42,6 +42,10 @@ jwt:
   expiration: ${JWT_EXPIRATION_MS:86400000}
 
 hotel:
+  spatial:
+    enabled: ${HOTEL_SPATIAL_ENABLED:false}
+    packs-root: ${HOTEL_SPATIAL_PACKS_ROOT:}
+    active-package: ${HOTEL_SPATIAL_ACTIVE_PACKAGE:}
   currency: CNY
   time:
     zone-id: ${HOTEL_TIME_ZONE:America/New_York}

@@ -35,5 +35,6 @@
   "pair.room": "房间",
   "pair.floor": "层",
   "pair.current": "当前",
-  "pair.noRecord": "无记录"
+  "pair.noRecord": "无记录",
+  "pair.showAllRooms": "显示全部房间"
 }

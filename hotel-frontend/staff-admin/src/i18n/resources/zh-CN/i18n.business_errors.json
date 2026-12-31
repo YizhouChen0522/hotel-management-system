@@ -71,6 +71,14 @@
   "pair.REQUEST_INVALID": "提交的请求格式或参数无效，请核对后重试。",
   "pair.DATA_CONFLICT": "数据存在冲突或已被并发更新，请刷新后核对。",
   "pair.INTERNAL_SERVER_ERROR": "服务器处理异常，请稍后重试。",
+  "pair.SPATIAL_INVALID_PACKAGE": "空间模型资源包缺失或校验未通过，请联系管理员检查配置，当前可继续使用房间看板。",
+  "pair.SPATIAL_NOT_CONFIGURED": "当前环境尚未配置空间模型资源包。",
+  "pair.SPATIAL_SPACE_NOT_FOUND": "当前生效的模型清单中不存在该空间标识。",
+  "pair.SPATIAL_PACKAGE_MISMATCH": "空间模型版本或楼层资源已变化，请先重新加载模型配置后再操作。",
+  "pair.SPATIAL_FLOOR_MISMATCH": "房间 {{roomNumber}} 位于 {{roomFloor}} 层，与模型当前楼层（{{floorNumber}} 层）不一致，无法绑定。",
+  "pair.SPATIAL_DUPLICATE_ROOM_BINDING": "房间 {{roomNumber}} 已绑定至空间 {{spaceKey}}，请先解除原绑定后再重新分配。",
+  "pair.SPATIAL_BINDING_CONFLICT": "该空间的绑定记录已被其他管理员更新，请刷新后重试。",
+  "pair.SPATIAL_BINDING_NOT_FOUND": "未找到对应的空间房间绑定记录。",
   "pair.VALIDATION_FAILED": "表单参数校验未通过，请检查输入内容。",
   "pair.VALIDATION_FIELD_REQUIRED": "请填写「{{field}}」。",
   "pair.VALIDATION_FIELD_EMAIL": "「{{field}}」格式不正确，请输入有效邮箱。",
@@ -105,5 +113,6 @@
   "field.periodEnd": "周期结束时间",
   "field.type": "类型",
   "field.direction": "加减方向",
-  "field.method": "支付方式"
+  "field.method": "支付方式",
+  "field.expectedVersion": "绑定版本号"
 }

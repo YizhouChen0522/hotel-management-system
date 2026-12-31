@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hotel-pms:spatial:1",
+  "title": "Hotel Spatial resource contract v1",
+  "description": "The floors array defines display order. Asset keys are resolved within one immutable package version. Optional camera controls default 3D viewpoint. Floors with bindable guest rooms must specify a positive integer floorNumber; pure public floors (rooms=[]) may omit floorNumber or set it to null. Cross references, SHA-256, GLB and SVG budgets are additionally enforced by SpatialValidator.",
+  "$comment": "Schema v1 uses package-scoped stable floorKey/spaceKey, never database IDs. expectedRoomNumber is an optional display/check hint, not a business binding. Every asset must be referenced by model or floorPlan. Change packageVersion for any asset or mapping change. GLB 2.0: static triangle meshes, embedded PNG/JPEG only, no URI, extensionsRequired, skinning, animation or sparse accessors; allowlisted static PBR material extensions only; unique node names, non-nested floor nodes reachable from default scene with pickable non-empty mesh geometry, in-bounds vertex indices and consistent attribute/material/texture/image references. SVG: static svg/g/rect/polygon/polyline/line/circle/ellipse/path only, no scripts/styles/links/transforms; room IDs on non-degenerate visible 2D area shapes (rect/polygon/path or g containing closed 2D area geometry) intersecting viewBox. Limits: manifest 256 KiB; SVG 512 KiB; GLB 20 MiB; package assets 32 MiB; 300k raw mesh triangles and 600k default-scene instanced triangles; 2048 nodes; 32 images, 4096px per axis and 16M aggregate pixels. Runtime validation is authoritative for semantic and binary constraints.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "packageKey", "packageVersion", "name", "model", "assets", "floors"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "packageKey": {"$ref": "#/$defs/key"},
+    "packageVersion": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "name": {"$ref": "#/$defs/label"},
+    "camera": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/camera"}]},
+    "model": {"$ref": "#/$defs/key"},
+    "assets": {"type": "array", "minItems": 2, "maxItems": 65, "items": {"$ref": "#/$defs/asset"}},
+    "floors": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/floor"}}
+  },
+  "$defs": {
+    "key": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,80}$"},
+    "label": {"type": "object", "required": ["zh-CN", "en"], "additionalProperties": false, "properties": {"zh-CN": {"type": "string", "minLength": 1, "maxLength": 160}, "en": {"type": "string", "minLength": 1, "maxLength": 160}}},
+    "vec3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": -1000, "maximum": 1000}},
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "target"],
+      "properties": {
+        "position": {"$ref": "#/$defs/vec3"},
+        "target": {"$ref": "#/$defs/vec3"},
+        "minDistance": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 500},
+        "maxDistance": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1000}
+      }
+    },
+    "asset": {
+      "type": "object", "additionalProperties": false, "required": ["key", "path", "sha256", "mediaType"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "path": {"type": "string", "pattern": "^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\\.(glb|svg)$"},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "mediaType": {"enum": ["model/gltf-binary", "image/svg+xml"]}
+      }
+    },
+    "floor": {
+      "type": "object", "additionalProperties": false, "required": ["floorKey", "label", "modelNode", "floorPlan", "rooms"],
+      "properties": {
+        "floorKey": {"$ref": "#/$defs/key"},
+        "floorNumber": {"type": ["integer", "null"], "minimum": 1},
+        "label": {"$ref": "#/$defs/label"},
+        "modelNode": {"$ref": "#/$defs/key"},
+        "floorPlan": {"$ref": "#/$defs/key"},
+        "rooms": {"type": "array", "maxItems": 200, "items": {"type": "object", "additionalProperties": false, "required": ["spaceKey", "elementId"], "properties": {"spaceKey": {"$ref": "#/$defs/key"}, "elementId": {"$ref": "#/$defs/key"}, "expectedRoomNumber": {"type": ["string", "null"], "minLength": 1, "maxLength": 50}}}}
+      },
+      "if": {"properties": {"rooms": {"minItems": 1}}},
+      "then": {"required": ["floorNumber"], "properties": {"floorNumber": {"type": "integer", "minimum": 1}}}
+    }
+  }
+}

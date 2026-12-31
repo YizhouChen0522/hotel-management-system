@@ -35,5 +35,6 @@
   "pair.room": "Room",
   "pair.floor": "floor",
   "pair.current": "Current",
-  "pair.noRecord": "No record"
+  "pair.noRecord": "No record",
+  "pair.showAllRooms": "Show all rooms"
 }

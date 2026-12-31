@@ -1,0 +1,66 @@
+.spatial-page { display: grid; gap: 14px; }
+.spatial-toolbar, .spatial-actions, .spatial-legend, .spatial-meta-bar, .spatial-summary-strip, .spatial-manager-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.spatial-meta-bar { background: #f6f9f7; border: 1px solid #d5ded8; border-radius: 8px; padding: 8px 12px; font-size: 0.92rem; gap: 14px; }
+.spatial-summary-strip { font-size: 0.92rem; gap: 10px; }
+.spatial-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; border: 1px solid transparent; }
+.chip-unbound { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+.chip-review { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+.chip-unmapped { background: #e0f2fe; color: #0c4a6e; border-color: #7dd3fc; cursor: pointer; }
+.spatial-stale-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.spatial-toolbar button[aria-pressed="true"], .spatial-manager-filters button[aria-pressed="true"] { background: #164e63; color: #fff; }
+.spatial-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 16px; }
+.spatial-main, .spatial-detail, .spatial-manager-panel, .spatial-unmapped-panel { background: #fff; border: 1px solid #d5ded8; border-radius: 10px; padding: 14px; min-width: 0; }
+.spatial-building { width: 100%; height: min(60vh, 590px); min-height: 360px; position: relative; background: #edf3f0; border-radius: 8px; }
+.spatial-reset { position: absolute; top: 12px; right: 12px; z-index: 2; font-size: 23px; }
+.spatial-plan-scroll { overflow: auto; touch-action: pan-x pan-y; }
+.spatial-plan-scroll svg { min-width: 580px; display: block; }
+.spatial-room { stroke: #50645d; stroke-width: 3; cursor: pointer; }
+.spatial-room-0 { fill: #e7ebe9; background: #e7ebe9; }
+.spatial-room-1 { fill: #d9f2e5; background: #d9f2e5; }
+.spatial-room-2 { fill: #fff0c7; background: #fff0c7; }
+.spatial-room-3 { fill: #f8e1df; background: #f8e1df; }
+.spatial-room-4 { fill: #deecf8; background: #deecf8; }
+.spatial-room-unbound { fill: url(#spatial-unbound-pattern); stroke: #64748b; stroke-dasharray: 8 4; }
+.spatial-room-review { fill: url(#spatial-review-pattern); stroke: #b45309; stroke-dasharray: 6 3; }
+.spatial-selected { stroke: #164e63; stroke-width: 7; stroke-dasharray: none; }
+.spatial-plan-scroll text.spatial-room-label { font-size: 21px; font-weight: 700; pointer-events: none; fill: #1e293b; }
+.spatial-plan-scroll text.spatial-room-badge { font-size: 13px; font-weight: 700; pointer-events: none; fill: #0f4c5c; }
+.spatial-plan-scroll text.spatial-room-badge-alert { fill: #b91c1c; }
+.spatial-legend i { display: inline-block; width: 16px; height: 16px; border: 1px solid #8b9a92; margin-right: 5px; vertical-align: middle; }
+.spatial-legend-unbound { background: repeating-linear-gradient(45deg, #f3f4f6, #f3f4f6 4px, #cbd5e1 4px, #cbd5e1 7px); border-style: dashed !important; }
+.spatial-legend-review { background: repeating-linear-gradient(-45deg, #fef3c7, #fef3c7 4px, #f59e0b 4px, #f59e0b 7px); border-color: #b45309 !important; }
+.spatial-detail-head, .spatial-detail-title, .spatial-manager-head, .spatial-unmapped-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.spatial-close-btn { padding: 2px 8px; line-height: 1.2; }
+.spatial-detail-body { display: grid; gap: 12px; margin-top: 8px; }
+.spatial-detail-title h4 { margin: 2px 0 0; font-size: 1.25rem; }
+.spatial-facts { display: grid; gap: 6px; margin: 0; font-size: 0.92rem; }
+.spatial-facts div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #eef2ef; padding-bottom: 4px; }
+.spatial-facts dt { color: #52635c; font-weight: 600; }
+.spatial-facts dd { margin: 0; text-align: right; }
+.spatial-eligibility-box, .spatial-candidate-box { background: #f8faf9; border: 1px solid #d5ded8; border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; display: grid; gap: 4px; }
+.spatial-ok-text { color: #166534; font-weight: 600; margin: 0; }
+.spatial-privacy-note, .spatial-muted { color: #5c6f67; font-size: 0.86rem; margin: 0; }
+.spatial-detail-links, .spatial-unmapped-links, .spatial-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.spatial-detail-links a, .spatial-unmapped-links a { font-size: 0.88rem; }
+.spatial-detail-admin { border-top: 1px solid #e5ece8; padding-top: 10px; }
+.spatial-status-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.pill-verified { background: #dcfce7; color: #166534; }
+.pill-unbound { background: #f1f5f9; color: #334155; }
+.pill-review { background: #fef3c7; color: #92400e; }
+.spatial-diag-list { margin: 0; padding-left: 18px; font-size: 0.9rem; color: #92400e; }
+.spatial-manager-panel { display: grid; gap: 12px; }
+.spatial-manager-table-wrap { overflow-x: auto; }
+.spatial-manager-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.spatial-manager-table th, .spatial-manager-table td { text-align: left; padding: 8px; border-bottom: 1px solid #e5ece8; vertical-align: top; }
+.spatial-row-focused { background: #f0f9ff; }
+.spatial-cell-sub { font-size: 0.8rem; color: #5c6f67; margin-top: 2px; }
+.spatial-assign-controls { display: grid; gap: 6px; min-width: 210px; }
+.spatial-orphan-box, .spatial-audit-box { border-top: 1px solid #e5ece8; padding-top: 12px; display: grid; gap: 8px; }
+.spatial-orphan-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.spatial-orphan-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; }
+.spatial-unmapped-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; }
+.spatial-unmapped-card { border: 1px solid #dbe4de; border-radius: 8px; padding: 10px; display: grid; gap: 6px; background: #fafcfb; }
+@media (max-width: 860px) {
+  .spatial-layout { grid-template-columns: 1fr; }
+  .spatial-detail { order: 2; }
+}
